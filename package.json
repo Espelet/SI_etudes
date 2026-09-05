@@ -1,0 +1,10 @@
+{
+  "name": "si-etudes",
+  "private": true,
+  "workspaces": [
+    "frontend"
+  ],
+  "devDependencies": {
+    "@playwright/test": "^1.51.0"
+  }
+}

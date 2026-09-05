@@ -1,0 +1,21 @@
+services:
+  postgres:
+    environment:
+      POSTGRES_DB: si_etudes_test
+  backend:
+    environment:
+      POSTGRES_DB: si_etudes_test
+      RUN_INTEGRATION: "1"
+    ports: !reset []
+  frontend:
+    ports: !reset []
+  e2e:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      target: e2e
+    environment:
+      E2E_BASE_URL: http://frontend:5173
+    depends_on:
+      frontend:
+        condition: service_healthy

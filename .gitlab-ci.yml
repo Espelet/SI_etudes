@@ -1,0 +1,59 @@
+stages: [check, e2e]
+
+backend:
+  stage: check
+  image: python:3.13-slim
+  services:
+    - name: postgres:17-bookworm
+      alias: postgres
+  variables:
+    POSTGRES_HOST: postgres
+    POSTGRES_USER: si_etudes
+    POSTGRES_PASSWORD: synthetic-ci-only-password
+    POSTGRES_DB: si_etudes_test
+    RUN_INTEGRATION: "1"
+  before_script:
+    - pip install uv==0.12.10
+    - cd backend
+    - uv sync --frozen
+  script:
+    - uv run ruff check .
+    - uv run ruff format --check .
+    - uv run mypy
+    - uv run pytest
+
+frontend:
+  stage: check
+  image: node:22-bookworm-slim
+  before_script:
+    - cd frontend
+    - npm ci
+  script:
+    - npm run lint
+    - npm run format:check
+    - npm run typecheck
+    - npm test
+    - npm run build
+
+compose-e2e:
+  stage: e2e
+  image: docker:29-cli
+  services:
+    - name: docker:29-dind
+      alias: docker
+  variables:
+    DOCKER_HOST: tcp://docker:2376
+    DOCKER_TLS_CERTDIR: /certs
+    DOCKER_TLS_VERIFY: "1"
+    DOCKER_CERT_PATH: /certs/client
+  before_script:
+    - cp .env.example .env
+    - docker info
+  script:
+    - docker compose config --quiet
+    - docker compose -p si-etudes-ci -f docker-compose.yml -f docker-compose.test.yml up -d --build --wait frontend
+    - docker compose -p si-etudes-ci -f docker-compose.yml -f docker-compose.test.yml run --rm backend uv run --frozen pytest
+    - docker compose -p si-etudes-ci -f docker-compose.yml -f docker-compose.test.yml run --build --rm e2e
+  after_script:
+    - docker compose -p si-etudes-ci -f docker-compose.yml -f docker-compose.test.yml logs --no-color
+    - docker compose -p si-etudes-ci -f docker-compose.yml -f docker-compose.test.yml down -v
