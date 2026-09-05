@@ -32,6 +32,47 @@ La page distingue chargement, disponibilité et erreur de connexion.
 Les images contiennent le code : relancer `make up` après une modification.
 Ce Compose et le serveur Vite sont destinés au développement.
 
+## Développement avec un pilote central
+
+Ce mode lance PostgreSQL, le backend, le frontend, Keycloak et initialise le compte
+de démonstration `pilote.central` avec le profil applicatif `PILOTE_CENTRAL`.
+Il est destiné à tester les écrans et droits d'administration ; il ne doit pas être
+utilisé avec une base contenant des données partagées ou réelles.
+
+```bash
+cp .env.example .env
+# Remplacer POSTGRES_PASSWORD dans .env.
+make up-dev-admin
+```
+
+Ouvrez ensuite http://localhost:5173/administration et connectez-vous avec :
+
+```text
+identifiant : pilote.central
+mot de passe : valeur DEV_CENTRAL_PASSWORD dans .local/identity.env
+```
+
+Les identifiants Keycloak d'administration sont également dans ce fichier. Il reste
+ignoré par Git, avec le realm importé. Le service `bootstrap-dev-admin` est un
+conteneur à exécution unique : il applique la migration, puis crée le premier pilote
+central seulement si la base ne contient encore aucun utilisateur. S'il échoue parce
+que des utilisateurs existent déjà, l'environnement est conservé et l'erreur est
+visible avec :
+
+```bash
+make dev-admin-logs
+```
+
+Après un arrêt conservant les volumes, relancez `make up-identity` : aucun compte
+n'est recréé et les données restent inchangées. Pour repartir de zéro, supprimez
+explicitement les volumes Compose concernés avant de régénérer l'identité locale.
+
+Pour arrêter l'environnement de développement avec identité :
+
+```bash
+make down-dev-admin
+```
+
 ## Vérifications
 
 ```bash

@@ -306,7 +306,6 @@ Mettre en place le socle d’administration fonctionnelle du SI.
 - UserProfile ;
 - Skill ;
 - VehiclePark ;
-- VehicleParkPriority ;
 - AuditLog.
 
 ## Fonctions
@@ -325,8 +324,7 @@ Le pilote central doit pouvoir :
 
 ## Règles métier
 
-- les niveaux de priorité des parcs sont paramétrables ;
-- aucune priorité de parc ne doit être codée en dur ;
+- les niveaux de priorité des parcs sont définis par une énumération Python versionnée ;
 - toute modification de profil ou de priorité de parc est historisée ;
 - les permissions sont centralisées.
 

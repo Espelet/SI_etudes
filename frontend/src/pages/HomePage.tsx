@@ -1,5 +1,6 @@
 import {
   Alert,
+  Button,
   Box,
   CircularProgress,
   Container,
@@ -31,7 +32,7 @@ export function HomePage() {
           Bienvenue
         </Typography>
         <Typography sx={{ mb: 3 }}>
-          Le socle technique est en cours de préparation.
+          Connectez-vous pour accéder à votre espace.
         </Typography>
         {health.isPending && (
           <Box role="status" sx={{ display: 'flex', gap: 2 }}>
@@ -47,6 +48,9 @@ export function HomePage() {
             Service indisponible. Réessayez ultérieurement.
           </Alert>
         )}
+        <Button href="/administration" variant="contained" sx={{ mt: 3 }}>
+          Accéder à mon espace
+        </Button>
       </Paper>
     </Container>
   );

@@ -1,0 +1,52 @@
+# Développement local : Keycloak et un pilote central de démonstration.
+# `make identity-init` crée .local/ ; ces fichiers ne sont jamais versionnés.
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.7.3
+    command: ["start-dev", "--import-realm", "--hostname=http://localhost:8080"]
+    env_file: .local/identity.env
+    volumes:
+      - ./.local/si-etudes-realm.json:/opt/keycloak/data/import/si-etudes-realm.json:ro
+      - keycloak_data:/opt/keycloak/data
+    ports:
+      - "127.0.0.1:8080:8080"
+  backend:
+    environment:
+      OIDC_ISSUER: http://localhost:8080/realms/si-etudes
+      OIDC_JWKS_URL: http://keycloak:8080/realms/si-etudes/protocol/openid-connect/certs
+      OIDC_AUDIENCE: si-etudes-api
+      OIDC_CLIENT_ID: si-etudes-web
+      OIDC_ALLOW_HTTP: "true"
+  bootstrap-dev-admin:
+    build: ./backend
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      OIDC_ISSUER: http://localhost:8080/realms/si-etudes
+      OIDC_JWKS_URL: http://keycloak:8080/realms/si-etudes/protocol/openid-connect/certs
+      OIDC_AUDIENCE: si-etudes-api
+      OIDC_CLIENT_ID: si-etudes-web
+      OIDC_ALLOW_HTTP: "true"
+    depends_on:
+      backend:
+        condition: service_healthy
+    command:
+      [
+        "uv",
+        "run",
+        "--frozen",
+        "python",
+        "-m",
+        "app.bootstrap_admin",
+        "--subject",
+        "11111111-1111-4111-8111-111111111111",
+        "--name",
+        "Pilote Développement",
+        "--email",
+        "central@example.test",
+      ]
+    restart: "no"
+volumes:
+  keycloak_data:

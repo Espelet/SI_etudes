@@ -1,0 +1,91 @@
+from datetime import date, datetime
+from decimal import Decimal
+from uuid import UUID, uuid4
+
+from sqlalchemy import (
+    Boolean,
+    Date,
+    DateTime,
+    ForeignKey,
+    Numeric,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.db.base import Base
+from app.modules.sites.models import ReferenceColumns
+
+
+class StudyStatus(ReferenceColumns, Base):
+    __tablename__ = "study_statuses"
+    sort_order: Mapped[int] = mapped_column()
+
+
+class StudyPriority(ReferenceColumns, Base):
+    __tablename__ = "study_priorities"
+    rank: Mapped[int] = mapped_column()
+
+
+class Study(Base):
+    __tablename__ = "studies"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    reference: Mapped[str] = mapped_column(String(60), unique=True)
+    title: Mapped[str] = mapped_column(String(240))
+    description: Mapped[str] = mapped_column(Text)
+    vehicle_park_id: Mapped[UUID] = mapped_column(
+        ForeignKey("vehicle_parks.id", ondelete="RESTRICT")
+    )
+    client: Mapped[str] = mapped_column(String(160))
+    beneficiary: Mapped[str] = mapped_column(String(160))
+    technical_contact: Mapped[str] = mapped_column(String(160))
+    prescriber: Mapped[str] = mapped_column(String(160))
+    is_rac: Mapped[bool] = mapped_column(Boolean)
+    is_innovation: Mapped[bool] = mapped_column(Boolean)
+    budget_code: Mapped[str] = mapped_column(String(80))
+    priority_id: Mapped[UUID] = mapped_column(
+        ForeignKey("study_priorities.id", ondelete="RESTRICT")
+    )
+    planned_hours: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
+    consumed_hours: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal("0"))
+    start_date: Mapped[date] = mapped_column(Date)
+    requested_end_date: Mapped[date] = mapped_column(Date)
+    planned_end_date: Mapped[date | None] = mapped_column(Date)
+    status_id: Mapped[UUID] = mapped_column(ForeignKey("study_statuses.id", ondelete="RESTRICT"))
+    site_id: Mapped[UUID] = mapped_column(ForeignKey("sites.id", ondelete="RESTRICT"))
+    section_id: Mapped[UUID] = mapped_column(ForeignKey("sections.id", ondelete="RESTRICT"))
+    created_by_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.clock_timestamp()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.clock_timestamp(),
+        onupdate=func.clock_timestamp(),
+    )
+
+
+class StudyRequiredSkill(Base):
+    __tablename__ = "study_required_skills"
+    study_id: Mapped[UUID] = mapped_column(
+        ForeignKey("studies.id", ondelete="CASCADE"), primary_key=True
+    )
+    skill_id: Mapped[UUID] = mapped_column(
+        ForeignKey("skills.id", ondelete="RESTRICT"), primary_key=True
+    )
+
+
+class StudyAssignment(Base):
+    __tablename__ = "study_assignments"
+    __table_args__ = (UniqueConstraint("study_id", name="uq_study_current_assignment"),)
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    study_id: Mapped[UUID] = mapped_column(ForeignKey("studies.id", ondelete="CASCADE"))
+    responsible_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    assigned_by_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    assigned_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.clock_timestamp()
+    )

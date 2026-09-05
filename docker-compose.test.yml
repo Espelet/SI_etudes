@@ -6,9 +6,28 @@ services:
     environment:
       POSTGRES_DB: si_etudes_test
       RUN_INTEGRATION: "1"
+      TEST_IDENTITY_ENABLED: "1"
+      OIDC_ISSUER: http://identity-test:8081
+      OIDC_JWKS_URL: http://identity-test:8081/jwks
+      OIDC_AUDIENCE: si-etudes-api
+      OIDC_CLIENT_ID: si-etudes-web
+      OIDC_ALLOW_HTTP: "true"
     ports: !reset []
   frontend:
     ports: !reset []
+  identity-test:
+    build: ./backend
+    environment:
+      TEST_IDENTITY_ENABLED: "1"
+      POSTGRES_DB: si_etudes_test
+      TEST_OIDC_ISSUER: http://identity-test:8081
+      TEST_FRONTEND_ORIGIN: http://frontend:5173
+    command: ["uv", "run", "--frozen", "uvicorn", "tests.oidc_provider:app", "--host", "0.0.0.0", "--port", "8081"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8081/.well-known/openid-configuration')"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
   e2e:
     build:
       context: .
@@ -16,6 +35,9 @@ services:
       target: e2e
     environment:
       E2E_BASE_URL: http://frontend:5173
+      E2E_TRUSTED_ORIGIN: http://frontend:5173
     depends_on:
       frontend:
+        condition: service_healthy
+      identity-test:
         condition: service_healthy

@@ -1,0 +1,39 @@
+# Import all models so Alembic sees the complete metadata.
+from app.modules.administration.models import AuditLog
+from app.modules.sites.models import Section, Site
+from app.modules.studies.models import (
+    Study,
+    StudyAssignment,
+    StudyPriority,
+    StudyRequiredSkill,
+    StudyStatus,
+)
+from app.modules.users.models import (
+    Permission,
+    Role,
+    RolePermission,
+    Skill,
+    User,
+    UserProfile,
+    UserSkill,
+)
+from app.modules.vehicle_parks.models import VehiclePark
+
+__all__ = [
+    "AuditLog",
+    "Section",
+    "Site",
+    "Permission",
+    "Role",
+    "RolePermission",
+    "Skill",
+    "Study",
+    "StudyAssignment",
+    "StudyPriority",
+    "StudyRequiredSkill",
+    "StudyStatus",
+    "User",
+    "UserProfile",
+    "UserSkill",
+    "VehiclePark",
+]

@@ -26,8 +26,23 @@ check-migrations:
 	$(TEST_COMPOSE) up -d --wait postgres
 	$(TEST_COMPOSE) run --build --rm backend uv run --frozen pytest tests/integration/test_migrations.py
 test-e2e:
-	$(TEST_COMPOSE) up -d --build --wait frontend
+	$(TEST_COMPOSE) up -d --build --wait frontend identity-test
+	$(TEST_COMPOSE) run --rm backend uv run --frozen python -m tests.bootstrap_e2e
 	$(TEST_COMPOSE) run --build --rm e2e
 smoke:
 	sh scripts/smoke-test.sh
 check: test-backend test-frontend lint typecheck format-check build-frontend test-e2e
+
+.PHONY: identity-init up-identity up-dev-admin down-dev-admin dev-admin-logs
+identity-init:
+	python3 scripts/init-dev-identity.py
+up-identity:
+	$(COMPOSE) -f docker-compose.yml -f docker-compose.identity.yml up -d --build --wait
+up-dev-admin:
+	@test -f .local/identity.env && test -f .local/si-etudes-realm.json || $(MAKE) identity-init
+	$(COMPOSE) -f docker-compose.yml -f docker-compose.identity.yml up -d --build --wait backend frontend keycloak
+	$(COMPOSE) -f docker-compose.yml -f docker-compose.identity.yml run --rm bootstrap-dev-admin
+down-dev-admin:
+	$(COMPOSE) -f docker-compose.yml -f docker-compose.identity.yml down
+dev-admin-logs:
+	$(COMPOSE) -f docker-compose.yml -f docker-compose.identity.yml logs backend frontend keycloak bootstrap-dev-admin

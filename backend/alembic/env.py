@@ -1,5 +1,6 @@
 from sqlalchemy import create_engine, pool
 
+import app.db.models  # noqa: F401
 from alembic import context
 from app.core.config import Settings
 from app.db.base import Base

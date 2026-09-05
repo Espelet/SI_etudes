@@ -51,8 +51,9 @@ compose-e2e:
     - docker info
   script:
     - docker compose config --quiet
-    - docker compose -p si-etudes-ci -f docker-compose.yml -f docker-compose.test.yml up -d --build --wait frontend
+    - docker compose -p si-etudes-ci -f docker-compose.yml -f docker-compose.test.yml up -d --build --wait frontend identity-test
     - docker compose -p si-etudes-ci -f docker-compose.yml -f docker-compose.test.yml run --rm backend uv run --frozen pytest
+    - docker compose -p si-etudes-ci -f docker-compose.yml -f docker-compose.test.yml run --rm backend uv run --frozen python -m tests.bootstrap_e2e
     - docker compose -p si-etudes-ci -f docker-compose.yml -f docker-compose.test.yml run --build --rm e2e
   after_script:
     - docker compose -p si-etudes-ci -f docker-compose.yml -f docker-compose.test.yml logs --no-color

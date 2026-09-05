@@ -8,7 +8,11 @@ seule table technique alembic_version. Ne pas appeler metadata.create_all au dé
 Le schéma de réponse de santé contient status : ok ou unavailable.
 Ce schéma Pydantic ne représente pas une entité persistée.
 
-## Batches suivants
-Les entités sont introduites selon docs/ROADMAP.md, avec leurs migrations et tests.
-PostgreSQL conserve les données structurées, leurs liens et la traçabilité.
-Les règles détaillées des entités futures restent à définir dans leur batch.
+## Référentiels et études
+
+Les sites constituent le périmètre de rattachement des sections. Un bureau
+d’études n’est pas une entité distincte : il se confond avec son site dans le
+contexte SMITer. Les profils utilisateur et les études se rattachent donc à un
+site et, lorsque nécessaire, à une section de ce site.
+
+PostgreSQL conserve les référentiels, les études, leurs liens et la traçabilité.

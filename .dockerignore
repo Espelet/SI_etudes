@@ -11,3 +11,4 @@
 **/*.tsbuildinfo
 .agents
 .codex
+.local
