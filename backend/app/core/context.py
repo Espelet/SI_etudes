@@ -31,6 +31,31 @@ def get_context(
         actor = authenticate(
             request.app.state.verifier, UserRepository(session), credentials.credentials
         )
+        requested_role = request.headers.get("X-Test-Role")
+        settings = request.app.state.settings
+        if requested_role and settings.role_testing_enabled:
+            if actor.actual_role_code != "PILOTE_CENTRAL":
+                raise DomainError(
+                    403, "L’emprunt de rôle est réservé au pilote central en développement"
+                )
+            users = UserRepository(session)
+            if requested_role not in {role.code for role in users.roles()}:
+                raise DomainError(422, "Profil de test inconnu")
+            actor = Actor(
+                actor.id,
+                users.permissions(requested_role),
+                requested_role,
+                actor.actual_role_code,
+                True,
+            )
+        elif settings.role_testing_enabled and actor.actual_role_code == "PILOTE_CENTRAL":
+            actor = Actor(
+                actor.id,
+                actor.permissions,
+                actor.role_code,
+                actor.actual_role_code,
+                True,
+            )
         yield RequestContext(session, actor, request.app.state.settings)
 
 

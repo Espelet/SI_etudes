@@ -128,10 +128,6 @@ class StudyService:
         if study_id and study is None:
             raise DomainError(404, "Étude introuvable")
         before = study_read(self.studies, study).model_dump(mode="json") if study else None
-        if study and study.consumed_hours != Decimal("0"):
-            raise DomainError(
-                409, "Une étude avec du temps consommé ne peut pas être modifiée dans ce batch"
-            )
         try:
             if study is None:
                 study = Study(

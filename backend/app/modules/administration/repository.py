@@ -7,12 +7,14 @@ from sqlalchemy.sql.elements import ColumnElement
 
 from app.modules.administration.models import AuditLog
 from app.modules.sites.models import Section, Site
+from app.modules.time_tracking.models import ActivityCategory
 from app.modules.users.models import Skill, UserProfile, UserSkill
 from app.modules.vehicle_parks.models import VehiclePark
 
-Reference = Site | Section | Skill | VehiclePark
+Reference = Site | Section | Skill | VehiclePark | ActivityCategory
 REFERENCE_MODELS: dict[str, type[Reference]] = {
     "sites": Site,
+    "activity-categories": ActivityCategory,
     "sections": Section,
     "skills": Skill,
     "vehicle-parks": VehiclePark,
@@ -39,6 +41,7 @@ class ReferenceRepository:
 
     def in_use(self, resource: str, item_id: UUID) -> bool:
         checks = {
+            "activity-categories": [],
             "sites": [
                 select(Section.id).where(Section.site_id == item_id),
                 select(UserProfile.user_id).where(UserProfile.site_id == item_id),

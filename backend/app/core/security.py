@@ -13,6 +13,9 @@ from app.modules.users.repository import UserRepository
 class Actor:
     id: UUID
     permissions: frozenset[str]
+    role_code: str
+    actual_role_code: str
+    can_test_roles: bool = False
 
     def require(self, permission: str) -> None:
         if permission not in self.permissions:
@@ -58,7 +61,9 @@ def authenticate(verifier: TokenVerifier, users: UserRepository, token: str) -> 
     if user is None or not user.is_active:
         raise DomainError(403, "Compte non habilité ou désactivé")
     profile = users.profile(user.id)
-    return Actor(user.id, users.permissions(profile.role_code))
+    return Actor(
+        user.id, users.permissions(profile.role_code), profile.role_code, profile.role_code
+    )
 
 
 def lock_and_authorize(users: UserRepository, actor: Actor, permission: str) -> None:
@@ -67,4 +72,5 @@ def lock_and_authorize(users: UserRepository, actor: Actor, permission: str) -> 
     user = users.get(actor.id)
     if user is None or not user.is_active:
         raise DomainError(403, "Compte non habilité ou désactivé")
-    Actor(user.id, users.permissions(users.profile(user.id).role_code)).require(permission)
+    role_code = users.profile(user.id).role_code
+    Actor(user.id, users.permissions(role_code), role_code, role_code).require(permission)

@@ -21,7 +21,16 @@ def user_payload(subject: str = "rp-test", role: str = "RESPONSABLE_PROJET") -> 
 
 
 def editable(data: dict[str, Any]) -> dict[str, Any]:
-    return {key: value for key, value in data.items() if key not in ("id", "issuer", "permissions")}
+    readonly = {
+        "id",
+        "issuer",
+        "permissions",
+        "actual_role_code",
+        "effective_role_code",
+        "role_testing_enabled",
+        "testable_roles",
+    }
+    return {key: value for key, value in data.items() if key not in readonly}
 
 
 def test_full_central_workflow_and_audit(api: ApiFixture) -> None:
@@ -110,6 +119,24 @@ def test_noncentral_roles_cannot_escalate_or_read_other_users(api: ApiFixture, r
     )
 
 
+def test_central_can_test_another_role_without_changing_profile(api: ApiFixture) -> None:
+    headers = {**api.headers(), "X-Test-Role": "RESPONSABLE_PROJET"}
+    me = api.client.get("/api/v1/users/me", headers=headers)
+    assert me.status_code == 200
+    assert me.json()["actual_role_code"] == "PILOTE_CENTRAL"
+    assert me.json()["effective_role_code"] == "RESPONSABLE_PROJET"
+    assert "users.manage" not in me.json()["permissions"]
+    assert api.client.get("/api/v1/users", headers=headers).status_code == 403
+
+    user = api.create("users", user_payload("role-test", "RESPONSABLE_PROJET"))
+    forbidden = {
+        **api.headers("role-test"),
+        "X-Test-Role": "PILOTE_CENTRAL",
+    }
+    assert api.client.get("/api/v1/users/me", headers=forbidden).status_code == 403
+    assert user["role_code"] == "RESPONSABLE_PROJET"
+
+
 @pytest.mark.parametrize(
     "claims",
     [
@@ -171,7 +198,7 @@ def test_references_consistency_duplicates_and_archiving(api: ApiFixture) -> Non
         api.client.post(
             "/api/v1/vehicle-parks",
             headers=api.headers(),
-            json={"code": "PARK", "label": "Priorité invalide", "priority": "P4"},
+            json={"code": "PARK", "label": "Priorité invalide", "priority": "P7"},
         ).status_code
         == 422
     )

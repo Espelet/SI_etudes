@@ -34,7 +34,9 @@ const schema = z.object({
   label: z.string().trim().min(1, 'Libellé obligatoire').max(160),
   is_active: z.boolean(),
   parent: z.string(),
-  priority: z.enum(['P0', 'P1', 'P2']).or(z.literal('')),
+  priority: z
+    .enum(['P0', 'P1', 'P2', 'P3', 'P4', 'P5', 'P6'])
+    .or(z.literal('')),
 });
 type Values = z.infer<typeof schema>;
 
@@ -168,11 +170,13 @@ function ReferenceForm({
                     helperText={form.formState.errors.priority?.message}
                   >
                     <MenuItem value="">Sélectionner</MenuItem>
-                    {['P0', 'P1', 'P2'].map((priority) => (
-                      <MenuItem key={priority} value={priority}>
-                        {priority}
-                      </MenuItem>
-                    ))}
+                    {['P0', 'P1', 'P2', 'P3', 'P4', 'P5', 'P6'].map(
+                      (priority) => (
+                        <MenuItem key={priority} value={priority}>
+                          {priority}
+                        </MenuItem>
+                      ),
+                    )}
                   </TextField>
                 )}
               />

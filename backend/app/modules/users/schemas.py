@@ -27,13 +27,17 @@ class UserRead(UserWrite):
     issuer: str
 
 
-class MeRead(UserRead):
-    permissions: list[str]
-
-
 class RoleRead(BaseModel):
     code: str
     label: str
+
+
+class MeRead(UserRead):
+    permissions: list[str]
+    actual_role_code: str
+    effective_role_code: str
+    role_testing_enabled: bool
+    testable_roles: list[RoleRead]
 
 
 class UserPage(BaseModel):

@@ -40,7 +40,17 @@ class UserService:
         if user is None:
             raise DomainError(404, "Utilisateur introuvable")
         return MeRead(
-            **user_read(self.users, user).model_dump(), permissions=sorted(self.actor.permissions)
+            **user_read(self.users, user).model_dump(exclude={"role_code"}),
+            role_code=self.actor.role_code,
+            permissions=sorted(self.actor.permissions),
+            actual_role_code=self.actor.actual_role_code,
+            effective_role_code=self.actor.role_code,
+            role_testing_enabled=self.actor.can_test_roles,
+            testable_roles=(
+                [RoleRead(code=role.code, label=role.label) for role in self.users.roles()]
+                if self.actor.can_test_roles
+                else []
+            ),
         )
 
     def page(self, query: str, offset: int, limit: int) -> UserPage:

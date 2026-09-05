@@ -12,7 +12,9 @@ down_revision: str | None = "0004"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
-priority_enum = postgresql.ENUM("P0", "P1", "P2", name="vehicle_park_priority")
+priority_enum = postgresql.ENUM(
+    "P0", "P1", "P2", "P3", "P4", "P5", "P6", name="vehicle_park_priority"
+)
 
 
 def upgrade() -> None:

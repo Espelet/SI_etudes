@@ -15,6 +15,7 @@ from app.modules.health.repository import HealthRepository
 from app.modules.health.router import router
 from app.modules.health.service import HealthService
 from app.modules.studies.router import router as studies_router
+from app.modules.time_tracking.router import router as time_tracking_router
 from app.modules.users.router import router as users_router
 
 
@@ -46,6 +47,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(users_router)
     app.include_router(administration_router)
     app.include_router(studies_router)
+    app.include_router(time_tracking_router)
     return app
 
 

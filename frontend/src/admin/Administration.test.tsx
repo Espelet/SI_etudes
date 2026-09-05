@@ -27,6 +27,33 @@ function mount(element: React.ReactNode) {
 }
 
 describe('Administration', () => {
+  it('affiche le pointage pour le responsable de projet', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) =>
+        Promise.resolve(
+          new Response(
+            JSON.stringify(
+              url.endsWith('/users/me')
+                ? {
+                    display_name: 'RP test',
+                    permissions: ['users.self', 'time_entries.manage'],
+                  }
+                : url.endsWith('/dashboard')
+                  ? []
+                  : url.endsWith('/time-summary')
+                    ? {}
+                    : { items: [], total: 0 },
+            ),
+          ),
+        ),
+      ),
+    );
+    mount(<AdminLayout />);
+    expect(await screen.findByText('Pointer mon activité')).toBeVisible();
+    expect(screen.getByText('Mon portefeuille d’études')).toBeVisible();
+    expect(screen.getByText('Historique de mes pointages')).toBeVisible();
+  });
   it('ne montre pas les écrans de gestion sans permission backend', async () => {
     vi.stubGlobal(
       'fetch',

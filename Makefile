@@ -1,7 +1,7 @@
 COMPOSE = docker compose
 TEST_COMPOSE = docker compose -p si-etudes-tests -f docker-compose.yml -f docker-compose.test.yml
 
-.PHONY: up down test-backend test-frontend lint typecheck format-check build-frontend check-migrations test-e2e smoke check
+.PHONY: up down test-backend test-frontend lint typecheck format-check build-frontend check-migrations test-e2e smoke check provision-test-db
 up:
 	$(COMPOSE) up -d --build --wait
 down:
@@ -32,6 +32,8 @@ test-e2e:
 smoke:
 	sh scripts/smoke-test.sh
 check: test-backend test-frontend lint typecheck format-check build-frontend test-e2e
+provision-test-db:
+	sh scripts/provision-test-db.sh
 
 .PHONY: identity-init up-identity up-dev-admin down-dev-admin dev-admin-logs
 identity-init:
@@ -46,3 +48,7 @@ down-dev-admin:
 	$(COMPOSE) -f docker-compose.yml -f docker-compose.identity.yml down
 dev-admin-logs:
 	$(COMPOSE) -f docker-compose.yml -f docker-compose.identity.yml logs backend frontend keycloak bootstrap-dev-admin
+
+.PHONY: seed-demo
+seed-demo:
+	$(COMPOSE) -f docker-compose.yml -f docker-compose.identity.yml run --build --rm backend uv run --frozen python -m app.seed_demo

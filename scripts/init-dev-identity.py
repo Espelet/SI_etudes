@@ -22,9 +22,18 @@ realm = {
         "protocolMappers": [{"name": "api-audience", "protocol": "openid-connect",
             "protocolMapper": "oidc-audience-mapper", "config": {
                 "included.custom.audience": "si-etudes-api", "id.token.claim": "false", "access.token.claim": "true"}}]}],
+    "roles": {"realm": [
+        {"name": "RESPONSABLE_PROJET", "description": "Pointage et portefeuille personnel"},
+        {"name": "OPERATEUR_ATELIER", "description": "Exploitation des dossiers atelier"},
+        {"name": "CHEF_SECTION", "description": "Pilotage de section"},
+        {"name": "CHEF_BE", "description": "Pilotage du site études"},
+        {"name": "PILOTE_LOCAL", "description": "Pilotage local"},
+        {"name": "PILOTE_CENTRAL", "description": "Administration fonctionnelle"},
+    ]},
     "users": [{"id": "11111111-1111-4111-8111-111111111111", "username": "pilote.central",
         "firstName": "Pilote", "lastName": "Développement", "email": "central@example.test",
         "emailVerified": True, "enabled": True,
+        "realmRoles": ["PILOTE_CENTRAL"],
         "credentials": [{"type": "password", "value": password, "temporary": False}]}],
 }
 contents = {

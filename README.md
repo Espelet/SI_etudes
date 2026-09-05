@@ -45,6 +45,12 @@ cp .env.example .env
 make up-dev-admin
 ```
 
+Dans cette configuration, le pilote central dispose du sélecteur `Tester le
+profil`. Le rôle choisi s'applique aux contrôles de permissions de sa session,
+sans modifier son compte Keycloak ni son profil en base. Le mécanisme n'est
+actif que lorsque `ROLE_TESTING_ENABLED=true`, valeur fournie par la surcharge
+Compose d'identité locale.
+
 Ouvrez ensuite http://localhost:5173/administration et connectez-vous avec :
 
 ```text
@@ -74,6 +80,18 @@ make down-dev-admin
 ```
 
 ## Vérifications
+
+Pour créer cinq études synthétiques affectées au pilote central local :
+
+```bash
+make seed-demo
+```
+
+Dans « Tester le profil », choisir Responsable de projet : le portefeuille
+contient des études normale, en dépassement de charge, en retard, à estimer et
+terminée, avec quatre pointages. La commande peut être répétée : elle conserve
+les données existantes et n'ajoute pas de doublons. Elle exige le mode de test
+activé et un pilote central déjà initialisé. Aucun mot de passe n'est créé.
 
 ```bash
 make check

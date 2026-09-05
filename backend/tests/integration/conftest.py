@@ -60,6 +60,7 @@ def api(database_settings: Settings) -> Iterator[ApiFixture]:
         update={
             "oidc_issuer": "https://identity.test",
             "oidc_jwks_url": "https://identity.test/jwks",
+            "role_testing_enabled": True,
         }
     )
     with engine.connect() as connection:

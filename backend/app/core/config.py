@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     oidc_audience: str = "si-etudes-api"
     oidc_client_id: str = "si-etudes-web"
     oidc_allow_http: bool = False
+    role_testing_enabled: bool = False
 
     @model_validator(mode="after")
     def validate_oidc(self) -> "Settings":

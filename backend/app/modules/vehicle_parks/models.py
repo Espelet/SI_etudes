@@ -22,7 +22,6 @@ class VehicleParkPriority(StrEnum):
     P6 = "P6"
 
 
-
 class VehiclePark(ReferenceColumns, Base):
     __tablename__ = "vehicle_parks"
 

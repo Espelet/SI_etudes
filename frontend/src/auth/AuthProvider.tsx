@@ -41,6 +41,15 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const [user, setUser] = useState<User | null>(null);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [testRole, setTestRoleState] = useState(
+    () => window.sessionStorage.getItem('si-etudes-test-role') ?? '',
+  );
+  function setTestRole(role: string) {
+    if (role) window.sessionStorage.setItem('si-etudes-test-role', role);
+    else window.sessionStorage.removeItem('si-etudes-test-role');
+    setTestRoleState(role);
+    cache.clear();
+  }
   useEffect(() => {
     let alive = true;
     let cleanup: (() => void) | undefined;
@@ -90,6 +99,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
   }
   async function signOut() {
     cache.clear();
+    setTestRole('');
     await manager?.removeUser();
     try {
       await manager?.signoutRedirect();
@@ -99,7 +109,16 @@ export function AuthProvider({ children }: PropsWithChildren) {
   }
   return (
     <AuthContext.Provider
-      value={{ ready, user, manager, error, signIn, signOut }}
+      value={{
+        ready,
+        user,
+        manager,
+        error,
+        testRole,
+        setTestRole,
+        signIn,
+        signOut,
+      }}
     >
       {children}
     </AuthContext.Provider>

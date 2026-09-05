@@ -4,7 +4,9 @@ import {
   Button,
   CircularProgress,
   Container,
+  MenuItem,
   Stack,
+  TextField,
   Typography,
 } from '@mui/material';
 import { Outlet, Link } from 'react-router-dom';
@@ -12,12 +14,13 @@ import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../auth/context';
 import { useApi } from './api';
 import type { Me } from './types';
+import { ProjectWorkspace } from './ProjectWorkspace';
 
 export function AdminLayout() {
   const auth = useAuth();
   const api = useApi();
   const me = useQuery({
-    queryKey: ['me', auth.user?.profile.sub],
+    queryKey: ['me', auth.user?.profile.sub, auth.testRole],
     queryFn: () => api<Me>('/users/me'),
     enabled: Boolean(auth.user),
     retry: false,
@@ -75,6 +78,32 @@ export function AdminLayout() {
           <Typography sx={{ mb: 2 }}>
             Connecté : {me.data.display_name}
           </Typography>
+          {me.data.role_testing_enabled && (
+            <Stack direction="row" alignItems="center" gap={2} sx={{ mb: 3 }}>
+              <TextField
+                select
+                size="small"
+                label="Tester le profil"
+                value={auth.testRole}
+                onChange={(event) => auth.setTestRole(event.target.value)}
+                sx={{ minWidth: 260 }}
+              >
+                <MenuItem value="">Profil réel — Pilote central</MenuItem>
+                {me.data.testable_roles
+                  .filter((role) => role.code !== me.data.actual_role_code)
+                  .map((role) => (
+                    <MenuItem key={role.code} value={role.code}>
+                      {role.label}
+                    </MenuItem>
+                  ))}
+              </TextField>
+              {auth.testRole && (
+                <Alert severity="warning">
+                  Mode test : {me.data.effective_role_code}
+                </Alert>
+              )}
+            </Stack>
+          )}
           {me.data.permissions.includes('users.manage') ? (
             <>
               <Stack
@@ -96,6 +125,8 @@ export function AdminLayout() {
               </Stack>
               <Outlet />
             </>
+          ) : me.data.permissions.includes('time_entries.manage') ? (
+            <ProjectWorkspace />
           ) : (
             <Alert severity="info">
               Votre compte est actif. Les fonctions d’administration sont

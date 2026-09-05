@@ -8,7 +8,7 @@ export interface Reference {
   label: string;
   is_active: boolean;
   site_id: string | null;
-  priority: 'P0' | 'P1' | 'P2' | null;
+  priority: 'P0' | 'P1' | 'P2' | 'P3' | 'P4' | 'P5' | 'P6' | null;
 }
 export interface UserRecord {
   id: string;
@@ -24,6 +24,10 @@ export interface UserRecord {
 }
 export interface Me extends UserRecord {
   permissions: string[];
+  actual_role_code: string;
+  effective_role_code: string;
+  role_testing_enabled: boolean;
+  testable_roles: Role[];
 }
 export interface Role {
   code: string;
@@ -41,6 +45,7 @@ export interface AuditEntry {
   created_at: string;
 }
 export const resources = [
+  { key: 'activity-categories', label: 'Activités hors étude' },
   { key: 'sites', label: 'Sites' },
   {
     key: 'sections',

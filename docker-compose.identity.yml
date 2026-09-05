@@ -17,6 +17,7 @@ services:
       OIDC_AUDIENCE: si-etudes-api
       OIDC_CLIENT_ID: si-etudes-web
       OIDC_ALLOW_HTTP: "true"
+      ROLE_TESTING_ENABLED: "true"
   bootstrap-dev-admin:
     build: ./backend
     environment:

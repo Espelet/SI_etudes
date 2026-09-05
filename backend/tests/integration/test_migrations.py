@@ -16,7 +16,7 @@ def test_migration_roundtrip(database_settings: Settings) -> None:
     try:
         command.upgrade(config, "head")
         with engine.connect() as connection:
-            assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0005"
+            assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0007"
             assert set(inspect(connection).get_table_names()) == set(Base.metadata.tables) | {
                 "alembic_version"
             }
@@ -32,8 +32,8 @@ def test_migration_roundtrip(database_settings: Settings) -> None:
         command.upgrade(config, "head")
         command.check(config)
         with engine.connect() as connection:
-            assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0005"
-            assert connection.scalar(text("SELECT count(*) FROM role_permissions")) == 25
+            assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0007"
+            assert connection.scalar(text("SELECT count(*) FROM role_permissions")) == 26
             assert connection.scalar(text("SELECT count(*) FROM study_priorities")) == 3
     finally:
         engine.dispose()

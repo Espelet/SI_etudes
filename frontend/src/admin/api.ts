@@ -4,11 +4,18 @@ import { useAuth } from '../auth/context';
 import type { Page, Reference } from './types';
 
 export function useApi() {
-  const { user } = useAuth();
+  const { user, testRole } = useAuth();
   const token = user?.access_token;
   return useCallback(
-    <T>(path: string, init?: RequestInit) => request<T>(path, token, init),
-    [token],
+    <T>(path: string, init: RequestInit = {}) =>
+      request<T>(path, token, {
+        ...init,
+        headers: {
+          ...init.headers,
+          ...(testRole ? { 'X-Test-Role': testRole } : {}),
+        },
+      }),
+    [testRole, token],
   );
 }
 export async function allReferences(

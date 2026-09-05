@@ -6,6 +6,8 @@ export interface AuthState {
   user: User | null;
   manager: UserManager | null;
   error: string | null;
+  testRole: string;
+  setTestRole: (role: string) => void;
   signIn: () => Promise<void>;
   signOut: () => Promise<void>;
 }

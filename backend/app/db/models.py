@@ -8,6 +8,7 @@ from app.modules.studies.models import (
     StudyRequiredSkill,
     StudyStatus,
 )
+from app.modules.time_tracking.models import ActivityCategory, TimeEntry
 from app.modules.users.models import (
     Permission,
     Role,
@@ -32,6 +33,8 @@ __all__ = [
     "StudyPriority",
     "StudyRequiredSkill",
     "StudyStatus",
+    "ActivityCategory",
+    "TimeEntry",
     "User",
     "UserProfile",
     "UserSkill",
