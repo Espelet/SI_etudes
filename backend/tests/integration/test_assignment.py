@@ -9,6 +9,78 @@ from tests.integration.test_studies import create_study_context, payload
 pytestmark = pytest.mark.integration
 
 
+def test_simulation_without_study_and_scoped_creation_options(api: ApiFixture) -> None:
+    context = create_study_context(api)
+    day = date.today()
+    parameters = {
+        "site_id": context["site"]["id"],
+        "vehicle_park_id": context["park"]["id"],
+        "priority_id": context["priority"]["id"],
+        "park_priority": "P6",
+        "required_skill_ids": [context["skill"]["id"]],
+        "planned_hours": "20",
+        "start_date": str(day),
+        "requested_end_date": str(day + timedelta(days=30)),
+        "planned_end_date": None,
+    }
+    before = api.client.get("/api/v1/studies", headers=api.headers()).json()["total"]
+    response = api.client.post(
+        "/api/v1/planning/assignment-preview", headers=api.headers(), json=parameters
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["study_id"] is None
+    assert response.json()["park_priority"] == "P6"
+    assert response.json()["candidates"]
+    assert api.client.get("/api/v1/studies", headers=api.headers()).json()["total"] == before
+    assert (
+        api.client.get("/api/v1/vehicle-parks", headers=api.headers()).json()["items"][0][
+            "priority"
+        ]
+        == "P0"
+    )
+    api.create(
+        "users",
+        {
+            "subject": "local-preview",
+            "display_name": "Local",
+            "email": "local@example.test",
+            "role_code": "PILOTE_LOCAL",
+            "site_id": context["site"]["id"],
+        },
+    )
+    headers = api.headers("local-preview")
+    options = api.client.get("/api/v1/studies/creation-options", headers=headers)
+    assert options.status_code == 200, options.text
+    assert [s["id"] for s in options.json()["sites"]] == [context["site"]["id"]]
+    saved = api.client.post("/api/v1/studies", headers=headers, json=payload(context))
+    assert saved.status_code == 201, saved.text
+    assert (
+        api.client.post(
+            "/api/v1/planning/assignment-preview",
+            headers=api.headers("rp-studies"),
+            json=parameters,
+        ).status_code
+        == 403
+    )
+    outside = api.create("sites", {"code": "OUTSIDE_PREVIEW", "label": "Autre bureau"})
+    assert (
+        api.client.post(
+            "/api/v1/planning/assignment-preview",
+            headers=headers,
+            json={**parameters, "site_id": outside["id"]},
+        ).status_code
+        == 403
+    )
+    assert (
+        api.client.post(
+            "/api/v1/planning/assignment-preview",
+            headers=api.headers(),
+            json={**parameters, "planned_hours": "-1"},
+        ).status_code
+        == 422
+    )
+
+
 def candidate(
     api: ApiFixture, context: dict[str, Any], subject: str, *, skills: bool = True
 ) -> dict[str, Any]:
@@ -132,7 +204,7 @@ def test_local_scope_and_retired_roles(api: ApiFixture) -> None:
         == 403
     )
     assert api.client.get(url, headers=api.headers("rp-studies")).status_code == 403
-    for role in ("CHEF_BE", "CHEF_SECTION"):
+    for role in ("CHEF_BE",):
         assert (
             api.client.get(
                 "/api/v1/users/me", headers={**api.headers(), "X-Test-Role": role}
@@ -154,7 +226,9 @@ def test_local_scope_and_retired_roles(api: ApiFixture) -> None:
         )
     assert {r["code"] for r in api.client.get("/api/v1/roles", headers=api.headers()).json()} == {
         "PILOTE_LOCAL",
+        "CHEF_SECTION",
         "PILOTE_CENTRAL",
+        "ADMIN",
         "RESPONSABLE_PROJET",
         "OPERATEUR_ATELIER",
     }

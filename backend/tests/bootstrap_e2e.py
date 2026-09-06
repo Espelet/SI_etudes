@@ -28,7 +28,7 @@ def main() -> None:
                         subject="central-test",
                         display_name="Pilote recette",
                         email="central@example.test",
-                        role_code="PILOTE_CENTRAL",
+                        role_code="ADMIN",
                     ),
                 )
             elif not existing.is_active or "users.manage" not in users.permissions(

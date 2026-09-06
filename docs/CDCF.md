@@ -1,6 +1,6 @@
 # CAHIER DES CHARGES FONCTIONNEL
 
-> Décision utilisateur du batch 05 : les profils Chef de section et Chef de bureau d’études cités ci-dessous sont fusionnés dans Pilote local, avec accès à tout le site.
+> Correction utilisateur : Chef de section est un profil combinant RP et pilotage de sa seule section. Chef de bureau d’études reste fusionné dans Pilote local.
 
 ## SI ÉTUDES – Fonctions par profil utilisateur
 
@@ -480,22 +480,14 @@ Il doit permettre d’identifier :
 
 ## 5.3. Aide à la décision centrale
 
-### PC-03 – Simulation et priorisation
+### PC-03 – Simulation consultative d’accueil par site
 
-Le pilote central doit disposer d’outils lui permettant de simuler l’impact :
-
-* de l’ajout d’une étude ;
-* d’une modification de priorité ;
-* d’une modification de capacité ;
-* d’un changement de délai ;
-* d’une redistribution d’études entre sites ;
-* d’une modification du niveau de priorité d’un parc.
-
-Le SI doit permettre d’objectiver les décisions de priorisation et d’allocation des ressources.
-
-La priorisation doit notamment permettre de croiser :
-
-**priorité de l’étude × priorité du parc × charge disponible × compétences nécessaires × échéance client.**
+Correction utilisateur : le pilote central simule un besoin d’étude à partir de ses
+paramètres (parc, priorités, charge, dates et ventilation par spécialité), sans étude
+préalablement créée. L’outil compare l’impact sur les plans de charges des sites.
+Les simulations ne sont ni enregistrées ni appliquées ; aucune action de transfert
+n’est implémentée. Les dépassements par site/spécialité/mois du plan de charges servent
+à préparer les discussions entre sites, avec les références des études contributrices.
 
 ---
 
@@ -708,3 +700,10 @@ Afin de maîtriser le périmètre fonctionnel et de disposer rapidement d’un p
 Chaque incrément doit produire une donnée directement réutilisable par l’incrément suivant, sans ressaisie ni consolidation manuelle.
 
 Le **parc concerné** constitue une dimension transverse du SI et participe directement à la priorisation et à l’allocation des ressources.
+
+## Correction utilisateur — séparation administrative
+
+ADMIN est distinct de PILOTE_CENTRAL. L’administration des comptes, référentiels,
+audit et tests de profils appartient à ADMIN. PILOTE_CENTRAL conserve le pilotage
+métier multisites. Cette correction remplace les mentions historiques fusionnant
+les deux fonctions. Le batch 08 est sauté ; le batch 09 est engagé directement.

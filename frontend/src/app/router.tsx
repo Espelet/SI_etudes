@@ -1,3 +1,6 @@
+import { DocumentWorkspace } from '../admin/DocumentWorkspace';
+import { ProjectWorkspace } from '../admin/ProjectWorkspace';
+import { WeeklyReviewWorkspace } from '../admin/WeeklyReviewWorkspace';
 import { createBrowserRouter, Outlet } from 'react-router-dom';
 import { HomePage } from '../pages/HomePage';
 import { NotFoundPage } from '../pages/NotFoundPage';
@@ -9,6 +12,8 @@ import { ReferencePage } from '../admin/ReferencePage';
 import { AuditPage } from '../admin/AuditPage';
 import { ReportWorkspace } from '../admin/ReportWorkspace';
 import { WorkforceWorkspace } from '../admin/WorkforceWorkspace';
+import { StudyForm } from '../admin/StudyForm';
+import { SiteAssignmentWorkspace } from '../admin/SiteAssignmentWorkspace';
 import { AssignmentWorkspace } from '../admin/AssignmentWorkspace';
 
 export const router = createBrowserRouter([
@@ -31,6 +36,11 @@ export const router = createBrowserRouter([
           { path: 'planification', element: <ReportWorkspace /> },
           { path: 'pilotage', element: <ReportWorkspace mode="overview" /> },
           { path: 'equipe', element: <WorkforceWorkspace /> },
+          { path: 'etudes/nouvelle', element: <StudyForm /> },
+          { path: 'mes-etudes', element: <ProjectWorkspace /> },
+          { path: 'controle-pointages', element: <WeeklyReviewWorkspace /> },
+          { path: 'documents', element: <DocumentWorkspace /> },
+          { path: 'simulation-sites', element: <SiteAssignmentWorkspace /> },
           { path: 'affectation', element: <AssignmentWorkspace /> },
         ],
       },

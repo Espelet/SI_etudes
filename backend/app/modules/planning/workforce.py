@@ -65,7 +65,7 @@ class WorkforceService:
         site, section = PlanningService(self.session, self.actor).scope()
         repo = PlanningRepository(self.session)
         people = {u.id: u for u in repo.team(site, section)}
-        if self.actor.can_test_roles and self.actor.actual_role_code == "PILOTE_CENTRAL":
+        if self.actor.can_test_roles and self.actor.actual_role_code == "ADMIN":
             own = self.users.get(self.actor.id)
             if own:
                 people[own.id] = own
@@ -95,7 +95,7 @@ class WorkforceService:
         return result
 
     def save_month(self, user_id: UUID, month: date, payload: MonthWrite) -> MonthRead:
-        lock_and_authorize(self.users, self.actor, "planning.manage")
+        lock_and_authorize(self.users, self.actor, "workforce.manage")
         if month.day != 1:
             raise DomainError(422, "Le mois doit être indiqué par son premier jour")
         if user_id not in {u.id for u in self.page()}:
@@ -124,7 +124,7 @@ class WorkforceService:
         return result
 
     def save(self, user_id: UUID, payload: WorkforceWrite) -> WorkforceRead:
-        lock_and_authorize(self.users, self.actor, "planning.manage")
+        lock_and_authorize(self.users, self.actor, "workforce.manage")
         before = next((u for u in self.page() if u.id == user_id), None)
         if before is None:
             raise DomainError(403, "Utilisateur hors de votre bureau d’études")

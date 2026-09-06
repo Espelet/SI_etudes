@@ -2,7 +2,7 @@ from datetime import date
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, true
 from sqlalchemy.orm import Session
 
 from app.core.errors import DomainError
@@ -28,6 +28,18 @@ class TimeTrackingService:
         if "time_entries.manage" not in self.permissions:
             raise DomainError(403, "Action non autorisée")
 
+    def section_scope(self) -> UUID | None:
+        profile = UserRepository(self.session).profile(self.actor_id)
+        if profile.role_code != "CHEF_SECTION":
+            return None
+        from app.core.security import Actor
+        from app.modules.planning.service import PlanningService
+
+        return PlanningService(
+            self.session,
+            Actor(self.actor_id, self.permissions, profile.role_code, profile.role_code),
+        ).scope()[1]
+
     def save(self, payload: TimeEntryWrite, entry_id: UUID | None = None) -> TimeEntryRead:
         self.require()
         UserRepository(self.session).lock_writes()
@@ -36,6 +48,15 @@ class TimeTrackingService:
             raise DomainError(404, "Pointage introuvable")
         if entry and entry.user_id != self.actor_id:
             raise DomainError(403, "Action non autorisée")
+        section = self.section_scope()
+        if entry and entry.study_id and section is not None:
+            previous_study = self.session.get(Study, entry.study_id)
+            if previous_study is None or previous_study.section_id != section:
+                raise DomainError(403, "Pointage hors de votre section")
+        if payload.study_id and section is not None:
+            study = self.session.get(Study, payload.study_id)
+            if study is None or study.section_id != section:
+                raise DomainError(403, "Étude hors de votre section")
         if payload.study_id:
             assigned = self.session.scalar(
                 select(StudyAssignment.id).where(
@@ -94,6 +115,12 @@ class TimeTrackingService:
             .where(TimeEntry.user_id == self.actor_id)
             .order_by(TimeEntry.entry_date.desc())
         )
+        section = self.section_scope()
+        if section is not None:
+            query = query.where(
+                (TimeEntry.study_id.is_(None))
+                | TimeEntry.study_id.in_(select(Study.id).where(Study.section_id == section))
+            )
         total = self.session.scalar(select(func.count()).select_from(query.subquery())) or 0
         items = list(self.session.scalars(query.offset(offset).limit(limit)))
         return TimeEntryPage(
@@ -109,7 +136,10 @@ class TimeTrackingService:
             .order_by(Study.requested_end_date)
         ).all()
         result = []
+        section = self.section_scope()
         for study in studies:
+            if section is not None and study.section_id != section:
+                continue
             remaining = (
                 study.planned_hours - study.consumed_hours
                 if study.planned_hours is not None
@@ -152,9 +182,18 @@ class TimeTrackingService:
 
     def summary(self) -> dict[str, Decimal]:
         self.require()
+        section = self.section_scope()
         rows = self.session.execute(
             select(TimeEntry.category_id, func.sum(TimeEntry.hours))
             .where(TimeEntry.user_id == self.actor_id)
+            .where(
+                true()
+                if section is None
+                else (
+                    (TimeEntry.study_id.is_(None))
+                    | TimeEntry.study_id.in_(select(Study.id).where(Study.section_id == section))
+                )
+            )
             .group_by(TimeEntry.category_id)
         ).all()
         result: dict[str, Decimal] = {}

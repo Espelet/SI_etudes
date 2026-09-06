@@ -23,3 +23,40 @@ OIDC/OAuth2 avec fournisseur externe compatible Keycloak ; RBAC centralisé au
 Batch 01. Aucun compte, jeton factice ni moteur de permissions au Batch 00.
 Documents générés depuis les données structurées ; aucune source métier DOCX/PDF.
 Voir ADR 0001 pour les décisions du socle.
+
+## Batch 07 — Documents
+
+Le domaine documents conserve router → service → repository. Les services
+contrôlent le workflow et construisent les instantanés ; les repositories
+accèdent aux versions et aux décisions PostgreSQL. Les rendus DOCX (docxtpl et
+python-docx) et PDF (WeasyPrint) partagent une présentation construite à partir
+des données versionnées et des modèles de `backend/template`. Les fichiers sont
+renvoyés en mémoire, sans ressaisie depuis un document bureautique. Les ressources
+externes sont interdites au moteur PDF et les textes sont échappés dans les modèles.
+
+## Batch 09
+
+CentralService compose les projections existantes de planning et capacité pour
+produire les consolidations multisites, sans persistance de doublons. Le RBAC
+sépare ADMIN et PILOTE_CENTRAL. La simulation en développement reste réservée à
+l’identité réelle ADMIN et respecte les droits du profil effectif.
+
+## Batch 10
+
+La simulation d’accueil par site utilise SiteAssignmentService et les projections
+existantes. capacity_analysis partage les budgets journaliers par spécialité et les
+diagnostics mensuels avec le plan central. Aucun stockage ou application de scénario.
+
+Complément batch 10 : CentralService agrège les projections existantes par site et
+axe d’analyse. Le calcul distingue une charge associée à plusieurs compétences d’une
+charge ventilée. La nature métier est validée par StudyNature et une contrainte SQL ;
+sa classification passe par StudyService et l’audit sous le verrou d’écriture commun.
+
+La ventilation d’étude est une écriture dédiée de StudyService sous verrou commun,
+avec contrôle de permission et périmètre, mise à jour atomique des spécialités requises
+et audit. skill_fraction partage le calcul du reste par spécialité entre projections.
+La projection consultative respecte les pourcentages de ventilation des études.
+
+Précision des plans : budgets calculés à partir des jours ouvrés, mais exposition et
+diagnostic mensuels uniquement. Le dépassement compare les totaux du mois, sans
+cumuler les excédents journaliers. La simulation par site utilise la même règle.

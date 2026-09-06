@@ -45,6 +45,7 @@ export interface AuditEntry {
   created_at: string;
 }
 export const resources = [
+  { key: 'document-types', label: 'Types documentaires' },
   { key: 'activity-categories', label: 'Activités hors étude' },
   { key: 'sites', label: 'Sites' },
   {

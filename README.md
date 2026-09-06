@@ -206,11 +206,54 @@ and [pgAdmin container configuration](https://www.pgadmin.org/docs/pgadmin4/late
 ## Batch 05 : aide à l’affectation
 
 Depuis l’administration ou le pilotage local, ouvrir **Aide à l’affectation**,
-choisir une étude, comparer les responsables proposés, puis confirmer avec un
-motif. **Préparer les données de test** ajoute deux RP fictifs sans changer le
+saisir les paramètres du besoin et comparer les responsables proposés. Le choix
+d’un RP ouvre le formulaire complet **Créer une étude**, prérempli. Compléter
+les informations et confirmer la création. Aucune étude préalable n’est nécessaire. **Préparer les données de test** ajoute deux RP fictifs sans changer le
 profil de l’admin. Les règles et la recette figurent dans [BATCH_05](docs/BATCH_05.md).
 
 La migration 0010 fusionne Chef de bureau d’études et Chef de section dans
 Pilote local, en conservant les comptes et rattachements. Elle est appliquée au
 démarrage du backend (`make up-dev-admin`). Pour adapter un ancien export
 Keycloak local sans changer ses mots de passe : `python3 scripts/migrate-dev-roles.py`.
+
+Le menu **Contrôle hebdomadaire** permet au pilote de consulter la semaine
+précédente et de confirmer le contrôle de chaque RP. Les corrections ultérieures
+font apparaître **À recontrôler**. La migration 0011 s’applique au démarrage du
+backend (`make up-dev-admin`). Voir [les règles du batch 04](docs/BATCH_04.md).
+
+Le profil **Chef de section** cumule le travail de RP et le pilotage limité à
+sa section. Après `make up-dev-admin` (migration 0012), l’admin peut réattribuer
+ce profil avec son site et sa section. Il conserve le menu **Mes études et
+pointages** en plus des outils de pilotage.
+
+Le batch 06 ajoute **Documents** : réservation d’un numéro, consultation par étude
+et versions successives. Les types sont paramétrables par le pilote central.
+La migration 0013 retire aussi l’accès **Équipe et capacités** au chef de section.
+Voir [BATCH_06](docs/BATCH_06.md) pour la recette et les limites.
+
+Correction documentaire (migration 0014) : RP et chef de section réservent et
+gèrent les versions ; pilote local consulte les numéros de son site uniquement ;
+pilote central sans accès aux réservations ni à leur historique détaillé.
+L’auteur d’une réservation peut **Libérer** son numéro avec un motif. Le numéro
+reste historisé, n’est pas réattribué et ne peut plus recevoir de version.
+
+## Génération et validation documentaire — Batch 07
+
+Voir [le parcours et la recette](docs/BATCH_07.md). Les modèles PDF/DOCX se trouvent
+dans `backend/template`. Reconstruire le backend pour installer WeasyPrint, Pango
+et les bibliothèques DOCX ; le démarrage applique la migration 0015.
+
+## Pilotage central — Batch 09
+
+ADMIN et PILOTE_CENTRAL sont désormais distincts. La migration 0016 convertit les
+anciens comptes centraux en ADMIN pour préserver l’administration ; le rôle
+PILOTE_CENTRAL peut ensuite être attribué aux comptes métier. `make up-dev-admin`
+applique cette migration. Voir [droits et recette du batch 09](docs/BATCH_09.md).
+
+## Simulation par site — Batch 10
+
+ADMIN et PILOTE_CENTRAL comparent l’accueil d’un besoin par site au regard des
+capacités par spécialité. Le plan de charges détaille les dépassements par site,
+spécialité et mois pour préparer les échanges. Aucun outil de transfert ni scénario
+persisté. Migration 0021 : suppression des anciens scénarios enregistrés.
+Voir [le parcours et la recette](docs/BATCH_10.md).

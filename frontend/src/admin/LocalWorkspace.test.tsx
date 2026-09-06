@@ -23,12 +23,29 @@ const person = {
   specialities: [],
   months: [],
 };
-function mount(path: string) {
+function mount(path: string, projectAccess = false) {
   const fetchMock = vi.fn((url: string) => {
     let body: unknown = { items: [], total: 0 };
     if (url.endsWith('/users/me'))
-      body = { display_name: 'Pilote', permissions: ['planning.manage'] };
+      body = {
+        display_name: 'Pilote',
+        permissions: [
+          'planning.manage',
+          'workforce.manage',
+          ...(projectAccess ? ['time_entries.manage'] : []),
+        ],
+      };
     if (url.endsWith('/planning/team')) body = [person];
+    if (url.endsWith('/planning/filter-options'))
+      body = {
+        sites: [{ id: 'local-site', label: 'Bureau local' }],
+        sections: [{ id: 'local-section', label: 'Section locale' }],
+        parks: [],
+        skills: [],
+        priorities: [],
+        statuses: [],
+        people: [person],
+      };
     if (url.endsWith('/study-priorities') || url.endsWith('/study-statuses'))
       body = [];
     if (url.includes('/overview?') || url.includes('/load-plan?'))
@@ -97,7 +114,7 @@ it('affiche le plan automatique sans sélection de dates', async () => {
     screen.queryByLabelText('Début de consultation'),
   ).not.toBeInTheDocument();
   expect(
-    screen.getByText('Données chronologiques du plan de charges'),
+    screen.getByText('Données mensuelles du plan de charges'),
   ).toBeVisible();
 });
 it('enregistre séparément le plafond journalier et le taux mensuel', async () => {
@@ -131,4 +148,69 @@ it('enregistre séparément le plafond journalier et le taux mensuel', async () 
       expect.objectContaining({ method: 'PUT', body: '{"percentage":"0"}' }),
     ),
   );
+});
+it('charge les filtres du périmètre sans consulter les listes globales', async () => {
+  const fetchMock = mount('/administration/pilotage');
+  await waitFor(() =>
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining('/planning/filter-options'),
+      expect.anything(),
+    ),
+  );
+  fireEvent.click(screen.getByText('Filtres et tri des études'));
+  fireEvent.mouseDown(screen.getByLabelText('Site / BE'));
+  expect(
+    await screen.findByRole('option', { name: 'Bureau local' }),
+  ).toBeVisible();
+  expect(
+    fetchMock.mock.calls.some(([url]) =>
+      /\/(sites|sections|users)\?/.test(url),
+    ),
+  ).toBe(false);
+});
+
+it('donne au chef de section accès au pilotage et à ses pointages', async () => {
+  mount('/administration/pilotage', true);
+  expect(
+    await screen.findByRole('link', { name: 'Mes études et pointages' }),
+  ).toHaveAttribute('href', '/administration/mes-etudes');
+  expect(
+    screen.getByRole('link', { name: 'Contrôle hebdomadaire' }),
+  ).toBeVisible();
+});
+it('refuse la route équipe au chef de section même avec un accès direct', async () => {
+  const fetchMock = vi.fn((url: string) =>
+    Promise.resolve(
+      new Response(
+        JSON.stringify(
+          url.endsWith('/users/me')
+            ? {
+                display_name: 'Chef',
+                effective_role_code: 'CHEF_SECTION',
+                permissions: ['planning.manage', 'time_entries.manage'],
+              }
+            : { items: [], total: 0 },
+        ),
+      ),
+    ),
+  );
+  vi.stubGlobal('fetch', fetchMock);
+  render(
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
+      <MemoryRouter initialEntries={['/administration/equipe']}>
+        <AdminLayout />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  expect(await screen.findByText('Accès non autorisé')).toBeVisible();
+  expect(
+    screen.queryByRole('link', { name: 'Équipe et capacités' }),
+  ).not.toBeInTheDocument();
+  expect(
+    fetchMock.mock.calls.some(([url]) => url.includes('/planning/team')),
+  ).toBe(false);
 });

@@ -4,6 +4,14 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.modules.studies.distribution import StudySkillShare
+from app.modules.studies.nature import StudyNature
+
+
+class StudyNatureWrite(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    nature: StudyNature | None
+
 
 class StudyWrite(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
@@ -16,6 +24,7 @@ class StudyWrite(BaseModel):
     beneficiary: str = Field(min_length=1, max_length=160)
     technical_contact: str = Field(min_length=1, max_length=160)
     prescriber: str = Field(min_length=1, max_length=160)
+    nature: StudyNature | None = None
     is_rac: bool
     is_innovation: bool
     budget_code: str = Field(min_length=1, max_length=80)
@@ -47,6 +56,7 @@ class StudyWrite(BaseModel):
 
 
 class StudyRead(StudyWrite):
+    skill_distribution: list[StudySkillShare] = Field(default_factory=list)
     id: UUID
     consumed_hours: Decimal
     remaining_hours: Decimal | None

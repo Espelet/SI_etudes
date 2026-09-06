@@ -34,9 +34,9 @@ def get_context(
         requested_role = request.headers.get("X-Test-Role")
         settings = request.app.state.settings
         if requested_role and settings.role_testing_enabled:
-            if actor.actual_role_code != "PILOTE_CENTRAL":
+            if actor.actual_role_code != "ADMIN":
                 raise DomainError(
-                    403, "L’emprunt de rôle est réservé au pilote central en développement"
+                    403, "L’emprunt de rôle est réservé à l’administrateur en développement"
                 )
             users = UserRepository(session)
             if requested_role not in {role.code for role in users.roles()}:
@@ -48,7 +48,7 @@ def get_context(
                 actor.actual_role_code,
                 True,
             )
-        elif settings.role_testing_enabled and actor.actual_role_code == "PILOTE_CENTRAL":
+        elif settings.role_testing_enabled and actor.actual_role_code == "ADMIN":
             actor = Actor(
                 actor.id,
                 actor.permissions,

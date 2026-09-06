@@ -18,11 +18,11 @@ def test_migration_roundtrip(database_settings: Settings) -> None:
     try:
         command.upgrade(config, "head")
         with engine.connect() as connection:
-            assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0010"
+            assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0021"
             assert set(inspect(connection).get_table_names()) == set(Base.metadata.tables) | {
                 "alembic_version"
             }
-            assert connection.scalar(text("SELECT count(*) FROM roles")) == 4
+            assert connection.scalar(text("SELECT count(*) FROM roles")) == 6
             assert "vehicle_park_priorities" not in inspect(connection).get_table_names()
         command.downgrade(config, "0009")
         legacy_ids = [uuid4(), uuid4()]
@@ -70,8 +70,76 @@ def test_migration_roundtrip(database_settings: Settings) -> None:
         command.upgrade(config, "head")
         command.check(config)
         with engine.connect() as connection:
-            assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0010"
-            assert connection.scalar(text("SELECT count(*) FROM role_permissions")) == 20
+            assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0021"
+            assert connection.scalar(text("SELECT count(*) FROM role_permissions")) == 50
             assert connection.scalar(text("SELECT count(*) FROM study_priorities")) == 3
     finally:
+        engine.dispose()
+
+
+def test_admin_migration_audits_existing_user_in_both_directions(
+    database_settings: Settings,
+) -> None:
+    config = Config("alembic.ini")
+    engine = build_engine(database_settings)
+    user_id = uuid4()
+    try:
+        command.upgrade(config, "head")
+        command.downgrade(config, "0015")
+        with engine.begin() as connection:
+            connection.execute(
+                text(
+                    "INSERT INTO users (id,issuer,subject,display_name,email,is_active) "
+                    "VALUES (:id,'test',:subject,'Migration admin','migration@example.test',true)"
+                ),
+                {"id": user_id, "subject": str(user_id)},
+            )
+            connection.execute(
+                text("INSERT INTO user_profiles (user_id,role_code) VALUES (:id,'PILOTE_CENTRAL')"),
+                {"id": user_id},
+            )
+        command.upgrade(config, "0016")
+        with engine.connect() as connection:
+            assert (
+                connection.scalar(
+                    text("SELECT role_code FROM user_profiles WHERE user_id=:id"), {"id": user_id}
+                )
+                == "ADMIN"
+            )
+            assert (
+                connection.scalar(
+                    text(
+                        "SELECT count(id) FROM audit_logs WHERE resource_id=:id "
+                        "AND action='role_separated'"
+                    ),
+                    {"id": user_id},
+                )
+                == 1
+            )
+        command.downgrade(config, "0015")
+        with engine.connect() as connection:
+            assert (
+                connection.scalar(
+                    text("SELECT role_code FROM user_profiles WHERE user_id=:id"), {"id": user_id}
+                )
+                == "PILOTE_CENTRAL"
+            )
+            assert (
+                connection.scalar(
+                    text(
+                        "SELECT count(id) FROM audit_logs WHERE resource_id=:id "
+                        "AND action='role_merged'"
+                    ),
+                    {"id": user_id},
+                )
+                == 1
+            )
+        command.upgrade(config, "head")
+    finally:
+        with engine.begin() as connection:
+            connection.execute(
+                text("DELETE FROM audit_logs WHERE resource_id=:id"), {"id": user_id}
+            )
+            connection.execute(text("DELETE FROM user_profiles WHERE user_id=:id"), {"id": user_id})
+            connection.execute(text("DELETE FROM users WHERE id=:id"), {"id": user_id})
         engine.dispose()

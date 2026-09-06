@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>SI Études — SMITer</title>
+<style>
+@page { size: A4; margin: 20mm; @bottom-right { content: counter(page) " / " counter(pages); } }
+body { font-family: "DejaVu Sans", sans-serif; font-size: 10pt; line-height: 1.4; }
+h1 { color: #17365d; font-size: 18pt; }
+p { white-space: pre-wrap; overflow-wrap: anywhere; }
+</style></head><body><h1>SI Études — SMITer</h1>
+{% for paragraph in paragraphs %}<p>{{ paragraph }}</p>{% endfor %}
+</body></html>

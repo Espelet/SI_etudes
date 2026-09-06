@@ -5,7 +5,7 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy.orm import Session
 
 from app.core.errors import DomainError
@@ -15,10 +15,39 @@ from app.modules.planning.reporting import day_capacity, next_workday, workdays
 from app.modules.planning.repository import PlanningRepository
 from app.modules.planning.workforce import WorkforceService
 from app.modules.sites.models import Section
+from app.modules.studies.models import StudyPriority
 from app.modules.studies.repository import StudyRepository
 from app.modules.studies.schemas import StudyRead
 from app.modules.studies.service import StudyService, study_read
 from app.modules.users.repository import UserRepository
+from app.modules.vehicle_parks.models import VehiclePark, VehicleParkPriority
+
+
+class AssignmentParameters(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    site_id: UUID
+    vehicle_park_id: UUID
+    priority_id: UUID
+    park_priority: VehicleParkPriority
+    required_skill_ids: list[UUID] = Field(default_factory=list, max_length=100)
+    planned_hours: Decimal = Field(ge=0, max_digits=10, decimal_places=2)
+    start_date: date = Field(default_factory=date.today)
+    requested_end_date: date
+    planned_end_date: date | None = None
+
+    @property
+    def remaining_hours(self) -> Decimal:
+        return self.planned_hours
+
+    @model_validator(mode="after")
+    def validate_parameters(self) -> "AssignmentParameters":
+        if len(set(self.required_skill_ids)) != len(self.required_skill_ids):
+            raise ValueError("Spécialités requises dupliquées")
+        if self.requested_end_date < self.start_date or (
+            self.planned_end_date is not None and self.planned_end_date < self.start_date
+        ):
+            raise ValueError("Les dates de fin doivent suivre le début")
+        return self
 
 
 class Candidate(BaseModel):
@@ -46,12 +75,12 @@ class Candidate(BaseModel):
 
 
 class Recommendations(BaseModel):
-    study_id: UUID
+    study_id: UUID | None
     reference: str
     title: str
-    updated_at: datetime
-    current_responsible_id: UUID
-    section_id: UUID
+    updated_at: datetime | None
+    current_responsible_id: UUID | None
+    section_id: UUID | None
     start_date: date
     end_date: date
     requested_end_date: date
@@ -80,21 +109,61 @@ class AssignmentService:
         self.planning = PlanningRepository(session)
 
     def studies_list(self) -> list[StudyRead]:
-        self.actor.require("studies.manage")
+        self.actor.require("assignments.manage")
         site = StudyService(self.session, self.actor).management_site()
+        section = StudyService(self.session, self.actor).management_section()
         return [
             study_read(self.studies, s)
-            for s, _, _, _, status in self.planning.studies(site, None)
+            for s, _, _, _, status in self.planning.studies(site, section)
             if status.code != "TERMINEE"
         ]
 
     def recommend(self, study_id: UUID) -> Recommendations:
-        self.actor.require("studies.manage")
+        self.actor.require("assignments.manage")
         target = StudyService(self.session, self.actor).get(study_id)
-        raw = self.planning.studies(target.site_id, None)
+        raw = self.planning.studies(
+            target.site_id, StudyService(self.session, self.actor).management_section()
+        )
         _, _, park, priority, status = next(row for row in raw if row[0].id == study_id)
         if status.code == "TERMINEE":
             raise DomainError(422, "Une étude terminée ne peut pas être réaffectée")
+        return self.calculate(target, park, priority, study_id)
+
+    def simulate(self, payload: AssignmentParameters) -> Recommendations:
+        self.actor.require("assignments.manage")
+        StudyService(self.session, self.actor).check_site(payload.site_id)
+        references = ReferenceRepository(self.session)
+        for resource, item_id in (
+            ("sites", payload.site_id),
+            ("vehicle-parks", payload.vehicle_park_id),
+            *(("skills", item) for item in payload.required_skill_ids),
+        ):
+            item = references.get(resource, item_id)
+            if item is None or not item.is_active:
+                raise DomainError(422, "Référence absente ou désactivée")
+        park = references.get("vehicle-parks", payload.vehicle_park_id)
+        assert isinstance(park, VehiclePark)
+        priority = next(
+            (p for p in self.studies.priorities() if p.id == payload.priority_id and p.is_active),
+            None,
+        )
+        if priority is None:
+            raise DomainError(422, "Priorité d’étude absente ou désactivée")
+        return self.calculate(payload, park, priority)
+
+    def calculate(
+        self,
+        target: StudyRead | AssignmentParameters,
+        park: VehiclePark,
+        priority: StudyPriority,
+        study_id: UUID | None = None,
+    ) -> Recommendations:
+        raw = self.planning.studies(
+            target.site_id, StudyService(self.session, self.actor).management_section()
+        )
+        park_priority = (
+            target.park_priority if isinstance(target, AssignmentParameters) else park.priority
+        )
         first = next_workday(max(date.today(), target.start_date))
         last = max(first, target.planned_end_date or target.requested_end_date)
         if (last - first).days > 3660:
@@ -107,7 +176,7 @@ class AssignmentService:
         )
         # High priorities favor immediate available capacity; normal priorities give
         # relatively more weight to existing experience on the same park.
-        park_urgency = Decimal(6 - int(park.priority.value[1:])) / 6
+        park_urgency = Decimal(6 - int(park_priority.value[1:])) / 6
         ranks = [p.rank for p in self.studies.priorities()]
         low, high = min(ranks), max(ranks)
         study_urgency = Decimal(priority.rank - low) / (high - low) if high > low else Decimal(1)
@@ -120,7 +189,7 @@ class AssignmentService:
         for person in team:
             if (
                 not person.active
-                or person.role != "RESPONSABLE_PROJET"
+                or person.role not in ("RESPONSABLE_PROJET", "CHEF_SECTION")
                 or person.site_id != target.site_id
             ):
                 continue
@@ -278,17 +347,17 @@ class AssignmentService:
             )
         result = Recommendations(
             study_id=study_id,
-            reference=target.reference,
-            title=target.title,
-            updated_at=target.updated_at,
-            current_responsible_id=target.responsible_id,
-            section_id=target.section_id,
+            reference=target.reference if isinstance(target, StudyRead) else "Simulation",
+            title=target.title if isinstance(target, StudyRead) else "Nouvelle étude",
+            updated_at=target.updated_at if isinstance(target, StudyRead) else None,
+            current_responsible_id=target.responsible_id if isinstance(target, StudyRead) else None,
+            section_id=target.section_id if isinstance(target, StudyRead) else None,
             start_date=first,
             end_date=last,
             requested_end_date=target.requested_end_date,
             remaining=remaining,
             park=park.label,
-            park_priority=park.priority.value,
+            park_priority=park_priority.value,
             study_priority=priority.label,
             capacity_weight=capacity_weight,
             park_weight=park_weight,
@@ -299,7 +368,7 @@ class AssignmentService:
         return result
 
     def assign(self, study_id: UUID, decision: AssignmentDecision) -> StudyRead:
-        lock_and_authorize(UserRepository(self.session), self.actor, "studies.manage")
+        lock_and_authorize(UserRepository(self.session), self.actor, "assignments.manage")
         recommendations = self.recommend(study_id)
         if recommendations.revision != decision.revision:
             raise DomainError(

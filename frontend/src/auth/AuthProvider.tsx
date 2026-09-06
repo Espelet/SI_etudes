@@ -43,7 +43,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const [error, setError] = useState<string | null>(null);
   const [testRole, setTestRoleState] = useState(() => {
     const saved = window.sessionStorage.getItem('si-etudes-test-role') ?? '';
-    if (saved === 'CHEF_BE' || saved === 'CHEF_SECTION') {
+    if (saved === 'CHEF_BE') {
       window.sessionStorage.setItem('si-etudes-test-role', 'PILOTE_LOCAL');
       return 'PILOTE_LOCAL';
     }

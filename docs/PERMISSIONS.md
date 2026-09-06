@@ -49,3 +49,101 @@ La migration 0010 supprime `CHEF_BE` et `CHEF_SECTION`, remplace ces rôles par
 spécialités sont conservés. Les anciens chefs de section ont désormais accès
 à tout leur bureau, conformément à la fusion demandée. Un rattachement site
 manquant reste à compléter par le pilote central.
+
+Évolution des batches 04/05 : `GET /studies/creation-options` et
+`POST /planning/assignment-preview` exigent `studies.manage`. Les options locales
+sont limitées au site du pilote ; un site extérieur est refusé en simulation et
+en création. La simulation ne modifie aucune donnée, y compris la priorité
+du parc. La création explicite passe par les contrôles et l’audit des études.
+
+## Contrôle hebdomadaire et filtres de pilotage
+
+La permission `planning.manage` autorise la lecture et la confirmation des
+contrôles hebdomadaires : pilote local sur les RP actuellement rattachés à son
+site ; pilote central sur tous les sites. Les RP et opérateurs ne contrôlent
+pas leurs propres pointages. Le pilote ne modifie pas les pointages dans cet
+écran. Le site de démonstration reste utilisé par l’admin simulant le rôle local.
+
+`/planning/filter-options` remplace les listes globales dans les filtres d’études.
+Les sites, sections et RP sélectionnables sont limités au même périmètre que les
+résultats. `/planning/overview` et `/planning/load-plan` refusent les identifiants
+hors périmètre même s’ils sont transmis directement par un client.
+
+## Correction : chef de section à double fonction (0012)
+
+`CHEF_SECTION` est rétabli avec l’union des permissions RP et pilote local.
+Il travaille sur ses études affectées et pointe ses heures dans « Mes études
+et pointages ». Il pilote les études, l’équipe, les capacités et les contrôles
+hebdomadaires de sa section uniquement. Il peut être choisi comme responsable
+et figure dans les calculs de charge et de disponibilité.
+
+Le site et la section sont obligatoires et cohérents. Les options de filtres,
+les listes d’études, la création, les simulations, les capacités et les contrôles
+vérifient le périmètre côté serveur. Un identifiant d’une autre section, même du
+même site, ne permet pas de consulter ou modifier ses informations. Les parcs
+et compétences restent des référentiels transverses nécessaires à l’activité.
+
+La migration 0012 recrée le rôle ; elle ne réattribue pas automatiquement les
+comptes auparavant fusionnés. L’admin choisit explicitement Chef de section et
+son rattachement dans Utilisateurs. Chef de BE reste supprimé. En test de rôle,
+l’admin utilise la section de démonstration sans modifier ses caractéristiques.
+
+## Batch 06
+
+`documents.manage` : RP sur ses études affectées ; chef de section sur sa section ;
+pilote local sur son site ; pilote central tous sites. Opérateur atelier refusé.
+Les types documentaires utilisent `references.read` / `references.manage`.
+`workforce.manage` : pilote local et central uniquement. Cette permission est
+exigée pour consulter l’équipe, modifier les profils et les capacités mensuelles
+ou par période. Le chef de section conserve les calculs de charge mais ne peut
+pas consulter cet onglet ni modifier la maquette.
+
+Correction documentaire (migration 0014) : RP et chef de section réservent et
+gèrent les versions ; pilote local consulte les numéros de son site uniquement ;
+pilote central sans accès aux réservations ni à leur historique détaillé.
+L’auteur d’une réservation peut **Libérer** son numéro avec un motif. Le numéro
+reste historisé, n’est pas réattribué et ne peut plus recevoir de version.
+
+## Batch 07 — Validation documentaire
+
+`documents.validate` autorise le chef de section à rendre le premier avis sur
+sa section, puis le pilote local à valider ou refuser sur son site. Le pilote local
+peut télécharger les versions mais ne réserve pas et ne les modifie pas. Le pilote
+central reste sans accès. Soumission et diffusion exigent `documents.manage`.
+Le service vérifie le périmètre et l’étape à chaque action, y compris en simulation.
+
+La sauvegarde du dernier brouillon exige `documents.manage` et le même périmètre
+que la création de versions. Elle est refusée après soumission ou libération,
+et pour une version ancienne. Les pilotes locaux ne peuvent pas éditer un brouillon.
+
+## Batch 09 — ADMIN et PILOTE_CENTRAL
+
+ADMIN reprend les permissions historiques de l’administrateur. PILOTE_CENTRAL
+perd users.read, users.manage, references.manage et audit.read ; il conserve
+les permissions métier multisites et references.read. steering.central est
+accordée à ADMIN et PILOTE_CENTRAL. Seul ADMIN peut tester les rôles en développement.
+Les deux profils réels restent sans documents.read/manage/validate. Voir BATCH_09.md.
+
+## Correction du périmètre pilote central (0017)
+
+PILOTE_CENTRAL n’accède plus au contrôle hebdomadaire, à Équipe et capacités,
+ni à l’aide à l’affectation locale. Les liens et accès directs sont bloqués.
+`time_reviews.manage` et `assignments.manage` sont réservées à ADMIN, PILOTE_LOCAL
+et CHEF_SECTION ; `workforce.manage` est retirée du PILOTE_CENTRAL. Les indicateurs
+capacitaires et le plan de charges centraux restent accessibles, ainsi que la
+création des études. L’aide centrale du batch 10 n’est pas implémentée.
+
+## Batch 10 — comparaison consultative des sites
+
+steering.central autorise ADMIN et PILOTE_CENTRAL à appeler
+POST /planning/central/site-preview. Aucun droit d’écriture supplémentaire.
+La migration 0021 retire simulation.central et les anciennes routes de scénarios.
+
+Complément batch 10 : les agrégations site/spécialité, site/parc et site/nature restent
+sous steering.central. PATCH /studies/{id}/nature exige studies.manage et les contrôles
+site/section habituels. Le classement est historisé et ne donne aucun droit de plus.
+
+Ventilation des études (0020) : studies.distribute est accordée à ADMIN, PILOTE_LOCAL
+et CHEF_SECTION. PUT /studies/{id}/distribution exige cette permission avant lecture
+et applique le périmètre site/section. PILOTE_CENTRAL et RP consultent les répartitions
+via leurs vues autorisées sans pouvoir les modifier. La ventilation est historisée.

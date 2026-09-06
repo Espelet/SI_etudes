@@ -5,9 +5,11 @@ from unittest.mock import Mock, patch
 from uuid import uuid4
 
 from app.core.security import Actor
-from app.modules.planning.assignment import AssignmentService
+from app.modules.planning.assignment import AssignmentParameters, AssignmentService
 from app.modules.planning.workforce import Allocation, MonthRead, WorkforceRead
 from app.modules.sites.models import Section
+from app.modules.studies.models import StudyPriority
+from app.modules.vehicle_parks.models import VehiclePark, VehicleParkPriority
 
 
 def test_monthly_capacity_skills_existing_load_and_read_only_recommendation() -> None:
@@ -50,12 +52,18 @@ def test_monthly_capacity_skills_existing_load_and_read_only_recommendation() ->
         planned_hours=Decimal(10),
         consumed_hours=Decimal(5),
     )
-    park = SimpleNamespace(id=uuid4(), label="Parc", priority=SimpleNamespace(value="P0"))
-    priority = SimpleNamespace(rank=30, label="Haute")
+    park = VehiclePark(id=uuid4(), label="Parc", priority=VehicleParkPriority.P0)
+    priority = StudyPriority(id=uuid4(), rank=30, label="Haute", is_active=True)
     status = SimpleNamespace(code="EN_COURS")
     session = Mock()
     service = AssignmentService(
-        session, Actor(uuid4(), frozenset({"studies.manage"}), "PILOTE_CENTRAL", "PILOTE_CENTRAL")
+        session,
+        Actor(
+            uuid4(),
+            frozenset({"studies.manage", "planning.manage", "assignments.manage"}),
+            "ADMIN",
+            "ADMIN",
+        ),
     )
     with (
         patch("app.modules.planning.assignment.StudyService.get", return_value=target),
@@ -89,11 +97,26 @@ def test_monthly_capacity_skills_existing_load_and_read_only_recommendation() ->
         assert candidate.eligible
         assert candidate.capacity_score == 40
         assert service.recommend(study_id).revision == result.revision
-        park.priority.value = "P6"
+        parameters = AssignmentParameters(
+            site_id=site,
+            vehicle_park_id=park.id,
+            priority_id=uuid4(),
+            park_priority="P0",
+            required_skill_ids=[skill],
+            planned_hours=Decimal(10),
+            start_date=monday,
+            requested_end_date=friday,
+        )
+        simulated = service.calculate(parameters, park, priority)
+        assert simulated.study_id is None
+        # A new demand excludes no existing study: both current loads count.
+        assert simulated.candidates[0].existing_load == Decimal("15.00")
+        assert simulated.candidates[0].available_after == Decimal("-9.80")
+        park.priority = VehicleParkPriority.P6
         less_urgent = service.recommend(study_id)
         assert less_urgent.capacity_weight < result.capacity_weight
         assert less_urgent.park_weight > result.park_weight
-        park.priority.value = "P0"
+        park.priority = VehicleParkPriority.P0
         person.months[0].percentage = Decimal(0)
         unavailable = service.recommend(study_id)
         assert unavailable.revision != result.revision

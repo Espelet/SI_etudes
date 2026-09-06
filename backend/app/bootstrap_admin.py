@@ -12,7 +12,7 @@ from app.modules.users.schemas import UserWrite
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Initialiser le premier pilote central")
+    parser = argparse.ArgumentParser(description="Initialiser le premier administrateur")
     parser.add_argument("--subject", required=True, help="Identifiant sub de l'utilisateur OIDC")
     parser.add_argument("--name", required=True)
     parser.add_argument("--email", required=True)
@@ -28,10 +28,10 @@ def main() -> None:
                     subject=args.subject,
                     display_name=args.name,
                     email=args.email,
-                    role_code="PILOTE_CENTRAL",
+                    role_code="ADMIN",
                 ),
             )
-            print(f"Pilote central initialisé : {user.id}")
+            print(f"Administrateur initialisé : {user.id}")
     except DomainError as exc:
         parser.exit(1, f"{exc.message}\n")
     finally:

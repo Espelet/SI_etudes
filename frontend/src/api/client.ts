@@ -9,11 +9,11 @@ export class ApiError extends Error {
   }
 }
 
-export async function request<T>(
+async function fetchResponse(
   path: string,
   token?: string,
   init: RequestInit = {},
-): Promise<T> {
+): Promise<Response> {
   const response = await fetch(`${env.apiBaseUrl}${path}`, {
     ...init,
     headers: {
@@ -33,5 +33,20 @@ export async function request<T>(
         : 'La demande n’a pas pu être traitée. Vérifiez les champs saisis.';
     throw new ApiError(response.status, message);
   }
-  return response.json() as Promise<T>;
+  return response;
+}
+
+export async function request<T>(
+  path: string,
+  token?: string,
+  init: RequestInit = {},
+): Promise<T> {
+  return (await fetchResponse(path, token, init)).json() as Promise<T>;
+}
+export async function requestBlob(
+  path: string,
+  token?: string,
+  init: RequestInit = {},
+): Promise<Blob> {
+  return (await fetchResponse(path, token, init)).blob();
 }

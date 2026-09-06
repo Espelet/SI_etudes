@@ -69,6 +69,9 @@ Profils fonctionnels minimum :
 
 - `RESPONSABLE_PROJET` ;
 - `OPERATEUR_ATELIER` ;
+- `CHEF_SECTION` ;
+- `CHEF_BE` ;
+- `CHEF_SECTION` (RP et pilotage limité à sa section) ;
 - `PILOTE_LOCAL` ;
 - `PILOTE_CENTRAL`.
 
@@ -396,12 +399,14 @@ Permettre la création, la consultation, la modification et l’affectation des 
 - le parc est une donnée obligatoire ;
 - toutes les données définissantes d'une études peuvent être utilisées comme dimension de filtrage et de pilotage ;
 - tous les champs sauf les heures planifiées et la date de fin planifiée sont obligatoires à la création d'une étude ;
-- les pilotes locaux et pilotes centraux ont la possibilité de modifier les données d'une étude ;
-- un devis validé par le pilote local permet au responsable de projet d'ajouter la date de fin planifiée et les heures de travail planifiées ;
+- les chefs de section, chefs de BE, pilotes locaux et pilotes centraux ont la possibilité de modifier les données d'une étude ;
+- un devis validé  par le chef de section du le chef du BE permet au responsable de projet d'ajouter la date de fin planifiée et les heures de travail planifiées ;
 - l’affectation est historisée.
 
 ## Profils concernés
 
+- chef de section ;
+- chef de BE ;
 - pilote local ;
 - responsable de projet en consultation de son portefeuille.
 
@@ -503,7 +508,13 @@ Batch 02.
 
 # 9. BATCH 04 – Pilotage local et plan de charges
 
-Implémenté : voir [la recette et les règles de calcul](BATCH_04.md).
+Évolution : les pilotes locaux et centraux disposent de « Créer une étude ».
+Le formulaire couvre tous les champs du modèle d’étude : référence, intitulé,
+description, client, bénéficiaire, contact technique, prescripteur, budget, parc,
+priorité d’étude, compétences, charge estimée, dates de début/souhaitée/planifiée,
+statut, site, section, responsable, RAC et innovation. La priorité du parc reste
+une donnée du référentiel, affichée sans double saisie. Les champs calculés
+(consommé et reste) proviennent des pointages. Le pilote local crée dans son site.
 
 ## Branche
 
@@ -515,8 +526,23 @@ git checkout -b feat/04-local-planning
 
 Donner aux chefs de section, chefs de BE et pilotes locaux les moyens de piloter la charge et la capacité.
 
+## Contrôle hebdomadaire des pointages
+
+Le pilote local contrôle chaque semaine les pointages des responsables de projet
+rattachés à son site, sur la semaine précédente (lundi au dimanche). L’écran
+présente le détail des études et activités hors étude, les totaux par jour et
+par semaine, ainsi que les états À contrôler / Contrôlée / À recontrôler.
+La confirmation est explicite, historisée et réservée aux semaines terminées.
+Une correction du RP invalide le contrôle précédent sans bloquer le pointage.
+Le pilote central dispose du même contrôle sur tous les sites.
+
+Les filtres du pilotage et du plan de charges présentent uniquement le site,
+les sections et les RP du périmètre autorisé. Les autres paramètres et les tris
+restent disponibles ; un identifiant hors périmètre est refusé côté serveur.
+
 ## Modèles principaux
 
+- WeeklyReview ;
 - Capacity ;
 - PlanningPeriod.
 
@@ -525,9 +551,10 @@ Donner aux chefs de section, chefs de BE et pilotes locaux les moyens de piloter
 Visualiser la charge :
 
 - par responsable de projet ;
+- par sites ;
 - par période ;
 - par spécialité ;
-- par parc ;
+- par parc de véhicules ;
 - par priorité ;
 - par type d’étude.
 
@@ -570,10 +597,12 @@ Batch 03.
 
 # 10. BATCH 05 – Aide à l’affectation
 
-Implémentation livrée : [recette, règles de classement et limites](BATCH_05.md).
-Validation PostgreSQL et E2E restant à exécuter dans un environnement autorisé.
-Les profils `CHEF_BE` et `CHEF_SECTION` sont fusionnés dans `PILOTE_LOCAL`
-par la migration 0010 ; le périmètre local couvre tout le site.
+Évolution : l’assistant part de paramètres saisis, sans étude préexistante.
+La priorité du parc est préremplie et peut être modifiée pour la simulation
+uniquement. Le site définit le périmètre et la date de début complète les sept
+paramètres ci-dessous. La simulation ne persiste rien. Choisir un candidat
+préremplit le formulaire de création du batch 04 ; la création et l’affectation
+sont confirmées seulement après complément et validation des informations.
 
 ## Branche
 
@@ -600,7 +629,6 @@ Pour l’étude :
 Pour le responsable de projet :
 
 - compétences ;
-- expérience ou spécialisation sur le parc ;
 - charge actuelle ;
 - charge future ;
 - disponibilité.
@@ -650,7 +678,7 @@ Mettre en place la gestion structurée des documents d’étude.
 
 ## Fonctions
 
-Réserver un identifiant documentaire unique pour :
+Réserver un identifiant documentaire unique pour chaque :
 
 - plans de définition ;
 - gammes opératoires ;
@@ -661,7 +689,8 @@ Réserver un identifiant documentaire unique pour :
 
 ## Règles métier
 
-- identifiant unique ;
+- identifiant unique par site (SIREN) ;
+- identifiant de la forme SIREN + xxxx + xx (année) ;
 - rattachement à une étude ;
 - rattachement à un type ;
 - rattachement à une version ;
@@ -682,6 +711,10 @@ Batch 02.
 
 # 12. BATCH 07 – Génération et validation documentaire
 
+Implémentation : voir [BATCH_07.md](BATCH_07.md). Migration 0015, exports PDF/DOCX,
+contenu technique versionné et validation chef de section puis pilote local.
+Recette PostgreSQL et E2E à exécuter dans Docker avant clôture du batch.
+
 ## Branche
 
 ```bash
@@ -690,7 +723,7 @@ git checkout -b feat/07-document-generation-workflow
 
 ## Objectif
 
-Générer automatiquement les documents normalisés à partir des données structurées et mettre en place le circuit de validation.
+Générer automatiquement les documents normalisés à partir des données structurées et mettre en place le circuit de validation. Un dossier "template" avec le format de chaque document sera créé.
 
 ## Documents concernés
 
@@ -720,6 +753,7 @@ SOUMIS_VALIDATION
 ## Acteurs possibles
 
 - responsable de projet ;
+- chef de section ;
 - pilote local ;
 - autre valideur défini par le processus.
 
@@ -736,9 +770,8 @@ Conserver :
 
 ## Critères de sortie
 
-- génération d’un DOCX depuis les données ;
-- production éventuelle d’un PDF ;
-- soumission à validation ;
+- génération d’un PDF depuis les données ;
+- soumission à validation  : d'abord chef de section, puis pilote local ;
 - validation ou refus ;
 - historisation de la décision.
 
@@ -749,6 +782,8 @@ Batch 06.
 ---
 
 # 13. BATCH 08 – Dossier numérique atelier
+
+**Sauté sur demande utilisateur : non implémenté.**
 
 ## Branche
 
@@ -832,6 +867,9 @@ Batch 07.
 
 # 14. BATCH 09 – Pilotage central
 
+Implémentation et séparation ADMIN/PILOTE_CENTRAL : voir [BATCH_09.md](BATCH_09.md).
+Migration 0016 ; recette PostgreSQL/E2E encore à exécuter.
+
 ## Branche
 
 ```bash
@@ -899,52 +937,18 @@ Batch 04.
 
 ---
 
-# 15. BATCH 10 – Simulation et aide à la décision centrale
+# 15. BATCH 10 – Simulation consultative par site
 
-## Branche
+Périmètre corrigé par décision utilisateur : suppression des scénarios centraux
+persistés et de leur application. Simulation d’un besoin saisi par le pilote central
+pour comparer les capacités des sites par spécialité. Aucune création, affectation,
+application ou action de transfert depuis ce parcours.
 
-```bash
-git checkout -b feat/10-central-simulation
-```
-
-## Objectif
-
-Permettre au pilote central de tester des scénarios sans modifier immédiatement le plan réel.
-
-## Simulations possibles
-
-- ajout de nouvelles études ;
-- modification de priorité ;
-- modification de capacité ;
-- changement de délai ;
-- redistribution entre sites ;
-- changement de priorité d’un parc.
-
-## Critères pris en compte
-
-```text
-priorité étude
-× priorité parc
-× charge disponible
-× compétences nécessaires
-× échéance client
-```
-
-## Principe métier
-
-Une simulation reste séparée du plan réel jusqu’à validation explicite.
-
-## Critères de sortie
-
-- création d’un scénario ;
-- calcul de l’impact ;
-- affichage des surcharges et capacités ;
-- comparaison avant/après ;
-- absence de modification du plan réel sans validation.
-
-## Dépendance
-
-Batch 09.
+Plan de charges : dépassements mensuels par site et spécialité,
+avec références des études contributrices pour préparer les discussions de transfert.
+Les natures et ventilations d’études des migrations 0019/0020 sont conservées.
+Migration 0021 : retrait de la table de scénarios et de simulation.central.
+Détail et recette : [BATCH_10.md](BATCH_10.md).
 
 ---
 
@@ -1106,7 +1110,7 @@ Responsable de projet
   -> pointe ses heures
   -> produit les données documentaires
 
-Pilote local
+Chef de section / BE
   -> valide les documents
 
 Opérateur atelier
@@ -1402,3 +1406,58 @@ Le développement doit conserver en permanence les principes suivants :
 > **Les tests définissent ce qui doit continuer à fonctionner.**
 
 Ce cadre doit permettre d’utiliser Cursor comme accélérateur de développement tout en conservant la maîtrise de l’architecture, du métier, de la sécurité et de la maintenabilité du SI.
+
+## Correction : chef de section à double fonction (0012)
+
+`CHEF_SECTION` est rétabli avec l’union des permissions RP et pilote local.
+Il travaille sur ses études affectées et pointe ses heures dans « Mes études
+et pointages ». Il pilote les études, l’équipe, les capacités et les contrôles
+hebdomadaires de sa section uniquement. Il peut être choisi comme responsable
+et figure dans les calculs de charge et de disponibilité.
+
+Le site et la section sont obligatoires et cohérents. Les options de filtres,
+les listes d’études, la création, les simulations, les capacités et les contrôles
+vérifient le périmètre côté serveur. Un identifiant d’une autre section, même du
+même site, ne permet pas de consulter ou modifier ses informations. Les parcs
+et compétences restent des référentiels transverses nécessaires à l’activité.
+
+La migration 0012 recrée le rôle ; elle ne réattribue pas automatiquement les
+comptes auparavant fusionnés. L’admin choisit explicitement Chef de section et
+son rattachement dans Utilisateurs. Chef de BE reste supprimé. En test de rôle,
+l’admin utilise la section de démonstration sans modifier ses caractéristiques.
+
+## Correction — Sauvegarde des brouillons
+
+Le dernier brouillon peut être enregistré sans changer son indice via
+PUT `/documents/{id}/versions/{version_id}/draft`. Le contenu incomplet est accepté
+en brouillon ; les opérations et contrôles doivent être complétés pour soumettre.
+Chaque sauvegarde est historisée avec les valeurs avant/après. Une empreinte
+obligatoire protège sauvegarde et soumission contre les modifications concurrentes.
+Après soumission, le contenu reste figé. Une nouvelle version explicite reprend
+le titre et la description de la création ; les motifs sont générés côté serveur.
+Aucune migration nécessaire : les données existantes sont conservées.
+
+## Correction du périmètre pilote central (0017)
+
+PILOTE_CENTRAL n’accède plus au contrôle hebdomadaire, à Équipe et capacités,
+ni à l’aide à l’affectation locale. Les liens et accès directs sont bloqués.
+`time_reviews.manage` et `assignments.manage` sont réservées à ADMIN, PILOTE_LOCAL
+et CHEF_SECTION ; `workforce.manage` est retirée du PILOTE_CENTRAL. Les indicateurs
+capacitaires et le plan de charges centraux restent accessibles, ainsi que la
+création des études. L’aide centrale du batch 10 n’est pas implémentée.
+
+Complément batch 10 : plan central croisé par site/spécialité, site/parc et site/nature ;
+diagnostic des tensions locales distinguant charge non ventilée et surcharge.
+Six natures métier, migration 0019 et classement historisé des études.
+Les propositions de ventilation, matrice mensuelle et redistribution guidée sont
+consignées dans BATCH_10.md et restent à choisir avant implémentation.
+
+Ventilation batch 10 réalisée (0020) : deux spécialités distinctes par étude, pourcentages
+sommant exactement à 100 %, modifiables par le chef de section et le pilote local sur
+leur périmètre (ADMIN pour tests). Les charges ventilées utilisent le reste à charge
+courant dans les plans et simulations consultatives. Les études historiques restent à qualifier.
+Les propositions de matrice mensuelle et redistribution guidée restent en attente.
+
+La description du batch 10 ci-dessus remplace les mentions historiques de scénarios
+appliqués au réel et les propositions de redistribution guidée : aucun outil de
+transfert n’est prévu dans le périmètre actuel.

@@ -34,6 +34,12 @@ const fields: Record<string, string> = {
   recommendation_score: 'Score lors de la décision',
   recommendation_revision: 'Empreinte des propositions',
   responsible_id: 'Responsable de projet',
+  week: 'Semaine',
+  comment: 'Observation',
+  reviewed_at: 'Date du contrôle',
+  number: 'Numéro documentaire',
+  type_label: 'Type documentaire',
+  versions: 'Versions documentaires',
 };
 export function AuditPage() {
   const api = useApi();
@@ -92,6 +98,9 @@ export function AuditPage() {
           bootstrap: 'Initialisation',
           assigned: 'Affectation',
           role_merged: 'Fusion de profil',
+          weekly_reviewed: 'Contrôle hebdomadaire',
+          document_reserved: 'Réservation documentaire',
+          document_versioned: 'Nouvelle version documentaire',
         })[row.original.action] ?? row.original.action,
     },
     {
@@ -102,6 +111,7 @@ export function AuditPage() {
           row.original.after.display_name ??
             row.original.after.label ??
             row.original.after.reference ??
+            row.original.after.number ??
             '',
         ),
     },
@@ -131,6 +141,7 @@ export function AuditPage() {
         <MenuItem value="">Tous les objets</MenuItem>
         <MenuItem value="users">Utilisateurs</MenuItem>
         <MenuItem value="studies">Études</MenuItem>
+        <MenuItem value="weekly-time-reviews">Contrôles hebdomadaires</MenuItem>
         {resources.map((r) => (
           <MenuItem key={r.key} value={r.key}>
             {r.label}

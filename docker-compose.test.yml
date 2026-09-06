@@ -6,6 +6,7 @@ services:
     environment:
       POSTGRES_DB: si_etudes_test
       RUN_INTEGRATION: "1"
+      ROLE_TESTING_ENABLED: "true"
       TEST_IDENTITY_ENABLED: "1"
       OIDC_ISSUER: http://identity-test:8081
       OIDC_JWKS_URL: http://identity-test:8081/jwks

@@ -117,11 +117,11 @@ def test_noncentral_roles_cannot_escalate_or_read_other_users(api: ApiFixture, r
     )
 
 
-def test_central_can_test_another_role_without_changing_profile(api: ApiFixture) -> None:
+def test_admin_can_test_another_role_without_changing_profile(api: ApiFixture) -> None:
     headers = {**api.headers(), "X-Test-Role": "RESPONSABLE_PROJET"}
     me = api.client.get("/api/v1/users/me", headers=headers)
     assert me.status_code == 200
-    assert me.json()["actual_role_code"] == "PILOTE_CENTRAL"
+    assert me.json()["actual_role_code"] == "ADMIN"
     assert me.json()["effective_role_code"] == "RESPONSABLE_PROJET"
     assert "users.manage" not in me.json()["permissions"]
     assert api.client.get("/api/v1/users", headers=headers).status_code == 403

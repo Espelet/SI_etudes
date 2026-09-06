@@ -40,8 +40,11 @@ class StudyRepository:
         offset: int,
         limit: int,
         site_id: UUID | None = None,
+        section_id: UUID | None = None,
     ) -> tuple[list[Study], int]:
         filters = [Study.title.icontains(query, autoescape=True)]
+        if section_id:
+            filters.append(Study.section_id == section_id)
         if site_id:
             filters.append(Study.site_id == site_id)
         if not can_manage:
@@ -116,7 +119,7 @@ class StudyRepository:
                 .where(
                     User.id == user_id,
                     User.is_active,
-                    UserProfile.role_code == "RESPONSABLE_PROJET",
+                    UserProfile.role_code.in_(("RESPONSABLE_PROJET", "CHEF_SECTION")),
                     UserProfile.site_id == site_id,
                     UserProfile.section_id == section_id,
                 )

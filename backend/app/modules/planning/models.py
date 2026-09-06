@@ -1,8 +1,8 @@
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from uuid import UUID, uuid4
 
-from sqlalchemy import CheckConstraint, ForeignKey, Numeric, String, UniqueConstraint
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Numeric, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -38,3 +38,14 @@ class MonthlyCapacity(Base):
     user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"), primary_key=True)
     month: Mapped[date] = mapped_column(primary_key=True)
     percentage: Mapped[Decimal] = mapped_column(Numeric(5, 2))
+
+
+class WeeklyReview(Base):
+    __tablename__ = "weekly_time_reviews"
+    __table_args__ = (CheckConstraint("EXTRACT(ISODOW FROM week) = 1", name="review_week_monday"),)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    week: Mapped[date] = mapped_column(primary_key=True)
+    revision: Mapped[str] = mapped_column(String(64))
+    reviewer_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
+    reviewed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    comment: Mapped[str] = mapped_column(String(1000))

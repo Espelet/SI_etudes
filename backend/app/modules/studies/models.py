@@ -6,6 +6,7 @@ from sqlalchemy import (
     Boolean,
     Date,
     DateTime,
+    Enum,
     ForeignKey,
     Numeric,
     String,
@@ -13,10 +14,12 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
 from app.modules.sites.models import ReferenceColumns
+from app.modules.studies.nature import StudyNature
 
 
 class StudyStatus(ReferenceColumns, Base):
@@ -33,6 +36,9 @@ class Study(Base):
     __tablename__ = "studies"
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    skill_distribution: Mapped[list[dict[str, str]]] = mapped_column(
+        JSONB, default=list, server_default="[]"
+    )
     reference: Mapped[str] = mapped_column(String(60), unique=True)
     title: Mapped[str] = mapped_column(String(240))
     description: Mapped[str] = mapped_column(Text)
@@ -43,6 +49,15 @@ class Study(Base):
     beneficiary: Mapped[str] = mapped_column(String(160))
     technical_contact: Mapped[str] = mapped_column(String(160))
     prescriber: Mapped[str] = mapped_column(String(160))
+    nature: Mapped[StudyNature | None] = mapped_column(
+        Enum(
+            StudyNature,
+            native_enum=False,
+            create_constraint=True,
+            name="study_nature",
+            values_callable=lambda enum: [item.value for item in enum],
+        )
+    )
     is_rac: Mapped[bool] = mapped_column(Boolean)
     is_innovation: Mapped[bool] = mapped_column(Boolean)
     budget_code: Mapped[str] = mapped_column(String(80))

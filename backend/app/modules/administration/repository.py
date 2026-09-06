@@ -6,13 +6,15 @@ from sqlalchemy.orm import Session
 from sqlalchemy.sql.elements import ColumnElement
 
 from app.modules.administration.models import AuditLog
+from app.modules.documents.models import DocumentType, StudyDocument
 from app.modules.sites.models import Section, Site
 from app.modules.time_tracking.models import ActivityCategory
 from app.modules.users.models import Skill, UserProfile, UserSkill
 from app.modules.vehicle_parks.models import VehiclePark
 
-Reference = Site | Section | Skill | VehiclePark | ActivityCategory
+Reference = DocumentType | Site | Section | Skill | VehiclePark | ActivityCategory
 REFERENCE_MODELS: dict[str, type[Reference]] = {
+    "document-types": DocumentType,
     "sites": Site,
     "activity-categories": ActivityCategory,
     "sections": Section,
@@ -28,6 +30,10 @@ class ReferenceRepository:
     def get(self, resource: str, item_id: UUID) -> Reference | None:
         return cast(Reference | None, self.session.get(REFERENCE_MODELS[resource], item_id))
 
+    def all(self, resource: str) -> list[Reference]:
+        model = REFERENCE_MODELS[resource]
+        return list(self.session.scalars(select(model).order_by(model.code)))
+
     def page(self, resource: str, offset: int, limit: int) -> tuple[list[Reference], int]:
         model = REFERENCE_MODELS[resource]
         total = self.session.scalar(select(func.count()).select_from(model)) or 0
@@ -41,6 +47,7 @@ class ReferenceRepository:
 
     def in_use(self, resource: str, item_id: UUID) -> bool:
         checks = {
+            "document-types": [select(StudyDocument.id).where(StudyDocument.type_id == item_id)],
             "activity-categories": [],
             "sites": [
                 select(Section.id).where(Section.site_id == item_id),
@@ -81,9 +88,16 @@ class AuditRepository:
         )
 
     def page(
-        self, resource: str | None, resource_id: UUID | None, offset: int, limit: int
+        self,
+        resource: str | None,
+        resource_id: UUID | None,
+        offset: int,
+        limit: int,
+        exclude_documents: bool = False,
     ) -> tuple[list[AuditLog], int]:
         condition: list[ColumnElement[bool]] = []
+        if exclude_documents:
+            condition.append(AuditLog.resource != "study-documents")
         if resource is not None:
             condition.append(AuditLog.resource == resource)
         if resource_id is not None:

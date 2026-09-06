@@ -36,8 +36,8 @@ class UserService:
         self.audit = AuditRepository(session)
 
     def prepare_test_data(self, settings: Settings) -> dict[str, int]:
-        if not settings.role_testing_enabled or self.actor.actual_role_code != "PILOTE_CENTRAL":
-            raise DomainError(403, "Données de test réservées au pilote central en développement")
+        if not settings.role_testing_enabled or self.actor.actual_role_code != "ADMIN":
+            raise DomainError(403, "Données de test réservées à l’administrateur en développement")
         # Provisioning rechecks the real, active administrator under the write lock.
         from app.seed_demo import provision
 
@@ -89,6 +89,10 @@ class UserService:
                 item = self.references.get(resource, value)
                 if item is None or not item.is_active:
                     raise DomainError(422, "Rattachement ou compétence absent ou désactivé")
+        if payload.role_code == "CHEF_SECTION" and (
+            payload.site_id is None or payload.section_id is None
+        ):
+            raise DomainError(422, "Le chef de section doit être rattaché à un site et une section")
         if payload.section_id:
             section = self.references.get("sections", payload.section_id)
             if not isinstance(section, Section) or section.site_id != payload.site_id:

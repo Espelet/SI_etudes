@@ -61,7 +61,7 @@ class PlanningRepository:
             .join(UserProfile)
             .where(
                 User.is_active,
-                (UserProfile.role_code == "RESPONSABLE_PROJET")
+                (UserProfile.role_code.in_(("RESPONSABLE_PROJET", "CHEF_SECTION")))
                 | User.id.in_(select(StudyAssignment.responsible_id)),
             )
         )

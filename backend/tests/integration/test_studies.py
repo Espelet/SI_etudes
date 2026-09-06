@@ -133,3 +133,28 @@ def test_study_permissions_and_validation(api: ApiFixture) -> None:
         ).status_code
         == 422
     )
+
+
+def test_business_nature_is_classified_and_preserved_by_legacy_updates(api: ApiFixture) -> None:
+    context = create_study_context(api)
+    study = api.client.post("/api/v1/studies", headers=api.headers(), json=payload(context)).json()
+    route = f"/api/v1/studies/{study['id']}/nature"
+    assert study["nature"] is None
+    assert (
+        api.client.patch(
+            route, headers=api.headers("rp-studies"), json={"nature": "ETO"}
+        ).status_code
+        == 403
+    )
+    assert (
+        api.client.patch(route, headers=api.headers(), json={"nature": "Inconnue"}).status_code
+        == 422
+    )
+    classified = api.client.patch(route, headers=api.headers(), json={"nature": "ETO"})
+    assert classified.status_code == 200, classified.text
+    assert classified.json()["nature"] == "ETO"
+    updated = api.client.put(
+        f"/api/v1/studies/{study['id']}", headers=api.headers(), json=payload(context)
+    )
+    assert updated.status_code == 200, updated.text
+    assert updated.json()["nature"] == "ETO"

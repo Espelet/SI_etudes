@@ -1,0 +1,69 @@
+import { Box, Typography } from '@mui/material';
+
+export interface CapacityMonth {
+  site_id: string;
+  site: string;
+  skill_id: string | null;
+  speciality: string;
+  month: string;
+  load: string;
+  capacity: string;
+  excess_hours: string;
+  uncertain_studies: number;
+  study_references: string[];
+}
+const hours = (value: string) =>
+  Number(value).toLocaleString('fr-FR', { maximumFractionDigits: 4 });
+export function CapacityMonths({ rows }: { rows: CapacityMonth[] }) {
+  return (
+    <Box sx={{ overflowX: 'auto' }}>
+      {!rows.length ? (
+        <Typography>Aucune donnée capacitaire sur ce périmètre.</Typography>
+      ) : (
+        <table>
+          <thead>
+            <tr>
+              <th>Site</th>
+              <th>Spécialité</th>
+              <th>Mois</th>
+              <th>Charge (h)</th>
+              <th>Capacité (h)</th>
+              <th>Dépassement (h)</th>
+              <th>Diagnostic</th>
+              <th>Études concernées</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={`${r.site_id}:${r.skill_id}:${r.month}`}>
+                <td>{r.site}</td>
+                <td>{r.speciality}</td>
+                <td>{r.month.slice(0, 7)}</td>
+                <td>{hours(r.load)}</td>
+                <td>{hours(r.capacity)}</td>
+                <td
+                  style={{
+                    color: Number(r.excess_hours) > 0 ? '#b71c1c' : undefined,
+                  }}
+                >
+                  {hours(r.excess_hours)}
+                </td>
+                <td>
+                  {r.uncertain_studies
+                    ? `À confirmer : ${r.uncertain_studies} étude(s) non ventilée(s) ou non estimée(s)`
+                    : Number(r.excess_hours) > 0
+                      ? 'Dépassement capacitaire'
+                      : 'Pas de dépassement détecté'}
+                  {Number(r.load) > 0 && Number(r.capacity) === 0
+                    ? ' · Aucune capacité'
+                    : ''}
+                </td>
+                <td>{r.study_references.join(', ') || '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </Box>
+  );
+}

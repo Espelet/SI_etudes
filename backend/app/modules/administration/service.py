@@ -39,6 +39,16 @@ class ReferenceService:
 
     def page(self, resource: str, offset: int, limit: int) -> ReferencePage:
         self.actor.require("references.read")
+        if self.actor.role_code == "CHEF_SECTION" and resource in ("sites", "sections"):
+            from app.modules.planning.service import PlanningService
+
+            site, section = PlanningService(self.session, self.actor).scope()
+            allowed = site if resource == "sites" else section
+            values = [r for r in self.references.all(resource) if r.id == allowed]
+            return ReferencePage(
+                items=[reference_read(r) for r in values[offset : offset + limit]],
+                total=len(values),
+            )
         items, total = self.references.page(resource, offset, limit)
         return ReferencePage(items=[reference_read(item) for item in items], total=total)
 
@@ -112,7 +122,10 @@ class AuditService:
         self, resource: str | None, resource_id: UUID | None, offset: int, limit: int
     ) -> AuditPage:
         self.actor.require("audit.read")
-        items, total = self.audit.page(resource, resource_id, offset, limit)
+        exclude_documents = "documents.read" not in self.actor.permissions
+        if exclude_documents and resource == "study-documents":
+            raise DomainError(403, "Accès aux informations documentaires non autorisé")
+        items, total = self.audit.page(resource, resource_id, offset, limit, exclude_documents)
         result = []
         for item in items:
             author = self.users.get(item.actor_id) if item.actor_id else None

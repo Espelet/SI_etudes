@@ -1,3 +1,4 @@
+from calendar import monthrange
 from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
@@ -54,16 +55,19 @@ def test_monthly_capacity_specialities_and_daily_limit(api: ApiFixture) -> None:
     assert plan.status_code == 200, plan.text
     result = plan.json()
     assert result["start_date"] == str(day)
-    assert result["end_date"] == str(end)
+    assert result["end_date"] == str(end.replace(day=monthrange(end.year, end.month)[1]))
     assert sum(Decimal(d["load"]) for d in result["timeline"]) == 100
     for d in result["timeline"]:
-        current = date.fromisoformat(d["day"])
+        month = date.fromisoformat(d["month"])
+        first = max(day, month)
+        last = month.replace(day=monthrange(month.year, month.month)[1])
+        from app.modules.planning.reporting import workdays
+
         expected = (
-            Decimal(0)
-            if current.weekday() >= 5
-            else Decimal("7.6")
+            Decimal(len(workdays(first, last)))
+            * Decimal("7.6")
             * Decimal(".8")
-            * (Decimal(".5") if current.month == day.month else 1)
+            * (Decimal(".5") if month.month == day.month else 1)
         )
         assert Decimal(d["capacity"]) == expected
     rp = api.headers("rp-studies")
@@ -81,7 +85,7 @@ def test_monthly_capacity_specialities_and_daily_limit(api: ApiFixture) -> None:
     assert all(
         Decimal(d["capacity"]) == 0
         for d in zero_month
-        if date.fromisoformat(d["day"]).month == day.month
+        if date.fromisoformat(d["month"]).month == day.month
     )
 
 

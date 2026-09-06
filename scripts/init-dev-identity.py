@@ -25,13 +25,15 @@ realm = {
     "roles": {"realm": [
         {"name": "RESPONSABLE_PROJET", "description": "Pointage et portefeuille personnel"},
         {"name": "OPERATEUR_ATELIER", "description": "Exploitation des dossiers atelier"},
+        {"name": "CHEF_SECTION", "description": "Responsable de projet et pilotage de sa section"},
         {"name": "PILOTE_LOCAL", "description": "Pilotage local"},
-        {"name": "PILOTE_CENTRAL", "description": "Administration fonctionnelle"},
+        {"name": "PILOTE_CENTRAL", "description": "Pilotage multisites"},
+        {"name": "ADMIN", "description": "Administration fonctionnelle"},
     ]},
     "users": [{"id": "11111111-1111-4111-8111-111111111111", "username": "pilote.central",
         "firstName": "Pilote", "lastName": "Développement", "email": "central@example.test",
         "emailVerified": True, "enabled": True,
-        "realmRoles": ["PILOTE_CENTRAL"],
+        "realmRoles": ["ADMIN"],
         "credentials": [{"type": "password", "value": password, "temporary": False}]}],
 }
 contents = {

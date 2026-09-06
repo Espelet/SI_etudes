@@ -13,6 +13,7 @@ backend:
     POSTGRES_DB: si_etudes_test
     RUN_INTEGRATION: "1"
   before_script:
+    - apt-get update && apt-get install -y --no-install-recommends libpango-1.0-0 libpangoft2-1.0-0 fonts-dejavu-core
     - pip install uv==0.12.10
     - cd backend
     - uv sync --frozen

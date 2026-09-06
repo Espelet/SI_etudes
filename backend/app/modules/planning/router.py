@@ -5,10 +5,18 @@ from uuid import UUID
 from fastapi import APIRouter, Depends
 
 from app.core.context import Context
-from app.modules.planning.assignment import AssignmentDecision, AssignmentService, Recommendations
+from app.modules.planning.assignment import (
+    AssignmentDecision,
+    AssignmentParameters,
+    AssignmentService,
+    Recommendations,
+)
+from app.modules.planning.central import CentralReport, CentralService
 from app.modules.planning.reporting import ReportingService, ReportRead, StudyFilters
+from app.modules.planning.review import ReviewRead, ReviewService, ReviewWrite
 from app.modules.planning.schemas import CapacityWrite, PeriodRead, PeriodWrite, PlanningRead
 from app.modules.planning.service import PlanningService
+from app.modules.planning.site_assignment import SiteAssignmentService, SiteComparison, SiteDemand
 from app.modules.planning.workforce import (
     MonthRead,
     MonthWrite,
@@ -16,9 +24,30 @@ from app.modules.planning.workforce import (
     WorkforceService,
     WorkforceWrite,
 )
+from app.modules.studies.options import StudyOptions, creation_options
 from app.modules.studies.schemas import StudyRead
 
 router = APIRouter(prefix="/api/v1/planning", tags=["planning"])
+
+
+@router.get("/weekly-reviews")
+def weekly_reviews(week: date, ctx: Context) -> list[ReviewRead]:
+    return ReviewService(ctx.session, ctx.actor).page(week)
+
+
+@router.post("/weekly-reviews/{user_id}/{week}")
+def confirm_review(user_id: UUID, week: date, payload: ReviewWrite, ctx: Context) -> ReviewRead:
+    return ReviewService(ctx.session, ctx.actor).confirm(user_id, week, payload)
+
+
+@router.get("/filter-options")
+def filter_options(ctx: Context) -> StudyOptions:
+    return creation_options(ctx.session, ctx.actor, include_inactive=True)
+
+
+@router.post("/assignment-preview")
+def preview(payload: AssignmentParameters, ctx: Context) -> Recommendations:
+    return AssignmentService(ctx.session, ctx.actor).simulate(payload)
 
 
 @router.get("/assignment-studies")
@@ -56,6 +85,7 @@ def load_plan(
 
 @router.get("/team")
 def team(ctx: Context) -> list[WorkforceRead]:
+    ctx.actor.require("workforce.manage")
     return WorkforceService(ctx.session, ctx.actor).page()
 
 
@@ -97,3 +127,20 @@ def load(
     return PlanningService(ctx.session, ctx.actor).load(
         period_id, section, park, priority, skill, kind
     )
+
+
+@router.get("/central/overview")
+def central_overview(
+    ctx: Context, start_date: date, end_date: date, filters: Annotated[StudyFilters, Depends()]
+) -> CentralReport:
+    return CentralService(ctx.session, ctx.actor).report(filters, start_date, end_date)
+
+
+@router.get("/central/load-plan")
+def central_load_plan(ctx: Context, filters: Annotated[StudyFilters, Depends()]) -> CentralReport:
+    return CentralService(ctx.session, ctx.actor).report(filters)
+
+
+@router.post("/central/site-preview")
+def site_preview(payload: SiteDemand, ctx: Context) -> SiteComparison:
+    return SiteAssignmentService(ctx.session, ctx.actor).preview(payload)

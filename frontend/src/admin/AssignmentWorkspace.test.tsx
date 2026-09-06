@@ -1,69 +1,73 @@
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { expect, it, vi } from 'vitest';
 import { AssignmentWorkspace } from './AssignmentWorkspace';
-
+import { StudyForm } from './StudyForm';
 vi.mock('../auth/context', () => ({
   useAuth: () => ({ user: { access_token: 'test' } }),
 }));
-
-it('ne change aucune affectation avant confirmation motivée et affiche un conflit', async () => {
-  const fetchMock = vi.fn((url: string, init: RequestInit) => {
-    if (init.method === 'POST')
-      return Promise.resolve(
-        new Response(
-          JSON.stringify({
-            detail:
-              'Les données ont changé. Recalculez les propositions avant de confirmer.',
-          }),
-          { status: 409 },
+const options = {
+  sites: [{ id: 'site', label: 'Bureau A' }],
+  sections: [{ id: 'section', site_id: 'site', label: 'Section A' }],
+  parks: [{ id: 'park', label: 'Parc A', priority: 'P1' }],
+  priorities: [{ id: 'priority', label: 'Priorité haute' }],
+  skills: [],
+  statuses: [{ id: 'status', label: 'Ouverte' }],
+  people: [
+    {
+      id: 'rp',
+      name: 'Responsable A',
+      site_id: 'site',
+      section_id: 'section',
+      specialities: [],
+    },
+  ],
+};
+async function select(label: string, option: string) {
+  fireEvent.mouseDown(screen.getByLabelText(new RegExp(`^${label}`)));
+  fireEvent.click(await screen.findByRole('option', { name: option }));
+}
+it('simule sans créer puis transmet le besoin et le RP au formulaire complet', async () => {
+  const fetchMock = vi.fn((url: string, init: RequestInit) =>
+    Promise.resolve(
+      new Response(
+        JSON.stringify(
+          url.endsWith('/creation-options')
+            ? options
+            : url.endsWith('/assignment-preview')
+              ? {
+                  candidates: [
+                    {
+                      user_id: 'rp',
+                      name: 'Responsable A',
+                      section_id: 'section',
+                      section: 'Section A',
+                      eligible: true,
+                      score: '90',
+                      skill_score: '50',
+                      capacity_score: '40',
+                      park_score: '0',
+                      reasons: ['Disponible'],
+                      first_available: '2030-01-07',
+                      projected_finish: '2030-01-11',
+                      available_after: '2',
+                    },
+                  ],
+                  warnings: [],
+                  capacity_weight: '40',
+                  park_weight: '10',
+                  start_date: '2030-01-07',
+                  end_date: '2030-01-11',
+                  remaining: '10',
+                }
+              : init.method === 'POST'
+                ? { reference: 'ETU-TEST' }
+                : {},
         ),
-      );
-    const body = url.endsWith('/assignment-studies')
-      ? [{ id: 'study', reference: 'TEST-01', title: 'Étude de test' }]
-      : {
-          study_id: 'study',
-          reference: 'TEST-01',
-          title: 'Étude de test',
-          current_responsible_id: 'old',
-          section_id: 'section',
-          start_date: '2030-01-07',
-          end_date: '2030-01-11',
-          requested_end_date: '2030-01-11',
-          remaining: '10',
-          park: 'Parc',
-          park_priority: 'P0',
-          study_priority: 'Haute',
-          capacity_weight: '40',
-          park_weight: '10',
-          warnings: [],
-          revision: 'a'.repeat(64),
-          candidates: [
-            {
-              user_id: 'rp',
-              name: 'Responsable A',
-              section: 'Section A',
-              section_id: 'section',
-              eligible: true,
-              score: '90',
-              skill_score: '50',
-              capacity_score: '40',
-              park_score: '0',
-              reasons: ['Capacité disponible'],
-              available_after: '2',
-              first_available: '2030-01-07',
-              projected_finish: '2030-01-11',
-            },
-          ],
-        };
-    return Promise.resolve(new Response(JSON.stringify(body)));
-  });
+      ),
+    ),
+  );
   vi.stubGlobal('fetch', fetchMock);
   render(
     <QueryClientProvider
@@ -76,42 +80,91 @@ it('ne change aucune affectation avant confirmation motivée et affiche un confl
         })
       }
     >
-      <AssignmentWorkspace />
+      <MemoryRouter initialEntries={['/administration/affectation']}>
+        <Routes>
+          <Route
+            path="/administration/affectation"
+            element={<AssignmentWorkspace />}
+          />
+          <Route
+            path="/administration/etudes/nouvelle"
+            element={<StudyForm />}
+          />
+        </Routes>
+      </MemoryRouter>
     </QueryClientProvider>,
   );
-  await waitFor(() => expect(fetchMock).toHaveBeenCalled());
-  fireEvent.mouseDown(screen.getByLabelText('Étude à affecter'));
-  fireEvent.click(
-    await screen.findByRole('option', { name: 'TEST-01 — Étude de test' }),
-  );
-  fireEvent.click(
-    await screen.findByRole('button', { name: 'Choisir Responsable A' }),
-  );
-  const dialog = await screen.findByRole('dialog');
-  const confirm = within(dialog).getByRole('button', {
-    name: 'Confirmer l’affectation',
+  await screen.findByLabelText(/Site \/ bureau/);
+  expect(screen.queryByLabelText('Étude à affecter')).not.toBeInTheDocument();
+  await select('Site / bureau', 'Bureau A');
+  await select('Parc', 'Parc A');
+  await select('Priorité de l’étude', 'Priorité haute');
+  await select('Priorité du parc', 'P0');
+  fireEvent.change(screen.getByLabelText(/Charge estimée/), {
+    target: { value: '10' },
   });
-  expect(confirm).toBeDisabled();
-  expect(fetchMock.mock.calls.some(([, init]) => init.method === 'POST')).toBe(
-    false,
-  );
-  fireEvent.change(within(dialog).getByLabelText(/Motif de la décision/), {
-    target: { value: 'Capacité disponible' },
+  fireEvent.change(screen.getByLabelText(/Date de début/), {
+    target: { value: '2030-01-07' },
   });
-  fireEvent.click(confirm);
-  await within(dialog).findByText(/Les données ont changé/);
-  expect(fetchMock).toHaveBeenCalledWith(
-    expect.stringContaining('/assignment/study'),
-    expect.objectContaining({
-      method: 'POST',
-      body: JSON.stringify({
-        user_id: 'rp',
-        revision: 'a'.repeat(64),
-        reason: 'Capacité disponible',
-      }),
-    }),
+  fireEvent.change(screen.getByLabelText(/Date de fin souhaitée/), {
+    target: { value: '2030-01-11' },
+  });
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Calculer les propositions' }),
   );
+  const choose = await screen.findByRole('button', {
+    name: 'Préparer l’étude avec Responsable A',
+  });
   expect(
-    screen.queryByText('Affectation enregistrée et historisée.'),
-  ).not.toBeInTheDocument();
+    fetchMock.mock.calls.filter(
+      ([url, init]) => url.endsWith('/studies') && init.method === 'POST',
+    ),
+  ).toHaveLength(0);
+  fireEvent.change(screen.getByLabelText(/Charge estimée/), {
+    target: { value: '20' },
+  });
+  expect(choose).toBeDisabled();
+  fireEvent.change(screen.getByLabelText(/Charge estimée/), {
+    target: { value: '10' },
+  });
+  fireEvent.click(choose);
+  await screen.findByRole('heading', { name: 'Créer une étude' });
+  expect(screen.getByLabelText(/Charge estimée/)).toHaveValue(10);
+  expect(screen.getByLabelText(/Responsable de projet/)).toHaveTextContent(
+    'Responsable A',
+  );
+  for (const label of [
+    'Référence',
+    'Intitulé',
+    'Description',
+    'Client',
+    'Bénéficiaire',
+    'Contact technique',
+    'Prescripteur',
+    'Code budgétaire',
+  ]) {
+    fireEvent.change(screen.getByLabelText(new RegExp(`^${label}`)), {
+      target: { value: label === 'Référence' ? 'ETU-TEST' : 'Valeur test' },
+    });
+  }
+  await select('Statut', 'Ouverte');
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Créer et affecter l’étude' }),
+  );
+  await screen.findByText('Étude ETU-TEST créée et affectée.');
+  const calls = fetchMock.mock.calls.filter(
+    ([url, init]) => url.endsWith('/studies') && init.method === 'POST',
+  );
+  expect(calls).toHaveLength(1);
+  const saved = JSON.parse(String(calls[0][1].body));
+  expect(saved).toMatchObject({
+    site_id: 'site',
+    section_id: 'section',
+    responsible_id: 'rp',
+    planned_hours: '10',
+    vehicle_park_id: 'park',
+    priority_id: 'priority',
+    planned_end_date: null,
+  });
+  expect(saved).not.toHaveProperty('park_priority');
 });

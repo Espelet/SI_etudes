@@ -1,3 +1,4 @@
+import { DocumentWorkspace } from './DocumentWorkspace';
 import {
   Alert,
   Box,
@@ -9,7 +10,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { Outlet, Link } from 'react-router-dom';
+import { Outlet, Link, useLocation } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../auth/context';
 import { useApi } from './api';
@@ -19,6 +20,7 @@ import { LocalWorkspace } from './LocalWorkspace';
 
 export function AdminLayout() {
   const auth = useAuth();
+  const { pathname } = useLocation();
   const api = useApi();
   const cache = useQueryClient();
   const demo = useMutation({
@@ -75,7 +77,11 @@ export function AdminLayout() {
         <Box>
           <Typography variant="overline">SMITer · SI Études</Typography>
           <Typography variant="h4" component="h1">
-            Administration
+            {me.data?.effective_role_code === 'PILOTE_CENTRAL'
+              ? 'Pilotage central'
+              : me.data?.effective_role_code === 'ADMIN'
+                ? 'Administration'
+                : 'SI Études'}
           </Typography>
         </Box>
         <Button onClick={() => void auth.signOut()}>Se déconnecter</Button>
@@ -97,7 +103,7 @@ export function AdminLayout() {
                 onChange={(event) => auth.setTestRole(event.target.value)}
                 sx={{ minWidth: 260 }}
               >
-                <MenuItem value="">Profil réel — Pilote central</MenuItem>
+                <MenuItem value="">Profil réel — Administrateur</MenuItem>
                 {me.data.testable_roles
                   .filter((role) => role.code !== me.data.actual_role_code)
                   .map((role) => (
@@ -145,26 +151,64 @@ export function AdminLayout() {
                 <Button component={Link} to="/administration/planification">
                   Plan de charges
                 </Button>
+                <Button component={Link} to="/administration/etudes/nouvelle">
+                  Créer une étude
+                </Button>
                 <Button component={Link} to="/administration/pilotage">
                   Pilotage
                 </Button>
+                <Button
+                  component={Link}
+                  to="/administration/controle-pointages"
+                >
+                  Contrôle hebdomadaire
+                </Button>
                 <Button component={Link} to="/administration/equipe">
                   Équipe et capacités
+                </Button>
+
+                <Button component={Link} to="/administration/simulation-sites">
+                  Simulation par site
                 </Button>
                 <Button component={Link} to="/administration/affectation">
                   Aide à l’affectation
                 </Button>
               </Stack>
-              <Outlet />
+              {pathname.endsWith('/documents') ? (
+                <Alert severity="error">Accès documentaire non autorisé</Alert>
+              ) : (
+                <Outlet />
+              )}
             </>
           ) : me.data.permissions.includes('planning.manage') ? (
-            <LocalWorkspace key={me.data.effective_role_code} />
+            <LocalWorkspace
+              central={me.data.effective_role_code === 'PILOTE_CENTRAL'}
+              teamAccess={me.data.permissions.includes('workforce.manage')}
+              key={me.data.effective_role_code}
+              projectAccess={me.data.permissions.includes(
+                'time_entries.manage',
+              )}
+            />
           ) : me.data.permissions.includes('time_entries.manage') ? (
-            <ProjectWorkspace />
+            <Stack gap={2}>
+              <Stack direction="row">
+                <Button component={Link} to="/administration/mes-etudes">
+                  Mes études et pointages
+                </Button>
+                <Button component={Link} to="/administration/documents">
+                  Documents
+                </Button>
+              </Stack>
+              {pathname.endsWith('/documents') ? (
+                <DocumentWorkspace />
+              ) : (
+                <ProjectWorkspace />
+              )}
+            </Stack>
           ) : (
             <Alert severity="info">
               Votre compte est actif. Les fonctions d’administration sont
-              réservées au pilote central.
+              réservées à l’administrateur.
             </Alert>
           )}
         </>

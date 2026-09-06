@@ -1,4 +1,4 @@
-"""Données synthétiques pour le pilote central en développement."""
+"""Données synthétiques pour le compte administrateur en développement."""
 
 import argparse
 from datetime import date, timedelta
@@ -25,12 +25,8 @@ def provision(session: Session, settings: Settings, subject: str) -> int:
     users = UserRepository(session)
     users.lock_writes()
     admin = users.by_identity(settings.oidc_issuer, subject)
-    if (
-        admin is None
-        or not admin.is_active
-        or users.profile(admin.id).role_code != "PILOTE_CENTRAL"
-    ):
-        raise ValueError("Pilote central actif introuvable pour cet issuer et ce subject")
+    if admin is None or not admin.is_active or users.profile(admin.id).role_code != "ADMIN":
+        raise ValueError("Administrateur actif introuvable pour cet issuer et ce subject")
     site = session.scalar(select(Site).where(Site.code == "DEMO_SITE"))
     if site is None:
         site = Site(code="DEMO_SITE", label="Site de démonstration")

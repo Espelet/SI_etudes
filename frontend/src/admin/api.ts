@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { request } from '../api/client';
+import { request, requestBlob } from '../api/client';
 import { useAuth } from '../auth/context';
 import type { Page, Reference } from './types';
 
@@ -33,4 +33,16 @@ export async function allReferences(
     if (!page.items.length) break;
   } while (items.length < total);
   return items;
+}
+
+export function useDownloadApi() {
+  const { user, testRole } = useAuth();
+  const token = user?.access_token;
+  return useCallback(
+    (path: string) =>
+      requestBlob(path, token, {
+        headers: testRole ? { 'X-Test-Role': testRole } : {},
+      }),
+    [testRole, token],
+  );
 }

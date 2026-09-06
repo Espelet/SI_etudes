@@ -25,7 +25,7 @@ def bootstrap_administrator(session: Session, issuer: str, payload: UserWrite) -
         email=payload.email,
         is_active=True,
     )
-    users.add(user, UserProfile(user_id=user.id, role_code="PILOTE_CENTRAL"))
+    users.add(user, UserProfile(user_id=user.id, role_code="ADMIN"))
     session.flush()
     result = user_read(users, user)
     AuditRepository(session).add(

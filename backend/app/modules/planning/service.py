@@ -29,18 +29,36 @@ class PlanningService:
 
     def scope(self, section: UUID | None = None) -> tuple[UUID | None, UUID | None]:
         self.actor.require("planning.manage")
-        if self.actor.role_code == "PILOTE_CENTRAL":
+        if self.actor.role_code in ("PILOTE_CENTRAL", "ADMIN"):
             return None, section
-        if self.actor.can_test_roles and self.actor.actual_role_code == "PILOTE_CENTRAL":
+        if self.actor.can_test_roles and self.actor.actual_role_code == "ADMIN":
             demo = self.repo.demo_section()
             if demo is None:
                 raise DomainError(403, "Créez les données de démonstration pour tester ce profil")
+            if self.actor.role_code == "CHEF_SECTION":
+                if section is not None and section != demo.id:
+                    raise DomainError(403, "Section hors de votre périmètre")
+                return demo.site_id, demo.id
             return demo.site_id, section
         profile = UserRepository(self.session).profile(self.actor.id)
         if profile.site_id is None:
             raise DomainError(
                 403, "Un rattachement à un site est nécessaire pour le pilotage local"
             )
+        if self.actor.role_code == "CHEF_SECTION":
+            from app.modules.administration.repository import ReferenceRepository
+            from app.modules.sites.models import Section
+
+            own = (
+                ReferenceRepository(self.session).get("sections", profile.section_id)
+                if profile.section_id
+                else None
+            )
+            if not isinstance(own, Section) or own.site_id != profile.site_id:
+                raise DomainError(403, "Un rattachement cohérent à une section est nécessaire")
+            if section is not None and section != own.id:
+                raise DomainError(403, "Section hors de votre périmètre")
+            return profile.site_id, own.id
         return profile.site_id, section
 
     def periods(self) -> list[PeriodRead]:
@@ -73,11 +91,11 @@ class PlanningService:
     def save_capacity(
         self, period_id: UUID, user_id: UUID, payload: CapacityWrite
     ) -> CapacityWrite:
-        lock_and_authorize(UserRepository(self.session), self.actor, "planning.manage")
+        lock_and_authorize(UserRepository(self.session), self.actor, "workforce.manage")
         site, section = self.scope()
         demo_self = (
             self.actor.can_test_roles
-            and self.actor.actual_role_code == "PILOTE_CENTRAL"
+            and self.actor.actual_role_code == "ADMIN"
             and user_id == self.actor.id
             and any(user.id == user_id for _, user, *_ in self.repo.studies(site, section))
         )
@@ -158,7 +176,7 @@ class PlanningService:
         site, section = self.scope(section)
         people = {u.id: u for u in self.repo.people(site, section)}
         editable = set(people)
-        if self.actor.can_test_roles and self.actor.actual_role_code == "PILOTE_CENTRAL":
+        if self.actor.can_test_roles and self.actor.actual_role_code == "ADMIN":
             editable.add(self.actor.id)
         parks: dict[UUID, ParkLoad] = {}
         rows: list[StudyLoad] = []

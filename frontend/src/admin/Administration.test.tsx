@@ -29,7 +29,7 @@ function mount(element: React.ReactNode) {
 }
 
 describe('Administration', () => {
-  it('prépare les données de démonstration depuis le compte central', async () => {
+  it('prépare les données de démonstration depuis le compte administrateur', async () => {
     const fetchMock = vi.fn((url: string) =>
       Promise.resolve(
         new Response(
@@ -40,7 +40,7 @@ describe('Administration', () => {
                   display_name: 'Admin',
                   permissions: ['users.manage'],
                   role_testing_enabled: true,
-                  actual_role_code: 'PILOTE_CENTRAL',
+                  actual_role_code: 'ADMIN',
                   testable_roles: [
                     { code: 'PILOTE_LOCAL', label: 'Pilote local' },
                   ],
@@ -98,7 +98,7 @@ describe('Administration', () => {
         new Response(
           JSON.stringify({
             display_name: 'Profil local',
-            role_code: 'PILOTE_CENTRAL',
+            role_code: 'ADMIN',
             permissions: ['users.self'],
           }),
         ),
@@ -112,7 +112,7 @@ describe('Administration', () => {
       </Routes>,
     );
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'réservées au pilote central',
+      'réservées à l’administrateur',
     );
     expect(screen.queryByText('Écran confidentiel')).not.toBeInTheDocument();
   });

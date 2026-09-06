@@ -1,10 +1,18 @@
 # Batch 05 — aide à l’affectation
 
-L’entrée « Aide à l’affectation » permet au pilote local ou central de comparer
-les RP d’un bureau pour une étude ouverte, puis de confirmer une affectation
-motivée. La consultation ne modifie aucune étude. La création initiale reste
-le formulaire du batch 02, avec un responsable obligatoire ; l’assistant porte
-sur les études déjà enregistrées et permet leur réaffectation.
+L’entrée « Aide à l’affectation » permet au pilote local ou central de saisir
+un besoin avant toute création : parc, priorité d’étude, priorité de parc,
+compétences, charge estimée, date souhaitée et date planifiée facultative.
+Le site et le début prévisionnel précisent le périmètre de calcul. La priorité
+du parc est préremplie depuis le référentiel ; une autre valeur simule un
+scénario sans modifier ce référentiel.
+
+Le calcul ne crée aucune étude et n’affecte personne. « Préparer l’étude avec… »
+transmet les paramètres et le candidat au formulaire complet du batch 04.
+Le pilote complète les informations administratives et le statut avant de
+confirmer la création. Le serveur revalide les références, le responsable,
+ses compétences et son rattachement. La capacité reste indicative et n’est
+pas réservée. La priorité de parc effective reste celle du référentiel.
 
 ## Calcul explicable
 
@@ -40,13 +48,16 @@ spécialité manquante interdit la confirmation. L’horizon cible est limité �
 
 ## Décision et permissions
 
-`GET /api/v1/planning/assignment-studies` fournit les études ouvertes du périmètre.
-`GET /api/v1/planning/assignment/{id}` fournit les propositions et leur empreinte.
-`POST` sur cette dernière route exige le RP choisi, l’empreinte et un motif.
-Le serveur recalcule avant d’écrire : un changement de résultat renvoie 409.
-La décision remplace l’affectation, adapte la section de l’étude à celle du RP,
-et historise avant/après, motif, score et empreinte. Les dates et estimations
-restent à ajuster par le pilote dans le formulaire d’étude si nécessaire.
+`POST /api/v1/planning/assignment-preview` reçoit les paramètres et renvoie
+les candidats sans aucune écriture. Toutes les études existantes sont prises
+en compte dans la charge : aucune n’est exclue comme étude cible. Modifier les
+paramètres rend les propositions affichées inutilisables jusqu’au recalcul.
+`GET /api/v1/studies/creation-options` fournit les références actives et les RP
+du périmètre. `POST /api/v1/studies` crée et affecte après confirmation explicite,
+avec la trace `created` habituelle contenant tous les paramètres persistés.
+
+Les anciennes routes d’affectation par identifiant restent compatibles pour
+les clients existants ; elles ne constituent plus le parcours de l’interface.
 
 Les permissions sont contrôlées côté serveur et le pilote local reste limité à
 son site, y compris sur les routes de consultation et modification des études.
@@ -79,8 +90,8 @@ propres caractéristiques et peut utiliser l’assistant, directement ou en test
 du rôle pilote local.
 
 Vérifier : plusieurs propositions ; détail du score ; aucun changement avant
-confirmation ; motif obligatoire ; changement de section et trace ; rejet d’une
-proposition périmée après modification capacitaire ; refus hors site ; absence
+confirmation ; reprise des paramètres et du RP ; création complète et trace ;
+invalidation des propositions après modification du besoin ; refus hors site ; absence
 des anciens profils dans les choix.
 
 Fichiers principaux : `planning/assignment.py`, `planning/router.py`, services
@@ -89,9 +100,9 @@ de migration des rôles, `AssignmentWorkspace.tsx`, navigation et tests associé
 
 Validation locale : 15 tests React, 5 tests backend ciblés (calcul, configuration
 et gestion d’erreur de connexion), lint, typage, formatage et build frontend.
-La génération SQL hors connexion des migrations jusqu’à 0010 réussit.
+Cette évolution ne modifie pas le schéma de données et ne nécessite pas de
+nouvelle migration.
 Les tests d’intégration couvrent la confirmation, les conflits, le périmètre,
 les données admin et la migration des rôles. Leur exécution PostgreSQL, ainsi
 que la recette E2E, reste à réaliser avec `make test-backend`,
-`make check-migrations` et `make test-e2e` : l’environnement a refusé le démarrage
-de la base temporaire lors de cette intervention.
+`make check-migrations` et `make test-e2e` : l’accès au socket Docker est refusé dans cet environnement.

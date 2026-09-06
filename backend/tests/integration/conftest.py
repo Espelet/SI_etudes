@@ -76,7 +76,7 @@ def api(database_settings: Settings) -> Iterator[ApiFixture]:
                     subject="central-test",
                     display_name="Pilote test",
                     email="central@example.test",
-                    role_code="PILOTE_CENTRAL",
+                    role_code="ADMIN",
                 ),
             )
         app = create_app(settings)

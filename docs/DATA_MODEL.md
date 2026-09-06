@@ -52,3 +52,81 @@ supprimé et les rattachements sont conservés. Les recommandations sont calcul�
 à la demande, sans table supplémentaire. La confirmation met à jour
 `study_assignments` et la section de l’étude, avec une trace `assigned` contenant
 les valeurs avant/après, le motif, le score et l’empreinte du calcul confirmé.
+
+Évolution du parcours des batches 04/05 : les besoins simulés ne sont pas
+persistés. La création explicite réutilise StudyWrite et l’affectation initiale,
+sans nouvelle table. La priorité du parc saisie dans le simulateur est une
+hypothèse ; l’étude créée reste liée à la priorité du parc dans le référentiel.
+
+## Contrôle hebdomadaire (0011)
+
+`weekly_time_reviews` : clé (user_id, week), lundi obligatoire ; empreinte des
+pointages, reviewer_id, reviewed_at et observation. La ligne représente le dernier
+contrôle. `audit_logs` conserve chaque confirmation (`weekly_reviewed`, objet
+`weekly-time-reviews`) et les pointages examinés. Un contrôle devient obsolète
+lorsque l’empreinte recalculée diffère ; les données du contrôle précédent sont
+conservées jusqu’à confirmation suivante et restent présentes dans l’audit.
+
+La migration 0012 rétablit CHEF_SECTION et les permissions cumulées RP/pilote
+local, sans changer automatiquement les profils existants. Un chef de section
+doit disposer d’un site et d’une section cohérents. Aucun nouveau modèle métier.
+
+## Batch 06 (0013)
+
+DocumentType est un référentiel paramétrable. DocumentNumber porte l’identité
+PostgreSQL unique et la trace de réservation. StudyDocument lie le numéro
+(unique), l’étude et le type. DocumentVersion conserve un titre, une description,
+un motif, un auteur et une date ; unicité (document_id, version), version > 0.
+Le numéro présenté est dérivé de l’identité (`DOC-` + numéro sur 8 chiffres minimum).
+Aucune version n’est réécrite. Les événements document_reserved et
+document_versioned sont conservés dans audit_logs.
+
+Migration 0014 : document_numbers.released_at (date nullable) et release_reason
+(motif nullable). Les numéros existants restent réservés. Les libérations sont
+historisées dans audit_logs, sans suppression des versions ni réutilisation
+du numéro. Nouvelle permission documents.read pour RP, chef et pilote local ;
+documents.manage réservée aux RP et chefs.
+
+## Batch 07 (0015)
+
+DocumentVersion ajoute content (JSONB structuré), study_snapshot (contexte figé)
+et status. DocumentDecision conserve chaque décision avec step unique positif
+par version, acteur, nom, date, action, états et commentaire. Voir BATCH_07.md.
+
+## Correction — Sauvegarde des brouillons
+
+Le dernier brouillon peut être enregistré sans changer son indice via
+PUT `/documents/{id}/versions/{version_id}/draft`. Le contenu incomplet est accepté
+en brouillon ; les opérations et contrôles doivent être complétés pour soumettre.
+Chaque sauvegarde est historisée avec les valeurs avant/après. Une empreinte
+obligatoire protège sauvegarde et soumission contre les modifications concurrentes.
+Après soumission, le contenu reste figé. Une nouvelle version explicite reprend
+le titre et la description de la création ; les motifs sont générés côté serveur.
+Aucune migration nécessaire : les données existantes sont conservées.
+
+## Batch 09 — Migration 0016
+
+Création du rôle ADMIN et de steering.central ; transfert historisé des profils
+PILOTE_CENTRAL existants vers ADMIN, puis retrait des permissions administratives
+du rôle PILOTE_CENTRAL. Pas de nouvelle table métier : consolidations à la demande.
+
+Migration 0017 : permissions locales distinctes pour revue hebdomadaire et aide
+à l’affectation ; retrait de workforce.manage du pilote central. Aucune table
+ou donnée métier modifiée.
+
+## Batch 10 — comparaison sans stockage (0021)
+
+La table central_scenarios introduite en 0018 est supprimée en 0021. Les historiques
+d’audit restent conservés. Les nouvelles comparaisons de sites sont calculées en
+mémoire ; aucune table ni révision de scénario n’est utilisée.
+
+Complément batch 10 (0019) : studies.nature, nature principale nullable contrainte à
+RAC, ETO, Ingénierie de production, Innovation/MCO-T, Innovation/Hors MCO-T ou
+Expertise technique. NULL signifie À qualifier. Pas de reprise automatique des
+anciens indicateurs RAC/innovation ; ceux-ci conservent leur signification historique.
+
+Migration 0020 : studies.skill_distribution (JSONB, liste vide par défaut) conserve
+les deux couples skill_id/percentage de la ventilation. L’API impose deux spécialités
+distinctes et un total exact de 100 %. La transaction met aussi à jour
+study_required_skills ; les mises à jour générales refusent une liste incohérente.
+La charge par spécialité est calculée, jamais persistée séparément du reste à charge.

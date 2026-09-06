@@ -57,6 +57,9 @@ class StudyLoad(BaseModel):
 
 
 class ParkLoad(BaseModel):
+    late: int = 0
+    replanning: int = 0
+    priority: str = ""
     id: UUID
     label: str
     consumed: Decimal

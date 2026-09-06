@@ -1,5 +1,6 @@
 """Live portfolio consultation and the forward workload projection."""
 
+from calendar import monthrange
 from datetime import date, timedelta
 from decimal import Decimal
 from typing import Literal
@@ -14,6 +15,8 @@ from app.modules.planning.repository import PlanningRepository
 from app.modules.planning.schemas import ParkLoad
 from app.modules.planning.service import PlanningService
 from app.modules.planning.workforce import WorkforceRead, WorkforceService
+from app.modules.studies.distribution import skill_fraction
+from app.modules.studies.nature import StudyNature
 from app.modules.studies.repository import StudyRepository
 from app.modules.studies.schemas import StudyRead
 from app.modules.studies.service import study_read
@@ -29,6 +32,7 @@ class StudyFilters(BaseModel):
     status: UUID | None = None
     skill: UUID | None = None
     park_priority: str | None = None
+    nature: StudyNature | None = None
     is_rac: bool | None = None
     is_innovation: bool | None = None
     q: str = Field(default="", max_length=240)
@@ -69,6 +73,7 @@ class StudyFilters(BaseModel):
         "prescriber",
         "technical_contact",
         "budget_code",
+        "nature",
         "is_rac",
         "is_innovation",
         "start_date",
@@ -101,8 +106,8 @@ class ReportStudy(StudyRead):
     projection_end: date | None = None
 
 
-class DayLoad(BaseModel):
-    day: date
+class MonthLoad(BaseModel):
+    month: date
     load: Decimal
     capacity: Decimal
     available: Decimal
@@ -122,7 +127,7 @@ class ReportRead(BaseModel):
     end_date: date
     studies: list[ReportStudy]
     people: list[PersonLoad]
-    timeline: list[DayLoad]
+    timeline: list[MonthLoad]
     indicators: dict[str, int]
     consumed: Decimal
     consumed_in_period: Decimal
@@ -171,6 +176,7 @@ class ReportingService:
             "priority": "priority_id",
             "status": "status_id",
             "park_priority": "park_priority",
+            "nature": "nature",
             "is_rac": "is_rac",
             "is_innovation": "is_innovation",
             "late": "late",
@@ -223,6 +229,16 @@ class ReportingService:
         self, filters: StudyFilters, start: date | None = None, end: date | None = None
     ) -> ReportRead:
         site, section = PlanningService(self.session, self.actor).scope(filters.section)
+        from app.modules.studies.options import creation_options
+
+        options = creation_options(self.session, self.actor, include_inactive=True)
+        for value, allowed in (
+            (filters.site, {s.id for s in options.sites}),
+            (filters.section, {s.id for s in options.sections}),
+            (filters.responsible, {p.id for p in options.people}),
+        ):
+            if value is not None and value not in allowed:
+                raise DomainError(403, "Filtre hors du périmètre autorisé")
         forward = start is None
         today = date.today()
         raw = self.repo.studies(site, section)
@@ -240,6 +256,7 @@ class ReportingService:
                     if status.code != "TERMINEE"
                 ]
             )
+            end = end.replace(day=monthrange(end.year, end.month)[1])
         assert start is not None
         if end is None or end < start:
             raise DomainError(422, "La fin doit suivre le début")
@@ -288,13 +305,15 @@ class ReportingService:
                 last = max(first, due)
                 row.projection_start, row.projection_end = first, last
                 wd = workdays(first, last)
-                row.projected_hours = max(Decimal(0), row.remaining_hours or Decimal(0))
+                row.projected_hours = max(
+                    Decimal(0), row.remaining_hours or Decimal(0)
+                ) * skill_fraction(row.skill_distribution, filters.skill)
                 loads[user.id] = loads.get(user.id, Decimal(0)) + row.projected_hours
                 for index, day in enumerate(wd):
                     # Preserve the complete remainder despite rounding.
                     part = (row.projected_hours * (index + 1) / len(wd)).quantize(
-                        Decimal(".01")
-                    ) - (row.projected_hours * index / len(wd)).quantize(Decimal(".01"))
+                        Decimal(".0001")
+                    ) - (row.projected_hours * index / len(wd)).quantize(Decimal(".0001"))
                     daily[day] = daily.get(day, Decimal(0)) + part
             studies.append(row)
         studies.sort(
@@ -306,7 +325,7 @@ class ReportingService:
         people = [
             p
             for p in workforce
-            if (p.role == "RESPONSABLE_PROJET" or p.id in assigned)
+            if (p.role in ("RESPONSABLE_PROJET", "CHEF_SECTION") or p.id in assigned)
             and p.active
             and (not filters.responsible or p.id == filters.responsible)
             and (not filters.section or p.section_id == filters.section or p.id in assigned)
@@ -328,16 +347,19 @@ class ReportingService:
                     rate=(load / hours * 100).quantize(Decimal(".01")) if hours else None,
                 )
             )
-        timeline = []
+        monthly: dict[date, MonthLoad] = {}
         for day in days:
-            capacity = sum(
-                (day_capacity(p, day, filters.skill) for p in people), Decimal(0)
-            ).quantize(Decimal(".01"))
-            timeline.append(
-                DayLoad(
-                    day=day, load=daily[day], capacity=capacity, available=capacity - daily[day]
-                )
+            month = day.replace(day=1)
+            month_row = monthly.setdefault(
+                month,
+                MonthLoad(month=month, load=Decimal(0), capacity=Decimal(0), available=Decimal(0)),
             )
+            month_row.load += daily[day]
+            month_row.capacity += sum(
+                (day_capacity(p, day, filters.skill) for p in people), Decimal(0)
+            )
+            month_row.available = month_row.capacity - month_row.load
+        timeline = list(monthly.values())
         groups: dict[UUID, ParkLoad] = {}
         for s in studies:
             group = groups.setdefault(
@@ -353,9 +375,15 @@ class ReportingService:
                     progress=Decimal(0),
                 ),
             )
+            group.priority = s.park_priority
+            group.late += int(s.late)
+            group.replanning += int(s.replanning)
             group.consumed += s.consumed_hours
             group.remaining += (
-                max(Decimal(0), s.remaining_hours or Decimal(0)) if not s.finished else 0
+                max(Decimal(0), s.remaining_hours or Decimal(0))
+                * skill_fraction(s.skill_distribution, filters.skill)
+                if not s.finished
+                else 0
             )
             group.load += s.projected_hours
             group.completed += int(s.finished)
@@ -371,6 +399,7 @@ class ReportingService:
             indicators={
                 "études": len(studies),
                 "terminées": sum(s.finished for s in studies),
+                "non terminées": sum(not s.finished for s in studies),
                 "en retard": sum(s.late for s in studies),
                 "à replanifier": sum(s.replanning for s in studies),
                 "bloquées": sum(s.status == "Bloquée" for s in studies),
@@ -381,6 +410,7 @@ class ReportingService:
             remaining=sum(
                 (
                     max(Decimal(0), s.remaining_hours or Decimal(0))
+                    * skill_fraction(s.skill_distribution, filters.skill)
                     for s in studies
                     if not s.finished
                 ),
