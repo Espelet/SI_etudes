@@ -10,15 +10,24 @@ import {
   Typography,
 } from '@mui/material';
 import { Outlet, Link } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../auth/context';
 import { useApi } from './api';
 import type { Me } from './types';
 import { ProjectWorkspace } from './ProjectWorkspace';
+import { LocalWorkspace } from './LocalWorkspace';
 
 export function AdminLayout() {
   const auth = useAuth();
   const api = useApi();
+  const cache = useQueryClient();
+  const demo = useMutation({
+    mutationFn: () =>
+      api<{ created: number }>('/users/me/test-data', { method: 'POST' }),
+    onSuccess: async () => {
+      await cache.invalidateQueries();
+    },
+  });
   const me = useQuery({
     queryKey: ['me', auth.user?.profile.sub, auth.testRole],
     queryFn: () => api<Me>('/users/me'),
@@ -99,10 +108,21 @@ export function AdminLayout() {
               </TextField>
               {auth.testRole && (
                 <Alert severity="warning">
-                  Mode test : {me.data.effective_role_code}
+                  Mode test : {me.data.effective_role_code}. Les profils locaux
+                  utilisent le périmètre de démonstration.
                 </Alert>
               )}
+              <Button disabled={demo.isPending} onClick={() => demo.mutate()}>
+                Préparer les données de test
+              </Button>
             </Stack>
+          )}
+          {demo.error && <Alert severity="error">{demo.error.message}</Alert>}
+          {demo.isSuccess && (
+            <Alert severity="success">
+              Données de démonstration prêtes. Vous pouvez changer de profil
+              sans modifier votre compte.
+            </Alert>
           )}
           {me.data.permissions.includes('users.manage') ? (
             <>
@@ -122,9 +142,23 @@ export function AdminLayout() {
                 <Button component={Link} to="/administration/historique">
                   Historique
                 </Button>
+                <Button component={Link} to="/administration/planification">
+                  Plan de charges
+                </Button>
+                <Button component={Link} to="/administration/pilotage">
+                  Pilotage
+                </Button>
+                <Button component={Link} to="/administration/equipe">
+                  Équipe et capacités
+                </Button>
+                <Button component={Link} to="/administration/affectation">
+                  Aide à l’affectation
+                </Button>
               </Stack>
               <Outlet />
             </>
+          ) : me.data.permissions.includes('planning.manage') ? (
+            <LocalWorkspace key={me.data.effective_role_code} />
           ) : me.data.permissions.includes('time_entries.manage') ? (
             <ProjectWorkspace />
           ) : (

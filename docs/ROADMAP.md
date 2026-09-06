@@ -69,8 +69,6 @@ Profils fonctionnels minimum :
 
 - `RESPONSABLE_PROJET` ;
 - `OPERATEUR_ATELIER` ;
-- `CHEF_SECTION` ;
-- `CHEF_BE` ;
 - `PILOTE_LOCAL` ;
 - `PILOTE_CENTRAL`.
 
@@ -398,14 +396,12 @@ Permettre la création, la consultation, la modification et l’affectation des 
 - le parc est une donnée obligatoire ;
 - toutes les données définissantes d'une études peuvent être utilisées comme dimension de filtrage et de pilotage ;
 - tous les champs sauf les heures planifiées et la date de fin planifiée sont obligatoires à la création d'une étude ;
-- les chefs de section, chefs de BE, pilotes locaux et pilotes centraux ont la possibilité de modifier les données d'une étude ;
-- un devis validé  par le chef de section du le chef du BE permet au responsable de projet d'ajouter la date de fin planifiée et les heures de travail planifiées ;
+- les pilotes locaux et pilotes centraux ont la possibilité de modifier les données d'une étude ;
+- un devis validé par le pilote local permet au responsable de projet d'ajouter la date de fin planifiée et les heures de travail planifiées ;
 - l’affectation est historisée.
 
 ## Profils concernés
 
-- chef de section ;
-- chef de BE ;
 - pilote local ;
 - responsable de projet en consultation de son portefeuille.
 
@@ -507,6 +503,8 @@ Batch 02.
 
 # 9. BATCH 04 – Pilotage local et plan de charges
 
+Implémenté : voir [la recette et les règles de calcul](BATCH_04.md).
+
 ## Branche
 
 ```bash
@@ -571,6 +569,11 @@ Batch 03.
 ---
 
 # 10. BATCH 05 – Aide à l’affectation
+
+Implémentation livrée : [recette, règles de classement et limites](BATCH_05.md).
+Validation PostgreSQL et E2E restant à exécuter dans un environnement autorisé.
+Les profils `CHEF_BE` et `CHEF_SECTION` sont fusionnés dans `PILOTE_LOCAL`
+par la migration 0010 ; le périmètre local couvre tout le site.
 
 ## Branche
 
@@ -717,8 +720,7 @@ SOUMIS_VALIDATION
 ## Acteurs possibles
 
 - responsable de projet ;
-- chef de section ;
-- chef de BE ;
+- pilote local ;
 - autre valideur défini par le processus.
 
 ## Traçabilité
@@ -1104,7 +1106,7 @@ Responsable de projet
   -> pointe ses heures
   -> produit les données documentaires
 
-Chef de section / BE
+Pilote local
   -> valide les documents
 
 Opérateur atelier

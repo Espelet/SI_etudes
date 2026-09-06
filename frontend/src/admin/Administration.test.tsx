@@ -11,6 +11,8 @@ vi.mock('../auth/context', () => ({
     user: { access_token: 'synthetic-test-token', profile: { sub: 'test' } },
     manager: {},
     error: null,
+    testRole: '',
+    setTestRole: vi.fn(),
     signIn: vi.fn(),
     signOut: vi.fn(),
   }),
@@ -27,6 +29,41 @@ function mount(element: React.ReactNode) {
 }
 
 describe('Administration', () => {
+  it('prépare les données de démonstration depuis le compte central', async () => {
+    const fetchMock = vi.fn((url: string) =>
+      Promise.resolve(
+        new Response(
+          JSON.stringify(
+            url.endsWith('/test-data')
+              ? { created: 5 }
+              : {
+                  display_name: 'Admin',
+                  permissions: ['users.manage'],
+                  role_testing_enabled: true,
+                  actual_role_code: 'PILOTE_CENTRAL',
+                  testable_roles: [
+                    { code: 'PILOTE_LOCAL', label: 'Pilote local' },
+                  ],
+                },
+          ),
+        ),
+      ),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    mount(<AdminLayout />);
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: 'Préparer les données de test',
+      }),
+    );
+    expect(
+      await screen.findByText(/Données de démonstration prêtes/),
+    ).toBeVisible();
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining('/users/me/test-data'),
+      expect.objectContaining({ method: 'POST' }),
+    );
+  });
   it('affiche le pointage pour le responsable de projet', async () => {
     vi.stubGlobal(
       'fetch',

@@ -56,8 +56,9 @@ class TimeTrackingService:
         )
         if entry_id:
             daily = daily.where(TimeEntry.id != entry_id)
-        if (self.session.scalar(daily) or Decimal("0")) + payload.hours > 24:
-            raise DomainError(422, "Le total quotidien ne peut pas dépasser 24 heures")
+        limit = UserRepository(self.session).profile(self.actor_id).daily_hours
+        if (self.session.scalar(daily) or Decimal("0")) + payload.hours > limit:
+            raise DomainError(422, f"Le total quotidien ne peut pas dépasser {limit} heures")
         before = TimeEntryRead.model_validate(entry).model_dump(mode="json") if entry else None
         old_study = entry.study_id if entry else None
         if entry is None:

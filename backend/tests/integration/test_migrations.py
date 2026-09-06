@@ -1,3 +1,5 @@
+from uuid import uuid4
+
 import pytest
 from alembic.config import Config
 from sqlalchemy import inspect, text
@@ -16,12 +18,48 @@ def test_migration_roundtrip(database_settings: Settings) -> None:
     try:
         command.upgrade(config, "head")
         with engine.connect() as connection:
-            assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0007"
+            assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0010"
             assert set(inspect(connection).get_table_names()) == set(Base.metadata.tables) | {
                 "alembic_version"
             }
-            assert connection.scalar(text("SELECT count(*) FROM roles")) == 6
+            assert connection.scalar(text("SELECT count(*) FROM roles")) == 4
             assert "vehicle_park_priorities" not in inspect(connection).get_table_names()
+        command.downgrade(config, "0009")
+        legacy_ids = [uuid4(), uuid4()]
+        with engine.begin() as connection:
+            for user_id, role in zip(legacy_ids, ("CHEF_BE", "CHEF_SECTION"), strict=True):
+                connection.execute(
+                    text(
+                        "INSERT INTO users (id, issuer, subject, display_name, email, is_active) "
+                        "VALUES (:id, 'test', :subject, 'Migration test', "
+                        "'migration@example.test', true)"
+                    ),
+                    {"id": user_id, "subject": str(user_id)},
+                )
+                connection.execute(
+                    text("INSERT INTO user_profiles (user_id, role_code) VALUES (:id, :role)"),
+                    {"id": user_id, "role": role},
+                )
+        command.upgrade(config, "head")
+        with engine.connect() as connection:
+            for user_id in legacy_ids:
+                assert (
+                    connection.scalar(
+                        text("SELECT role_code FROM user_profiles WHERE user_id = :id"),
+                        {"id": user_id},
+                    )
+                    == "PILOTE_LOCAL"
+                )
+                assert (
+                    connection.scalar(
+                        text(
+                            "SELECT count(*) FROM audit_logs "
+                            "WHERE resource_id = :id AND action = 'role_merged'"
+                        ),
+                        {"id": user_id},
+                    )
+                    == 1
+                )
         command.downgrade(config, "0002")
         with engine.connect() as connection:
             assert "studies" not in inspect(connection).get_table_names()
@@ -32,8 +70,8 @@ def test_migration_roundtrip(database_settings: Settings) -> None:
         command.upgrade(config, "head")
         command.check(config)
         with engine.connect() as connection:
-            assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0007"
-            assert connection.scalar(text("SELECT count(*) FROM role_permissions")) == 26
+            assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0010"
+            assert connection.scalar(text("SELECT count(*) FROM role_permissions")) == 20
             assert connection.scalar(text("SELECT count(*) FROM study_priorities")) == 3
     finally:
         engine.dispose()

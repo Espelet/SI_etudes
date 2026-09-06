@@ -14,6 +14,7 @@ from app.modules.administration.repository import AuditRepository
 from app.modules.sites.models import Section, Site
 from app.modules.studies.models import Study, StudyAssignment, StudyPriority, StudyStatus
 from app.modules.time_tracking.models import TimeEntry
+from app.modules.users.models import User, UserProfile
 from app.modules.users.repository import UserRepository
 from app.modules.vehicle_parks.models import VehiclePark, VehicleParkPriority
 
@@ -49,9 +50,38 @@ def provision(session: Session, settings: Settings, subject: str) -> int:
         session.flush()
     priority = session.scalar(select(StudyPriority).where(StudyPriority.code == "P1"))
     statuses = {s.code: s.id for s in session.scalars(select(StudyStatus))}
-    if priority is None or not {"EN_COURS", "TERMINEE"} <= statuses.keys():
+    if priority is None or not {"EN_COURS", "TERMINEE", "OUVERTE", "BLOQUEE"} <= statuses.keys():
         raise ValueError("Appliquez les migrations avant de provisionner la démonstration")
     today = date.today()
+    # Synthetic candidates have no credentials and cannot sign in through Keycloak.
+    for index, hours in ((1, Decimal("7.6")), (2, Decimal("3.8"))):
+        candidate_subject = f"demo-candidate-{admin.id}-{index}"
+        if users.by_identity(settings.oidc_issuer, candidate_subject) is None:
+            candidate = User(
+                issuer=settings.oidc_issuer,
+                subject=candidate_subject,
+                display_name=f"[DÉMO] Responsable {index}",
+                email=f"demo-rp-{index}@example.test",
+            )
+            session.add(candidate)
+            session.flush()
+            session.add(
+                UserProfile(
+                    user_id=candidate.id,
+                    role_code="RESPONSABLE_PROJET",
+                    site_id=site.id,
+                    section_id=section.id,
+                    daily_hours=hours,
+                )
+            )
+            AuditRepository(session).add(
+                admin.id,
+                "demo_created",
+                "users",
+                candidate.id,
+                None,
+                {"display_name": candidate.display_name, "role_code": "RESPONSABLE_PROJET"},
+            )
     count = 0
     scenarios = [
         ("NORMALE", "Étude de conception", Decimal("40"), Decimal("4"), 20, "EN_COURS"),
@@ -66,6 +96,8 @@ def provision(session: Session, settings: Settings, subject: str) -> int:
         ("RETARD", "Étude à replanifier", Decimal("20"), Decimal("2"), -2, "EN_COURS"),
         ("ESTIMATION", "Étude à estimer", None, Decimal("0"), 30, "EN_COURS"),
         ("TERMINEE", "Étude terminée", Decimal("8"), Decimal("8"), -1, "TERMINEE"),
+        ("NOUVELLE", "Nouvelle étude à intégrer", Decimal("16"), Decimal("0"), 30, "OUVERTE"),
+        ("BLOQUEE", "Étude en attente de réponse", Decimal("12"), Decimal("0"), 15, "BLOQUEE"),
     ]
     for code, title, planned, consumed, days, status in scenarios:
         reference = f"DEMO-{admin.id}-{code}"

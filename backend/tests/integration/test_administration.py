@@ -72,7 +72,7 @@ def test_full_central_workflow_and_audit(api: ApiFixture) -> None:
     response = api.client.put(
         f"/api/v1/users/{user['id']}",
         headers=api.headers(),
-        json={**payload, "role_code": "CHEF_SECTION"},
+        json={**payload, "role_code": "PILOTE_LOCAL"},
     )
     assert response.status_code == 200
     response = api.client.put(
@@ -84,12 +84,10 @@ def test_full_central_workflow_and_audit(api: ApiFixture) -> None:
         f"/api/v1/audit-logs?resource=users&resource_id={user['id']}", headers=api.headers()
     ).json()
     assert audit["total"] == 3
-    assert audit["items"][0]["before"]["role_code"] == "CHEF_SECTION"
+    assert audit["items"][0]["before"]["role_code"] == "PILOTE_LOCAL"
 
 
-@pytest.mark.parametrize(
-    "role", ["RESPONSABLE_PROJET", "OPERATEUR_ATELIER", "CHEF_SECTION", "CHEF_BE", "PILOTE_LOCAL"]
-)
+@pytest.mark.parametrize("role", ["RESPONSABLE_PROJET", "OPERATEUR_ATELIER", "PILOTE_LOCAL"])
 def test_noncentral_roles_cannot_escalate_or_read_other_users(api: ApiFixture, role: str) -> None:
     user = api.create("users", user_payload("restricted", role))
     headers = {"Authorization": f"Bearer {api.token('restricted', roles=['PILOTE_CENTRAL'])}"}

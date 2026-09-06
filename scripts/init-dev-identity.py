@@ -25,8 +25,6 @@ realm = {
     "roles": {"realm": [
         {"name": "RESPONSABLE_PROJET", "description": "Pointage et portefeuille personnel"},
         {"name": "OPERATEUR_ATELIER", "description": "Exploitation des dossiers atelier"},
-        {"name": "CHEF_SECTION", "description": "Pilotage de section"},
-        {"name": "CHEF_BE", "description": "Pilotage du site études"},
         {"name": "PILOTE_LOCAL", "description": "Pilotage local"},
         {"name": "PILOTE_CENTRAL", "description": "Administration fonctionnelle"},
     ]},

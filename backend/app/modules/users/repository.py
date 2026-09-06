@@ -64,8 +64,17 @@ class UserRepository:
         self.session.add(profile)
 
     def set_skills(self, user_id: UUID, skills: list[UUID]) -> None:
+        existing = {s.skill_id: s.percentage for s in self.skill_allocations(user_id)}
         self.session.execute(delete(UserSkill).where(UserSkill.user_id == user_id))
-        self.session.add_all([UserSkill(user_id=user_id, skill_id=skill) for skill in skills])
+        self.session.add_all(
+            [
+                UserSkill(user_id=user_id, skill_id=skill, percentage=existing.get(skill, 0))
+                for skill in skills
+            ]
+        )
+
+    def skill_allocations(self, user_id: UUID) -> list[UserSkill]:
+        return list(self.session.scalars(select(UserSkill).where(UserSkill.user_id == user_id)))
 
     def active_administrators(self) -> int:
         return (

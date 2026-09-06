@@ -1,5 +1,7 @@
 # CAHIER DES CHARGES FONCTIONNEL
 
+> Décision utilisateur du batch 05 : les profils Chef de section et Chef de bureau d’études cités ci-dessous sont fusionnés dans Pilote local, avec accès à tout le site.
+
 ## SI ÉTUDES – Fonctions par profil utilisateur
 
 ## 1. Principe général

@@ -41,9 +41,14 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const [user, setUser] = useState<User | null>(null);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [testRole, setTestRoleState] = useState(
-    () => window.sessionStorage.getItem('si-etudes-test-role') ?? '',
-  );
+  const [testRole, setTestRoleState] = useState(() => {
+    const saved = window.sessionStorage.getItem('si-etudes-test-role') ?? '';
+    if (saved === 'CHEF_BE' || saved === 'CHEF_SECTION') {
+      window.sessionStorage.setItem('si-etudes-test-role', 'PILOTE_LOCAL');
+      return 'PILOTE_LOCAL';
+    }
+    return saved;
+  });
   function setTestRole(role: string) {
     if (role) window.sessionStorage.setItem('si-etudes-test-role', role);
     else window.sessionStorage.removeItem('si-etudes-test-role');

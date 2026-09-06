@@ -61,16 +61,35 @@ class StudyService:
     def can_manage(self) -> bool:
         return "studies.manage" in self.actor.permissions
 
+    def management_site(self) -> UUID | None:
+        from app.modules.planning.service import PlanningService
+
+        return PlanningService(self.session, self.actor).scope()[0]
+
+    def check_site(self, site_id: UUID) -> None:
+        site = self.management_site()
+        if site is not None and site != site_id:
+            raise DomainError(403, "Étude hors de votre bureau d’études")
+
     def page(self, query: str, offset: int, limit: int) -> StudyPage:
         if not (self.can_manage() or "studies.read.assigned" in self.actor.permissions):
             raise DomainError(403, "Action non autorisée")
-        items, total = self.studies.page(self.actor.id, self.can_manage(), query, offset, limit)
+        items, total = self.studies.page(
+            self.actor.id,
+            self.can_manage(),
+            query,
+            offset,
+            limit,
+            self.management_site() if self.can_manage() else None,
+        )
         return StudyPage(items=[study_read(self.studies, study) for study in items], total=total)
 
     def get(self, study_id: UUID) -> StudyRead:
         study = self.studies.get(study_id)
         if study is None:
             raise DomainError(404, "Étude introuvable")
+        if self.can_manage():
+            self.check_site(study.site_id)
         if not self.can_manage() and not self.studies.is_responsible(self.actor.id, study_id):
             raise DomainError(403, "Action non autorisée")
         return study_read(self.studies, study)
@@ -123,10 +142,13 @@ class StudyService:
 
     def save(self, payload: StudyWrite, study_id: UUID | None = None) -> StudyRead:
         lock_and_authorize(UserRepository(self.session), self.actor, "studies.manage")
+        self.check_site(payload.site_id)
         self.validate(payload)
         study = self.studies.get(study_id) if study_id else None
         if study_id and study is None:
             raise DomainError(404, "Étude introuvable")
+        if study:
+            self.check_site(study.site_id)
         before = study_read(self.studies, study).model_dump(mode="json") if study else None
         try:
             if study is None:

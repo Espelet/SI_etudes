@@ -163,3 +163,54 @@ correctifs peuvent évoluer. Le workspace npm racine partage les dépendances en
 - [Architecture](docs/ARCHITECTURE.md), [données](docs/DATA_MODEL.md), [permissions](docs/PERMISSIONS.md)
 - [ADR du socle](docs/adr/0001-socle-technique.md)
 - [Recette Batch 00](docs/BATCH_00.md)
+# Live development and database administration
+
+Run `make watch-dev-admin` to start the development stack with Keycloak and
+pgAdmin, bootstrap the administrator, and watch frontend/backend changes.
+Keep that terminal open. The initial startup builds the images; subsequent source
+edits synchronize without rebuilding. Vite refreshes the frontend, while backend
+source and migration edits restart the backend and run pending Alembic migrations.
+Dependency manifests, lockfiles and Dockerfile edits rebuild the affected image.
+Environment or Compose configuration changes require restarting the stack.
+
+For an existing running identity stack, start only the watcher:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.identity.yml watch --no-up backend frontend
+```
+
+Without local Keycloak, use `make watch`. Start pgAdmin separately with
+`make pgadmin`, then open http://localhost:5050 (override with `PGADMIN_PORT`).
+Login with `PGADMIN_EMAIL` (default `admin@example.com`) and `PGADMIN_PASSWORD`
+(default `pgadmin-dev-password`, at least six characters). This password is
+independent from `POSTGRES_PASSWORD`. These values initialize pgAdmin on its
+first startup; changing the environment does not reset an existing pgAdmin account.
+
+In pgAdmin, choose **Register → Server**, use any display name and enter:
+
+| Connection field | Value |
+| --- | --- |
+| Host | `postgres` |
+| Port | `5432` |
+| Maintenance database | Value of `POSTGRES_DB` in `.env` |
+| Username | Value of `POSTGRES_USER` in `.env` |
+| Password | Value of `POSTGRES_PASSWORD` in `.env` |
+
+PostgreSQL stays inside the Docker network. pgAdmin is bound to localhost and
+persists its settings in the separate `pgadmin_data` volume. Its `tools` profile
+keeps it out of normal test-stack startup.
+
+References: [Compose Watch](https://docs.docker.com/compose/how-tos/file-watch/)
+and [pgAdmin container configuration](https://www.pgadmin.org/docs/pgadmin4/latest/container_deployment.html).
+
+## Batch 05 : aide à l’affectation
+
+Depuis l’administration ou le pilotage local, ouvrir **Aide à l’affectation**,
+choisir une étude, comparer les responsables proposés, puis confirmer avec un
+motif. **Préparer les données de test** ajoute deux RP fictifs sans changer le
+profil de l’admin. Les règles et la recette figurent dans [BATCH_05](docs/BATCH_05.md).
+
+La migration 0010 fusionne Chef de bureau d’études et Chef de section dans
+Pilote local, en conservant les comptes et rattachements. Elle est appliquée au
+démarrage du backend (`make up-dev-admin`). Pour adapter un ancien export
+Keycloak local sans changer ses mots de passe : `python3 scripts/migrate-dev-roles.py`.

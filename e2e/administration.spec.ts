@@ -2,7 +2,9 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
 async function select(page: Page, label: string, option: string) {
-  await page.getByRole("combobox", { name: label, exact: true }).click();
+  await page
+    .getByRole("combobox", { name: new RegExp(`^${label}(?: |$)`) })
+    .click();
   await page.getByRole("option", { name: option, exact: true }).click();
 }
 
@@ -70,9 +72,7 @@ test("le pilote central administre les utilisateurs, les parcs et consulte la tr
   await select(page, "Profil", "Responsable de projet");
   await select(page, "Site", site);
   await select(page, "Section", section);
-  await page
-    .getByRole("combobox", { name: "Compétences", exact: true })
-    .click();
+  await page.getByRole("combobox", { name: /^Compétences(?: |$)/ }).click();
   await page.getByRole("option", { name: skill, exact: true }).click();
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
@@ -87,12 +87,12 @@ test("le pilote central administre les utilisateurs, les parcs et consulte la tr
     })
     .click();
   await expect(
-    page.getByRole("combobox", { name: "Section", exact: true }),
+    page.getByRole("combobox", { name: /^Section(?: |$)/ }),
   ).toHaveText(section);
   await expect(
-    page.getByRole("combobox", { name: "Compétences", exact: true }),
+    page.getByRole("combobox", { name: /^Compétences(?: |$)/ }),
   ).toHaveText(skill);
-  await select(page, "Profil", "Chef de section");
+  await select(page, "Profil", "Pilote local");
   await page.getByLabel("Compte actif").uncheck();
   await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -107,4 +107,56 @@ test("le pilote central administre les utilisateurs, les parcs et consulte la tr
     .filter({ hasText: "Modification" });
   await row.getByRole("button", { name: "Consulter" }).click();
   await expect(page.getByRole("dialog")).toContainText("Priorité");
+  await page.keyboard.press("Escape");
+  await page.getByRole("link", { name: "Plan de charges" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Plan de charges", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByLabel("Début de consultation")).toHaveCount(0);
+  await page.getByRole("link", { name: "Pilotage", exact: true }).click();
+  await page.getByLabel("Début de consultation").fill("2200-01-01");
+  await page.getByLabel("Fin de consultation").fill("2200-01-31");
+  await expect(
+    page.getByText("Aucune étude dans ce périmètre et ces filtres."),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Équipe et capacités" }).click();
+  await page
+    .getByLabel("Rechercher une personne")
+    .fill(`Responsable ${suffix}`);
+  await page
+    .getByLabel(new RegExp(`^Plafond journalier de Responsable ${suffix}`))
+    .fill("8");
+  const profileSaved = page.waitForResponse(
+    (response) =>
+      response.url().includes("/planning/team/") &&
+      response.request().method() === "PUT",
+  );
+  await page
+    .getByRole("button", { name: "Enregistrer le profil capacitaire" })
+    .click();
+  expect((await profileSaved).status()).toBe(200);
+  await page
+    .getByLabel(new RegExp(`^Mois de Responsable ${suffix}`))
+    .fill("2027-02");
+  await page.getByLabel(/^Disponibilité mensuelle/).fill("50");
+  const monthSaved = page.waitForResponse(
+    (response) =>
+      response.url().includes("/months/2027-02-01") &&
+      response.request().method() === "PUT",
+  );
+  await page.getByRole("button", { name: "Enregistrer le mois" }).click();
+  expect((await monthSaved).status()).toBe(200);
+  await page.reload();
+  await page
+    .getByLabel("Rechercher une personne")
+    .fill(`Responsable ${suffix}`);
+  await expect(
+    page.getByLabel(new RegExp(`^Plafond journalier de Responsable ${suffix}`)),
+  ).toHaveValue("8.00");
+  await page
+    .getByLabel(new RegExp(`^Mois de Responsable ${suffix}`))
+    .fill("2027-02");
+  await expect(page.getByLabel(/^Disponibilité mensuelle/)).toHaveValue(
+    "50.00",
+  );
 });

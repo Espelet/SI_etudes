@@ -33,9 +33,17 @@ class StudyRepository:
         )
 
     def page(
-        self, actor_id: UUID, can_manage: bool, query: str, offset: int, limit: int
+        self,
+        actor_id: UUID,
+        can_manage: bool,
+        query: str,
+        offset: int,
+        limit: int,
+        site_id: UUID | None = None,
     ) -> tuple[list[Study], int]:
         filters = [Study.title.icontains(query, autoescape=True)]
+        if site_id:
+            filters.append(Study.site_id == site_id)
         if not can_manage:
             filters.append(
                 Study.id.in_(

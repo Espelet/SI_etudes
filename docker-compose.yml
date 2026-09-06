@@ -14,6 +14,28 @@ services:
       retries: 20
   backend:
     build: ./backend
+    develop:
+      watch:
+        - action: sync+restart
+          path: ./backend/app
+          target: /app/app
+          initial_sync: true
+          ignore: ["__pycache__/", "*.pyc"]
+        - action: sync+restart
+          path: ./backend/alembic
+          target: /app/alembic
+          initial_sync: true
+          ignore: ["__pycache__/", "*.pyc"]
+        - action: sync+restart
+          path: ./backend/alembic.ini
+          target: /app/alembic.ini
+          initial_sync: true
+        - action: rebuild
+          path: ./backend/pyproject.toml
+        - action: rebuild
+          path: ./backend/uv.lock
+        - action: rebuild
+          path: ./backend/Dockerfile
     environment:
       POSTGRES_HOST: postgres
       OIDC_ISSUER: ${OIDC_ISSUER:-}
@@ -40,6 +62,28 @@ services:
       context: .
       dockerfile: frontend/Dockerfile
       target: dev
+    develop:
+      watch:
+        - action: sync
+          path: ./frontend
+          target: /app/frontend
+          initial_sync: true
+          ignore:
+            - node_modules/
+            - dist/
+            - test-results/
+            - playwright-report/
+            - "*.tsbuildinfo"
+            - package.json
+            - Dockerfile
+        - action: rebuild
+          path: ./frontend/package.json
+        - action: rebuild
+          path: ./package.json
+        - action: rebuild
+          path: ./package-lock.json
+        - action: rebuild
+          path: ./frontend/Dockerfile
     environment:
       VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/api/v1}
       API_PROXY_TARGET: http://backend:8000
@@ -53,5 +97,20 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
+  pgadmin:
+    image: dpage/pgadmin4:9.17
+    profiles: [tools]
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@example.com}
+      # Mot de passe de connexion à pgAdmin, distinct de celui de PostgreSQL.
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-pgadmin-dev-password}
+    ports:
+      - "127.0.0.1:${PGADMIN_PORT:-5050}:80"
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    depends_on:
+      postgres:
+        condition: service_healthy
 volumes:
   postgres_data:
+  pgadmin_data:

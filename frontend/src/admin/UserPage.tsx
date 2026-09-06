@@ -31,7 +31,7 @@ const schema = z.object({
   is_active: z.boolean(),
   site_id: z.string(),
   section_id: z.string(),
-  skill_ids: z.array(z.string()),
+  skill_ids: z.array(z.string()).max(2, 'Deux spécialités maximum'),
 });
 type Values = z.infer<typeof schema>;
 function UserForm({

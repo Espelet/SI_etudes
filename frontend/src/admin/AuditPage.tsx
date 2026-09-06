@@ -30,6 +30,10 @@ const fields: Record<string, string> = {
   is_active: 'Actif',
   priority: 'Priorité',
   subject: 'Identifiant de connexion',
+  decision_reason: 'Motif de la décision',
+  recommendation_score: 'Score lors de la décision',
+  recommendation_revision: 'Empreinte des propositions',
+  responsible_id: 'Responsable de projet',
 };
 export function AuditPage() {
   const api = useApi();
@@ -86,6 +90,8 @@ export function AuditPage() {
           created: 'Création',
           updated: 'Modification',
           bootstrap: 'Initialisation',
+          assigned: 'Affectation',
+          role_merged: 'Fusion de profil',
         })[row.original.action] ?? row.original.action,
     },
     {
@@ -93,7 +99,10 @@ export function AuditPage() {
       header: 'Élément',
       cell: ({ row }) =>
         String(
-          row.original.after.display_name ?? row.original.after.label ?? '',
+          row.original.after.display_name ??
+            row.original.after.label ??
+            row.original.after.reference ??
+            '',
         ),
     },
     {
@@ -121,6 +130,7 @@ export function AuditPage() {
       >
         <MenuItem value="">Tous les objets</MenuItem>
         <MenuItem value="users">Utilisateurs</MenuItem>
+        <MenuItem value="studies">Études</MenuItem>
         {resources.map((r) => (
           <MenuItem key={r.key} value={r.key}>
             {r.label}

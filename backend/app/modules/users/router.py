@@ -18,6 +18,11 @@ def me(ctx: Context) -> MeRead:
     return service(ctx).me()
 
 
+@router.post("/users/me/test-data")
+def prepare_test_data(ctx: Context) -> dict[str, int]:
+    return service(ctx).prepare_test_data(ctx.settings)
+
+
 @router.get("/roles")
 def roles(ctx: Context) -> list[RoleRead]:
     return service(ctx).roles()

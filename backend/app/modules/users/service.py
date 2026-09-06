@@ -3,6 +3,7 @@ from uuid import UUID, uuid4
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core.config import Settings
 from app.core.errors import DomainError
 from app.core.security import Actor, lock_and_authorize
 from app.modules.administration.repository import AuditRepository, ReferenceRepository
@@ -33,6 +34,20 @@ class UserService:
         self.session, self.actor, self.issuer = session, actor, issuer
         self.users, self.references = UserRepository(session), ReferenceRepository(session)
         self.audit = AuditRepository(session)
+
+    def prepare_test_data(self, settings: Settings) -> dict[str, int]:
+        if not settings.role_testing_enabled or self.actor.actual_role_code != "PILOTE_CENTRAL":
+            raise DomainError(403, "Données de test réservées au pilote central en développement")
+        # Provisioning rechecks the real, active administrator under the write lock.
+        from app.seed_demo import provision
+
+        user = self.users.get(self.actor.id)
+        if user is None:
+            raise DomainError(403, "Compte non habilité")
+        try:
+            return {"created": provision(self.session, settings, user.subject)}
+        except ValueError as error:
+            raise DomainError(403, str(error)) from error
 
     def me(self) -> MeRead:
         self.actor.require("users.self")

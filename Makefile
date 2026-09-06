@@ -42,7 +42,7 @@ up-identity:
 	$(COMPOSE) -f docker-compose.yml -f docker-compose.identity.yml up -d --build --wait
 up-dev-admin:
 	@test -f .local/identity.env && test -f .local/si-etudes-realm.json || $(MAKE) identity-init
-	$(COMPOSE) -f docker-compose.yml -f docker-compose.identity.yml up -d --build --wait backend frontend keycloak
+	$(COMPOSE) -f docker-compose.yml -f docker-compose.identity.yml up -d --build --wait backend frontend keycloak pgadmin
 	$(COMPOSE) -f docker-compose.yml -f docker-compose.identity.yml run --rm bootstrap-dev-admin
 down-dev-admin:
 	$(COMPOSE) -f docker-compose.yml -f docker-compose.identity.yml down
@@ -52,3 +52,11 @@ dev-admin-logs:
 .PHONY: seed-demo
 seed-demo:
 	$(COMPOSE) -f docker-compose.yml -f docker-compose.identity.yml run --build --rm backend uv run --frozen python -m app.seed_demo
+
+.PHONY: watch watch-dev-admin pgadmin
+watch:
+	$(COMPOSE) up --watch backend frontend
+watch-dev-admin: up-dev-admin
+	$(COMPOSE) -f docker-compose.yml -f docker-compose.identity.yml watch --no-up backend frontend
+pgadmin:
+	$(COMPOSE) up -d pgadmin
