@@ -1,5 +1,10 @@
 # ROADMAP – SI ÉTUDES SMITer
 
+Correction du parcours de création : référence mensuelle automatique, besoin créé
+par le central au niveau site, affectation locale puis estimation et fin planifiée
+par le RP affecté. Formulaire réorganisé et actions dédiées dans les fiches.
+Migration 0025 et recette : [ADR 0005](adr/0005-study-intake.md).
+
 ## 1. Objet du document
 
 Cette roadmap organise le développement incrémental du **SI Études du SMITer**, plateforme web destinée à remplacer progressivement les fonctions actuellement assurées par la base Access, à compléter ou remplacer le périmètre SMITer de GAEL, et à fournir un outil de pilotage métier adapté à la maîtrise d’œuvre.
@@ -954,6 +959,10 @@ Détail et recette : [BATCH_10.md](BATCH_10.md).
 
 # 16. BATCH 11 – Export CSV complet
 
+Implémentation des deux objectifs : [BATCH_11.md](BATCH_11.md), exports et
+[audit de rationalisation](audit/RATIONALISATION.md). Migrations 0022/0023.
+Recette PostgreSQL/E2E et collecte réelle du catalogue à confirmer.
+
 ## Branche
 
 ```bash
@@ -963,6 +972,71 @@ git checkout -b feat/11-csv-export
 ## Objectif
 
 Garantir la maîtrise, la portabilité et la réversibilité des données.
+
+## Objectif secondaire
+
+Rationnaliser et regrouper autant que faire se peut les BDD produites lors de la construction du SI.
+Objectifs
+
+L’audit doit permettre de :
+
+reconstituer l’évolution du modèle de données batch par batch ;
+établir l’inventaire exhaustif des objets existants ;
+repérer les objets redondants, obsolètes, inutilisés ou contradictoires ;
+identifier les tables ou colonnes représentant un même concept métier sous des noms différents ;
+repérer les structures identiques dupliquées dans plusieurs schémas ou bases ;
+détecter les différences injustifiées de types, formats, unités, granularités ou règles de gestion ;
+vérifier les clés primaires, clés étrangères, contraintes d’unicité et règles d’intégrité ;
+repérer les relations implicites qui devraient être matérialisées ;
+identifier les données de référence dupliquées ou non maîtrisées ;
+détecter les dépendances circulaires, couplages excessifs et frontières de domaines incohérentes ;
+évaluer la normalisation et signaler les dénormalisations non justifiées ;
+analyser la cohérence des conventions de nommage ;
+vérifier l’utilisation des schémas PostgreSQL ;
+examiner les index, vues, vues matérialisées, séquences, partitions, fonctions, procédures et triggers ;
+détecter les index redondants, absents ou probablement inutiles ;
+repérer les types PostgreSQL mal adaptés ou incohérents ;
+examiner les colonnes techniques et les mécanismes d’audit ;
+identifier les risques de sécurité, notamment sur les données personnelles et sensibles ;
+proposer une architecture cible rationalisée ;
+construire une trajectoire de migration progressive, réversible et compatible avec la continuité du SI.
+Principes d’analyse
+
+Pour chaque objet, vérifie notamment :
+
+sa finalité métier ;
+son batch d’origine et les modifications ultérieures ;
+son propriétaire fonctionnel et technique, lorsqu’ils sont connus ;
+ses producteurs et consommateurs ;
+son niveau d’utilisation réel ou supposé ;
+les données qu’il contient ;
+ses dépendances entrantes et sortantes ;
+sa conformité aux conventions retenues ;
+son maintien, sa fusion, son déplacement, son renommage, sa dépréciation ou sa suppression éventuelle.
+
+Ne recommande pas une fusion uniquement parce que deux tables ou colonnes portent des noms similaires. Vérifie d’abord :
+
+la définition métier ;
+la granularité ;
+la temporalité ;
+la source de vérité ;
+le cycle de vie ;
+les règles de mise à jour ;
+les consommateurs ;
+l’historisation ;
+les contraintes réglementaires.
+
+Distingue les duplications injustifiées des duplications intentionnelles, par exemple :
+
+historique ;
+cache ;
+staging ;
+reporting ;
+snapshot ;
+journalisation ;
+réplication ;
+séparation réglementaire ;
+optimisation de performance.
 
 ## Pilote local
 
@@ -976,15 +1050,9 @@ Peut exporter l’ensemble des données du SI Études.
 
 A minima :
 
-- `studies.csv` ;
-- `users.csv` ;
-- `vehicle_parks.csv` ;
-- `time_entries.csv` ;
-- `assignments.csv` ;
-- `capacities.csv` ;
-- `documents.csv` ;
-- `operations.csv` ;
-- `operation_controls.csv`.
+- `etudes.csv` ; les études récapituleront l'ensemble des informations à propos des études en un seul fichier (du responsable de projet, aux heures pointées dessus, aux spécialités associées à l'étude ; tout); la clef primaire sera le numéro d'étude.
+- `utilisateurs.csv` ; cette table récapitulera toutes les informations à propos d'un user rentré : son site d'affectation, sa section, son profil, ses spécialités.
+- `pointage.csv` ;
 
 Possibilité de produire une archive :
 
@@ -1461,3 +1529,10 @@ Les propositions de matrice mensuelle et redistribution guidée restent en atten
 La description du batch 10 ci-dessus remplace les mentions historiques de scénarios
 appliqués au réel et les propositions de redistribution guidée : aucun outil de
 transfert n’est prévu dans le périmètre actuel.
+
+### Ajustement frontend validé — Responsable de projet
+
+Trois vues Mon pointage / Mes études / Mon activité ; grille hebdomadaire lundi–vendredi
+avec totaux, sauvegarde atomique et état du contrôle, portefeuille compact et historique
+mensuel. Aucun nouveau batch ni changement de permission. Détails et recette :
+[FRONT_RESPONSABLE_PROJET.md](FRONT_RESPONSABLE_PROJET.md).

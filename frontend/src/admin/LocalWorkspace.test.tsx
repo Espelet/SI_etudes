@@ -157,7 +157,6 @@ it('charge les filtres du périmètre sans consulter les listes globales', async
       expect.anything(),
     ),
   );
-  fireEvent.click(screen.getByText('Filtres et tri des études'));
   fireEvent.mouseDown(screen.getByLabelText('Site / BE'));
   expect(
     await screen.findByRole('option', { name: 'Bureau local' }),

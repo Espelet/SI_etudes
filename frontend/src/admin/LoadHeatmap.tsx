@@ -1,0 +1,369 @@
+import { useState } from 'react';
+import {
+  Alert,
+  Box,
+  Button,
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Typography,
+} from '@mui/material';
+import type { CapacityMonth } from './CapacityMonths';
+import { formatHours } from './formatHours';
+
+const groupKey = (r: CapacityMonth) => JSON.stringify([r.site_id, r.skill_id]);
+const monthLabel = (month: string) =>
+  new Date(`${month.slice(0, 7)}-01T12:00:00`).toLocaleDateString('fr-FR', {
+    month: 'short',
+    year: 'numeric',
+  });
+function status(row: CapacityMonth): string {
+  if (Number(row.capacity) === 0)
+    return Number(row.load) > 0 ? 'Sans capacité' : 'Sans charge ni capacité';
+  const rate = (Number(row.load) / Number(row.capacity)) * 100;
+  return `${rate.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %`;
+}
+
+export function LoadHeatmap({ rows }: { rows: CapacityMonth[] }) {
+  const [selected, setSelected] = useState<{
+    key: string;
+    month: string;
+  } | null>(null);
+  const months = [...new Set(rows.map((r) => r.month))].sort();
+  const groups = [...new Map(rows.map((r) => [groupKey(r), r])).entries()].sort(
+    (a, b) =>
+      a[1].site.localeCompare(b[1].site, 'fr') ||
+      a[1].speciality.localeCompare(b[1].speciality, 'fr'),
+  );
+  const cells = new Map(rows.map((r) => [`${groupKey(r)}/${r.month}`, r]));
+  const series = selected
+    ? months.map((month) => cells.get(`${selected.key}/${month}`))
+    : [];
+  const first = series.find((r) => r !== undefined);
+  const max =
+    Math.max(
+      1,
+      ...series.flatMap((r) => (r ? [Number(r.load), Number(r.capacity)] : [])),
+    ) * 1.15;
+  const width = Math.max(640, months.length * 95 + 70),
+    height = 300;
+  const x = (index: number) =>
+    65 +
+    (index * (width - 90)) / Math.max(1, months.length) +
+    (width - 90) / Math.max(1, months.length) / 2;
+  const y = (value: number) => 250 - (value / max) * 210;
+  if (!rows.length)
+    return (
+      <Alert severity="info">Aucune donnée capacitaire sur ce périmètre.</Alert>
+    );
+  return (
+    <Stack gap={2}>
+      <Typography variant="h6">
+        Carte de chaleur — charge / capacité mensuelle
+      </Typography>
+      <Typography variant="body2">
+        Cliquez sur un mois pour explorer l’évolution du site et de la
+        spécialité. Le mois courant couvre l’horizon restant.
+      </Typography>
+      <Stack direction="row" gap={2} flexWrap="wrap">
+        <Typography sx={{ color: '#166534' }}>Vert : ≤ 100 %</Typography>
+        <Typography sx={{ color: '#991b1b' }}>
+          Rouge : dépassement capacitaire
+        </Typography>
+        <Typography sx={{ color: '#854d0e' }}>
+          Hachures : données à confirmer
+        </Typography>
+        <Typography>— : donnée absente</Typography>
+      </Stack>
+      <TableContainer
+        sx={{
+          maxHeight: 560,
+          border: '1px solid',
+          borderColor: 'divider',
+          borderRadius: 1,
+        }}
+      >
+        <Table
+          stickyHeader
+          size="small"
+          aria-label="Carte de chaleur mensuelle"
+        >
+          <TableHead>
+            <TableRow>
+              <TableCell
+                sx={{
+                  position: 'sticky',
+                  left: 0,
+                  zIndex: 3,
+                  bgcolor: 'background.paper',
+                  minWidth: 230,
+                }}
+              >
+                Site / spécialité
+              </TableCell>
+              {months.map((m) => (
+                <TableCell key={m} align="center">
+                  {monthLabel(m)}
+                </TableCell>
+              ))}
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {groups.map(([key, group]) => (
+              <TableRow key={key}>
+                <TableCell
+                  component="th"
+                  scope="row"
+                  sx={{
+                    position: 'sticky',
+                    left: 0,
+                    bgcolor: 'background.paper',
+                    zIndex: 1,
+                  }}
+                >
+                  <Typography fontWeight={600}>{group.site}</Typography>
+                  <Typography variant="body2">{group.speciality}</Typography>
+                </TableCell>
+                {months.map((month) => {
+                  const row = cells.get(`${key}/${month}`);
+                  if (!row)
+                    return (
+                      <TableCell key={month} align="center">
+                        —
+                      </TableCell>
+                    );
+                  const capacity = Number(row.capacity),
+                    load = Number(row.load),
+                    excess = Number(row.excess_hours);
+                  const background =
+                    capacity === 0
+                      ? '#f1f5f9'
+                      : excess > 0
+                        ? load / capacity > 1.25
+                          ? '#fecaca'
+                          : '#fee2e2'
+                        : load / capacity > 0.85
+                          ? '#dcfce7'
+                          : '#f0fdf4';
+                  return (
+                    <TableCell key={month} sx={{ p: 0.5 }}>
+                      <Button
+                        onClick={() => setSelected({ key, month })}
+                        aria-label={`${group.site} · ${group.speciality} · ${monthLabel(month)} : ${status(row)}, charge ${formatHours(load)} h, capacité ${formatHours(capacity)} h${row.uncertain_studies ? ', à confirmer' : ''}`}
+                        sx={{
+                          width: '100%',
+                          minWidth: 140,
+                          minHeight: 85,
+                          display: 'flex',
+                          flexDirection: 'column',
+                          textTransform: 'none',
+                          color: '#172033',
+                          bgcolor: background,
+                          backgroundImage: row.uncertain_studies
+                            ? 'repeating-linear-gradient(135deg, transparent, transparent 7px, #ca8a0426 7px, #ca8a0426 10px)'
+                            : undefined,
+                          '&:hover': {
+                            bgcolor: background,
+                            outline: '2px solid',
+                            outlineColor: 'primary.main',
+                          },
+                        }}
+                      >
+                        <Typography fontWeight={700}>{status(row)}</Typography>
+                        <Typography variant="caption">
+                          {formatHours(load)} / {formatHours(capacity)} h
+                        </Typography>
+                        {excess > 0 && (
+                          <Typography
+                            variant="caption"
+                            sx={{ color: '#991b1b' }}
+                          >
+                            +{formatHours(excess)} h
+                          </Typography>
+                        )}
+                        {row.uncertain_studies > 0 && (
+                          <Typography variant="caption">À confirmer</Typography>
+                        )}
+                      </Button>
+                    </TableCell>
+                  );
+                })}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </TableContainer>
+      <Dialog
+        open={Boolean(first)}
+        onClose={() => setSelected(null)}
+        fullWidth
+        maxWidth="lg"
+      >
+        <DialogTitle>
+          {first?.site} — {first?.speciality}
+        </DialogTitle>
+        <DialogContent>
+          <Stack gap={2}>
+            <Typography>
+              Charge mensuelle (barres bleues) et capacité (ligne orange), en
+              heures. Mois sélectionné :{' '}
+              {selected && monthLabel(selected.month)}.
+            </Typography>
+            {series.some((r) => r && r.uncertain_studies > 0) && (
+              <Alert severity="warning">
+                Des données sont à confirmer : les charges non estimées ou non
+                ventilées ne permettent pas de conclure à une disponibilité
+                certaine.
+              </Alert>
+            )}
+            <Box sx={{ overflowX: 'auto' }}>
+              <svg
+                width={width}
+                height={height}
+                role="img"
+                aria-label={`Histogramme mensuel charge et capacité : ${first?.site}, ${first?.speciality}`}
+              >
+                {[0, 1, 2, 3, 4].map((i) => (
+                  <g key={i}>
+                    <line
+                      x1={50}
+                      x2={width - 10}
+                      y1={y((max * i) / 4)}
+                      y2={y((max * i) / 4)}
+                      stroke="#ddd"
+                    />
+                    <text
+                      x={45}
+                      y={y((max * i) / 4) + 4}
+                      textAnchor="end"
+                      fontSize={11}
+                    >
+                      {formatHours((max * i) / 4)}
+                    </text>
+                  </g>
+                ))}
+                {series.map((r, i) => (
+                  <g key={months[i]}>
+                    {months[i] === selected?.month && (
+                      <rect
+                        x={x(i) - 35}
+                        y={25}
+                        width={70}
+                        height={235}
+                        fill="#eff6ff"
+                      />
+                    )}
+                    {r ? (
+                      <>
+                        <rect
+                          x={x(i) - 20}
+                          y={y(Number(r.load))}
+                          width={40}
+                          height={250 - y(Number(r.load))}
+                          fill="#1976d2"
+                        >
+                          <title>
+                            {monthLabel(r.month)} : charge {formatHours(r.load)}{' '}
+                            h ; capacité {formatHours(r.capacity)} h
+                          </title>
+                        </rect>
+                        {Number(r.excess_hours) > 0 && (
+                          <rect
+                            x={x(i) - 20}
+                            y={y(Number(r.load))}
+                            width={40}
+                            height={Math.max(
+                              0,
+                              y(Number(r.capacity)) - y(Number(r.load)),
+                            )}
+                            fill="#b91c1c"
+                          />
+                        )}
+                        <circle
+                          cx={x(i)}
+                          cy={y(Number(r.capacity))}
+                          r={4}
+                          fill="#b45309"
+                        />
+                        {i > 0 && series[i - 1] && (
+                          <line
+                            x1={x(i - 1)}
+                            y1={y(Number(series[i - 1]?.capacity))}
+                            x2={x(i)}
+                            y2={y(Number(r.capacity))}
+                            stroke="#b45309"
+                            strokeWidth={3}
+                          />
+                        )}
+                      </>
+                    ) : (
+                      <text x={x(i)} y={150} textAnchor="middle">
+                        —
+                      </text>
+                    )}
+                    <text x={x(i)} y={280} textAnchor="middle" fontSize={11}>
+                      {monthLabel(months[i])}
+                    </text>
+                  </g>
+                ))}
+              </svg>
+            </Box>
+            <Typography variant="caption">
+              La portion rouge indique le dépassement. Les mois absents
+              interrompent la ligne de capacité.
+            </Typography>
+            <TableContainer>
+              <Table size="small" aria-label="Valeurs de l’histogramme">
+                <TableHead>
+                  <TableRow>
+                    {[
+                      'Mois',
+                      'Charge (h)',
+                      'Capacité (h)',
+                      'Dépassement (h)',
+                      'Diagnostic',
+                    ].map((label) => (
+                      <TableCell key={label}>{label}</TableCell>
+                    ))}
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {series.map((r, i) => (
+                    <TableRow
+                      key={months[i]}
+                      selected={months[i] === selected?.month}
+                    >
+                      <TableCell>{monthLabel(months[i])}</TableCell>
+                      <TableCell>{r ? formatHours(r.load) : '—'}</TableCell>
+                      <TableCell>{r ? formatHours(r.capacity) : '—'}</TableCell>
+                      <TableCell>
+                        {r ? formatHours(r.excess_hours) : '—'}
+                      </TableCell>
+                      <TableCell>
+                        {r
+                          ? r.uncertain_studies
+                            ? 'À confirmer'
+                            : status(r)
+                          : 'Donnée absente'}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+            <Button onClick={() => setSelected(null)}>
+              Fermer le graphique
+            </Button>
+          </Stack>
+        </DialogContent>
+      </Dialog>
+    </Stack>
+  );
+}

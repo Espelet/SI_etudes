@@ -257,3 +257,12 @@ capacités par spécialité. Le plan de charges détaille les dépassements par 
 spécialité et mois pour préparer les échanges. Aucun outil de transfert ni scénario
 persisté. Migration 0021 : suppression des anciens scénarios enregistrés.
 Voir [le parcours et la recette](docs/BATCH_10.md).
+
+## Batch 11 — Exports et audit
+
+Dans Pilotage ou Plan de charges, exporter Études, Utilisateurs, Pointages ou une archive
+ZIP avec sources et manifeste, sur tout le périmètre ou avec filtres. Le pilote central
+conserve l’exclusion documentaire. Migrations 0022/0023 : droits d’export et normalisation
+de la ventilation (déploiement coordonné). Voir [la recette](docs/BATCH_11.md).
+`make audit-db` produit l’inventaire PostgreSQL en lecture seule via Docker ; le rapport
+statique figure dans [l’audit de rationalisation](docs/audit/RATIONALISATION.md).

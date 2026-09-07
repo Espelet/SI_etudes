@@ -60,3 +60,7 @@ watch-dev-admin: up-dev-admin
 	$(COMPOSE) -f docker-compose.yml -f docker-compose.identity.yml watch --no-up backend frontend
 pgadmin:
 	$(COMPOSE) up -d pgadmin
+
+.PHONY: audit-db
+audit-db:
+	sh scripts/audit-db.sh

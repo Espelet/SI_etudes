@@ -22,6 +22,12 @@ class ReviewEntry(TimeEntryRead):
     updated_at: datetime
 
 
+def entry_revision(user_id: UUID, week: date, entries: list[ReviewEntry]) -> str:
+    return hashlib.sha256(
+        (f"{user_id}:{week}\n" + "\n".join(e.model_dump_json() for e in entries)).encode()
+    ).hexdigest()
+
+
 class ReviewWrite(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     revision: str = Field(min_length=64, max_length=64)
@@ -72,9 +78,7 @@ class ReviewService:
                 )
                 for e, label in self.repo.entries(person.id, start, end)
             ]
-            revision = hashlib.sha256(
-                (f"{person.id}:{week}\n" + "\n".join(e.model_dump_json() for e in entries)).encode()
-            ).hexdigest()
+            revision = entry_revision(person.id, week, entries)
             previous = self.repo.get(person.id, week)
             daily = {start + timedelta(days=i): Decimal(0) for i in range(7)}
             for entry in entries:

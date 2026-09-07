@@ -217,7 +217,7 @@ class AssignmentService:
             history_count = 0
             history_hours = Decimal(0)
             for s, owner, other_park, _, state in raw:
-                if owner.id != person.id or s.id == study_id:
+                if owner is None or owner.id != person.id or s.id == study_id:
                     continue
                 if other_park.id == park.id:
                     history_count += 1

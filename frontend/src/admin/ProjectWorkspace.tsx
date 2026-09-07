@@ -1,61 +1,41 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useBlocker } from 'react-router-dom';
 import {
   Alert,
-  Button,
-  MenuItem,
-  Stack,
-  TextField,
-  Typography,
-  Paper,
   Dialog,
   DialogTitle,
-  DialogContent,
+  DialogActions,
+  Box,
+  Button,
+  Stack,
+  Tab,
+  Tabs,
+  TextField,
+  Typography,
 } from '@mui/material';
-import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
-import { useApi, allReferences } from './api';
-import type { Page } from './types';
-
-interface Study {
-  vehicle_park: string;
-  priority: string;
-  progress_percent: string | null;
-  id: string;
-  reference: string;
-  title: string;
-  planned_hours: string | null;
-  consumed_hours: string;
-  remaining_hours: string | null;
-  status: string;
-  requested_end_date: string;
-  planned_end_date: string | null;
-  requires_replanning: boolean;
-}
-interface Entry {
-  id: string;
-  entry_date: string;
-  hours: string;
-  study_id: string | null;
-  category_id: string | null;
-}
+import { useQuery } from '@tanstack/react-query';
+import { allReferences, useApi } from './api';
+import { WeeklyGrid } from './project/WeeklyGrid';
+import { StudyPortfolio } from './project/StudyPortfolio';
+import { ActivityHistory } from './project/ActivityHistory';
+import {
+  displayDate,
+  localDate,
+  monday,
+  shift,
+  type Study,
+  type Week,
+} from './project/types';
 
 export function ProjectWorkspace() {
   const api = useApi();
-  const cache = useQueryClient();
-  const [page, setPage] = useState(0);
-  const [editing, setEditing] = useState<string | null>(null);
-  const [day, setDay] = useState(new Date().toLocaleDateString('en-CA'));
-  const [hours, setHours] = useState('');
-  const [target, setTarget] = useState('');
-  const [selected, setSelected] = useState<string | null>(null);
-  const detail = useQuery({
-    queryKey: ['study-detail', selected],
-    queryFn: () => api<Record<string, unknown>>(`/studies/${selected}`),
-    enabled: Boolean(selected),
-  });
-  const totals = useQuery({
-    queryKey: ['time-totals'],
-    queryFn: () => api<Record<string, string>>('/time-summary'),
-  });
+  const [tab, setTab] = useState(0),
+    [week, setWeek] = useState(monday),
+    [dirty, setDirty] = useState(false),
+    [busy, setBusy] = useState(false),
+    [generation, setGeneration] = useState(0);
+  const blocker = useBlocker(dirty || busy);
+  const [extra, setExtra] = useState<string[]>([]);
   const studies = useQuery({
     queryKey: ['dashboard'],
     queryFn: () => api<Study[]>('/dashboard'),
@@ -64,218 +44,171 @@ export function ProjectWorkspace() {
     queryKey: ['activity-options'],
     queryFn: () => allReferences(api, 'activity-categories'),
   });
-  const history = useQuery({
-    queryKey: ['time-entries', page],
-    queryFn: () =>
-      api<Page<Entry>>(`/time-entries?offset=${page * 50}&limit=50`),
+  const data = useQuery({
+    queryKey: ['time-week', week],
+    queryFn: () => api<Week>(`/time-week?week=${week}`),
+    refetchOnWindowFocus: false,
   });
-  const save = useMutation({
-    mutationFn: () =>
-      api<Entry>(`/time-entries${editing ? `/${editing}` : ''}`, {
-        method: editing ? 'PUT' : 'POST',
-        body: JSON.stringify({
-          entry_date: day,
-          hours,
-          study_id: target.startsWith('study:') ? target.slice(6) : null,
-          category_id: target.startsWith('category:') ? target.slice(9) : null,
-        }),
-      }),
-    onSuccess: async () => {
-      setEditing(null);
-      setHours('');
-      await cache.invalidateQueries({ queryKey: ['dashboard'] });
-      await cache.invalidateQueries({ queryKey: ['time-entries'] });
-      await cache.invalidateQueries({ queryKey: ['time-totals'] });
-    },
-  });
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
+  const discard = () =>
+    !busy &&
+    (!dirty ||
+      window.confirm('Abandonner les modifications non enregistrées ?'));
+  const changeWeek = (next: string) => {
+    if (!next || next > localDate() || monday(next) === week || !discard())
+      return;
+    setDirty(false);
+    setExtra([]);
+    setWeek(monday(next));
+  };
   return (
     <Stack gap={3}>
-      <Dialog
-        open={Boolean(selected)}
-        onClose={() => setSelected(null)}
-        fullWidth
-      >
-        <DialogTitle>Fiche étude</DialogTitle>
-        <DialogContent>
-          {detail.isError && (
-            <Alert severity="error">{detail.error.message}</Alert>
-          )}
-          {Object.entries({
-            reference: 'Référence',
-            title: 'Intitulé',
-            description: 'Besoin client',
-            client: 'Client',
-            beneficiary: 'Bénéficiaire',
-            technical_contact: 'Correspondant technique',
-            prescriber: 'Prescripteur',
-            budget_code: 'Budget',
-            is_rac: 'RAC',
-            is_innovation: 'Innovation',
-            start_date: 'Date de début',
-          }).map(([key, label]) => (
-            <Typography key={key}>
-              {label} : {String(detail.data?.[key] ?? '—')}
-            </Typography>
-          ))}
-        </DialogContent>
+      <Dialog open={blocker.state === 'blocked'}>
+        <DialogTitle>
+          {busy
+            ? 'Enregistrement en cours'
+            : 'Quitter sans enregistrer les modifications ?'}
+        </DialogTitle>
+        <DialogActions>
+          <Button onClick={() => blocker.reset?.()}>
+            Rester sur le pointage
+          </Button>
+          <Button disabled={busy} onClick={() => blocker.proceed?.()}>
+            Quitter sans enregistrer
+          </Button>
+        </DialogActions>
       </Dialog>
-      <Typography variant="h5">
-        Répartition de mon activité — tout l’historique
+      <Typography variant="h5" component="h1">
+        Mon espace Responsable de projet
       </Typography>
-      {totals.isError && <Alert severity="error">{totals.error.message}</Alert>}
-      {Object.entries(totals.data ?? {}).map(([label, value]) => (
-        <Typography key={label}>
-          {label} : {value} h
-        </Typography>
-      ))}
-      <Typography variant="h5">Mon portefeuille d’études</Typography>
-      {studies.isError && (
-        <Alert severity="error">{studies.error.message}</Alert>
-      )}
-      {studies.data?.length === 0 && (
-        <Alert severity="info">
-          Aucune étude affectée à votre identité. Le changement de rôle conserve
-          votre identité et vos affectations.
-        </Alert>
-      )}
-      {studies.data?.map((study) => (
-        <Paper variant="outlined" sx={{ p: 2 }} key={study.id}>
-          <Typography>
-            Parc : {study.vehicle_park} · Priorité : {study.priority} · Charge
-            consommée : {study.progress_percent ?? 'Non estimée'} %
-          </Typography>
-          <Typography variant="h6">
-            {study.reference} — {study.title}
-          </Typography>
-          <Typography>
-            Statut : {study.status} · Prévu :{' '}
-            {study.planned_hours ?? 'Non estimé'} h · Consommé :{' '}
-            {study.consumed_hours} h · Reste :{' '}
-            {study.remaining_hours ?? 'Non estimé'} h
-          </Typography>
-          <Typography>
-            Fin souhaitée : {study.requested_end_date} · Fin planifiée :{' '}
-            {study.planned_end_date ?? 'Non planifiée'}
-          </Typography>
-          {study.requires_replanning && (
-            <Alert severity="warning">Étude à replanifier</Alert>
-          )}
-          <Button onClick={() => setSelected(study.id)}>
-            Consulter la fiche
-          </Button>
-        </Paper>
-      ))}
-      <Typography variant="h5">
-        {editing ? 'Modifier le pointage' : 'Pointer mon activité'}
-      </Typography>
-      <Stack
-        component="form"
-        gap={2}
-        onSubmit={(event) => {
-          event.preventDefault();
-          save.mutate();
+      <Tabs
+        value={tab}
+        onChange={(_, value: number) => {
+          if (value === tab || !discard()) return;
+          if (dirty) {
+            setDirty(false);
+            setGeneration((g) => g + 1);
+          }
+          setTab(value);
         }}
+        aria-label="Espace Responsable de projet"
+        variant="scrollable"
+        allowScrollButtonsMobile
       >
-        <TextField
-          label="Date"
-          type="date"
-          value={day}
-          onChange={(event) => setDay(event.target.value)}
-          required
-          slotProps={{ inputLabel: { shrink: true } }}
-        />
-        <TextField
-          select
-          label="Étude ou activité"
-          value={target}
-          onChange={(event) => setTarget(event.target.value)}
-          required
-        >
-          {studies.data?.map((study) => (
-            <MenuItem key={study.id} value={`study:${study.id}`}>
-              {study.reference} — {study.title}
-            </MenuItem>
-          ))}
-          {categories.data
-            ?.filter((category) => category.is_active)
-            .map((category) => (
-              <MenuItem key={category.id} value={`category:${category.id}`}>
-                {category.label}
-              </MenuItem>
-            ))}
-        </TextField>
-        <TextField
-          label="Heures"
-          type="number"
-          value={hours}
-          onChange={(event) => setHours(event.target.value)}
-          required
-          slotProps={{ htmlInput: { min: 0.01, max: 24, step: 0.01 } }}
-        />
-        {save.isError && <Alert severity="error">{save.error.message}</Alert>}
-        {categories.isError && (
-          <Alert severity="error">{categories.error.message}</Alert>
-        )}
-        <Button
-          type="submit"
-          variant="contained"
-          disabled={save.isPending || !target}
-        >
-          Enregistrer le pointage
-        </Button>
-        {editing && (
-          <Button
-            onClick={() => {
-              setEditing(null);
-              setHours('');
-            }}
-          >
-            Annuler
-          </Button>
-        )}
-      </Stack>
-      <Typography variant="h5">Historique de mes pointages</Typography>
-      {history.isError && (
-        <Alert severity="error">{history.error.message}</Alert>
+        {['Mon pointage', 'Mes études', 'Mon activité'].map((label, i) => (
+          <Tab
+            key={label}
+            disabled={busy}
+            id={`project-tab-${i}`}
+            aria-controls={`project-panel-${i}`}
+            label={label}
+          />
+        ))}
+      </Tabs>
+      {studies.error && <Alert severity="error">{studies.error.message}</Alert>}
+      {categories.error && (
+        <Alert severity="error">{categories.error.message}</Alert>
       )}
-      {history.data?.items.map((entry) => (
-        <Paper key={entry.id} variant="outlined" sx={{ p: 2 }}>
-          <Typography>
-            {entry.entry_date} · {entry.hours} h ·{' '}
-            {studies.data?.find((study) => study.id === entry.study_id)
-              ?.title ??
-              categories.data?.find(
-                (category) => category.id === entry.category_id,
-              )?.label ??
-              'Étude antérieure'}
+      <Box
+        role="tabpanel"
+        id="project-panel-0"
+        aria-labelledby="project-tab-0"
+        hidden={tab !== 0}
+      >
+        <Stack gap={2}>
+          <Stack direction="row" gap={1} alignItems="center" flexWrap="wrap">
+            <Button onClick={() => changeWeek(shift(week, -7))}>
+              Semaine précédente
+            </Button>
+            <TextField
+              label="Semaine contenant le"
+              type="date"
+              value={week}
+              onChange={(e) => changeWeek(e.target.value)}
+              slotProps={{
+                inputLabel: { shrink: true },
+                htmlInput: { max: localDate() },
+              }}
+            />
+            <Button
+              disabled={shift(week, 7) > localDate()}
+              onClick={() => changeWeek(shift(week, 7))}
+            >
+              Semaine suivante
+            </Button>
+            <Button onClick={() => changeWeek(monday())}>Cette semaine</Button>
+            <Button
+              disabled={data.isFetching}
+              onClick={async () => {
+                if (discard()) {
+                  const result = await data.refetch();
+                  if (result.isSuccess) {
+                    setDirty(false);
+                    setGeneration((g) => g + 1);
+                  }
+                }
+              }}
+            >
+              Recharger la semaine
+            </Button>
+          </Stack>
+          <Typography variant="h6">
+            Semaine du {displayDate(week)} au {displayDate(shift(week, 4))}
           </Typography>
-          <Button
-            onClick={() => {
-              setEditing(entry.id);
-              setDay(entry.entry_date);
-              setHours(entry.hours);
-              setTarget(
-                entry.study_id
-                  ? `study:${entry.study_id}`
-                  : `category:${entry.category_id}`,
-              );
+          {data.error && <Alert severity="error">{data.error.message}</Alert>}
+          {(data.isPending || studies.isPending || categories.isPending) && (
+            <Typography role="status">Chargement de la semaine…</Typography>
+          )}
+          {data.data && studies.data && categories.data && (
+            <WeeklyGrid
+              key={`${week}:${generation}`}
+              initial={data.data}
+              studies={studies.data}
+              categories={categories.data}
+              extra={extra}
+              onDirty={setDirty}
+              onBusy={setBusy}
+            />
+          )}
+        </Stack>
+      </Box>
+      <Box
+        role="tabpanel"
+        id="project-panel-1"
+        aria-labelledby="project-tab-1"
+        hidden={tab !== 1}
+      >
+        {studies.data && (
+          <StudyPortfolio
+            studies={studies.data}
+            onPoint={(id) => {
+              setExtra((values) => [...new Set([...values, `study:${id}`])]);
+              setTab(0);
             }}
-          >
-            Modifier
-          </Button>
-        </Paper>
-      ))}
-      <Stack direction="row">
-        <Button disabled={page === 0} onClick={() => setPage(page - 1)}>
-          Précédent
-        </Button>
-        <Button
-          disabled={(page + 1) * 50 >= (history.data?.total ?? 0)}
-          onClick={() => setPage(page + 1)}
-        >
-          Suivant
-        </Button>
-      </Stack>
+          />
+        )}
+      </Box>
+      <Box
+        role="tabpanel"
+        id="project-panel-2"
+        aria-labelledby="project-tab-2"
+        hidden={tab !== 2}
+      >
+        {tab === 2 && (
+          <ActivityHistory
+            studies={studies.data ?? []}
+            categories={categories.data ?? []}
+          />
+        )}
+      </Box>
     </Stack>
   );
 }

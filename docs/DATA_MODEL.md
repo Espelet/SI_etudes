@@ -1,5 +1,13 @@
 # Modèle de données
 
+## Correction 0025 — étude avant affectation
+
+`studies.section_id` est nullable ; l’absence de `study_assignments` désigne une
+étude à affecter. Site et besoin restent obligatoires. Le reste à charge demeure
+inconnu jusqu’à estimation par le RP. `study_reference_counters` contient un
+compteur transactionnel par mois, utilisé pour les références AAAA-MM-XXXX.
+Les références historiques ne sont pas réécrites. Voir [ADR 0005](adr/0005-study-intake.md).
+
 ## Batch 00
 Aucune table métier. Base déclarative SQLAlchemy commune, sans modèle concret.
 La révision Alembic 0001 est volontairement vide et réversible. Alembic gère sa
@@ -130,3 +138,12 @@ les deux couples skill_id/percentage de la ventilation. L’API impose deux spé
 distinctes et un total exact de 100 %. La transaction met aussi à jour
 study_required_skills ; les mises à jour générales refusent une liste incohérente.
 La charge par spécialité est calculée, jamais persistée séparément du reste à charge.
+
+## Batch 11 — rationalisation (0023)
+
+study_required_skills.percentage devient la source de la ventilation, nullable pour les
+études non ventilées. Le JSON studies.skill_distribution est repris puis supprimé.
+La réponse API conserve ce champ reconstruit ; aucun changement de référence/UUID.
+FK existantes, bornes 0–100 et trigger différé study_distribution_complete garantissent
+le total 100 et deux lignes si ventilée. Le downgrade reconstruit le JSON.
+Voir audit/RATIONALISATION.md et audit/schema-declare.json pour l’inventaire complet.

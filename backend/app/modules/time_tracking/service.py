@@ -108,12 +108,14 @@ class TimeTrackingService:
         self.session.commit()
         return TimeEntryRead.model_validate(entry)
 
-    def page(self, offset: int, limit: int) -> TimeEntryPage:
+    def page(
+        self, offset: int, limit: int, start_date: date | None = None, end_date: date | None = None
+    ) -> TimeEntryPage:
         self.require()
         query = (
             select(TimeEntry)
             .where(TimeEntry.user_id == self.actor_id)
-            .order_by(TimeEntry.entry_date.desc())
+            .order_by(TimeEntry.entry_date.desc(), TimeEntry.id)
         )
         section = self.section_scope()
         if section is not None:
@@ -121,6 +123,12 @@ class TimeTrackingService:
                 (TimeEntry.study_id.is_(None))
                 | TimeEntry.study_id.in_(select(Study.id).where(Study.section_id == section))
             )
+        if start_date and end_date and start_date > end_date:
+            raise DomainError(422, "Période inversée")
+        if start_date:
+            query = query.where(TimeEntry.entry_date >= start_date)
+        if end_date:
+            query = query.where(TimeEntry.entry_date <= end_date)
         total = self.session.scalar(select(func.count()).select_from(query.subquery())) or 0
         items = list(self.session.scalars(query.offset(offset).limit(limit)))
         return TimeEntryPage(
@@ -180,9 +188,13 @@ class TimeTrackingService:
             )
         return result
 
-    def summary(self) -> dict[str, Decimal]:
+    def summary(
+        self, start_date: date | None = None, end_date: date | None = None
+    ) -> dict[str, Decimal]:
         self.require()
         section = self.section_scope()
+        if start_date and end_date and start_date > end_date:
+            raise DomainError(422, "Période inversée")
         rows = self.session.execute(
             select(TimeEntry.category_id, func.sum(TimeEntry.hours))
             .where(TimeEntry.user_id == self.actor_id)
@@ -194,6 +206,8 @@ class TimeTrackingService:
                     | TimeEntry.study_id.in_(select(Study.id).where(Study.section_id == section))
                 )
             )
+            .where(TimeEntry.entry_date >= start_date if start_date else true())
+            .where(TimeEntry.entry_date <= end_date if end_date else true())
             .group_by(TimeEntry.category_id)
         ).all()
         result: dict[str, Decimal] = {}

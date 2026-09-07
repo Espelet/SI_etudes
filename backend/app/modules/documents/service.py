@@ -63,10 +63,11 @@ class DocumentService:
             ("section", "sections", study.section_id),
             ("park", "vehicle-parks", study.vehicle_park_id),
         ):
-            reference = references.get(resource, identifier)
+            reference = references.get(resource, identifier) if identifier else None
             result[key] = reference.label if reference else str(identifier)
         users = UserRepository(self.session)
-        responsible, author = users.get(study.responsible_id), users.get(self.actor.id)
+        responsible = users.get(study.responsible_id) if study.responsible_id else None
+        author = users.get(self.actor.id)
         result["responsible"] = (
             responsible.display_name if responsible else str(study.responsible_id)
         )

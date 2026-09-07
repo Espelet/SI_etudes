@@ -6,8 +6,10 @@ from app.core.context import Context
 from app.modules.studies.distribution import StudyDistributionWrite
 from app.modules.studies.options import StudyOptions, creation_options
 from app.modules.studies.schemas import (
+    StudyAssignmentWrite,
     StudyNatureWrite,
     StudyPage,
+    StudyPlanningWrite,
     StudyRead,
     StudyReferenceRead,
     StudyWrite,
@@ -15,6 +17,16 @@ from app.modules.studies.schemas import (
 from app.modules.studies.service import StudyService
 
 router = APIRouter(prefix="/api/v1", tags=["studies"])
+
+
+@router.put("/studies/{study_id}/assignment")
+def assign(study_id: UUID, payload: StudyAssignmentWrite, ctx: Context) -> StudyRead:
+    return StudyService(ctx.session, ctx.actor).assign(study_id, payload)
+
+
+@router.put("/studies/{study_id}/planning")
+def plan(study_id: UUID, payload: StudyPlanningWrite, ctx: Context) -> StudyRead:
+    return StudyService(ctx.session, ctx.actor).plan(study_id, payload)
 
 
 @router.get("/study-statuses")

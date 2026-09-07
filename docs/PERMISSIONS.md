@@ -1,5 +1,13 @@
 # Permissions
 
+## Création et planification — correction 0025
+
+Le pilote central crée le besoin sur un site sans section ni RP. L’affectation
+relève du pilote local (ou chef de section dans son périmètre existant).
+Seul le RP affecté renseigne l’estimation et la date de fin planifiée, depuis sa
+fiche personnelle. Le PUT général ne permet pas de modifier ces informations.
+Voir [ADR 0005](adr/0005-study-intake.md) pour les routes et les contrôles.
+
 ## Batch 00
 GET /api/v1/health est public et renvoie uniquement un état technique.
 La page d'accueil et la documentation OpenAPI ne présentent aucune donnée métier.
@@ -147,3 +155,20 @@ Ventilation des études (0020) : studies.distribute est accordée à ADMIN, PILO
 et CHEF_SECTION. PUT /studies/{id}/distribution exige cette permission avant lecture
 et applique le périmètre site/section. PILOTE_CENTRAL et RP consultent les répartitions
 via leurs vues autorisées sans pouvoir les modifier. La ventilation est historisée.
+
+## Batch 11 — exports.read
+
+ADMIN, PILOTE_LOCAL et PILOTE_CENTRAL peuvent exporter les données métier. Le périmètre
+local est vérifié côté serveur, y compris les filtres explicites et le mode test.
+La permission permet la portabilité des utilisateurs et pointages sans ouvrir leurs
+écrans d’administration/contrôle. Le central conserve l’exclusion documentaire : aucune
+réservation, version ou décision n’est exportée sans documents.read. Le journal technique
+transverse audit_logs est exclu ; les traces d’export sont réservées aux droits d’audit.
+
+### Consultation et saisie hebdomadaire personnelles
+
+`GET/PUT /time-week` réutilisent `time_entries.manage` : uniquement les pointages de
+l’identité connectée, y compris en mode test de rôle. Le chef de section reste limité
+à sa section. Le commentaire et l’état du contrôle affichés sont ceux de cette identité ;
+aucune permission de contrôle d’équipe supplémentaire n’est accordée. Affectation,
+plafond quotidien et absence de dates futures sont contrôlés par le backend.

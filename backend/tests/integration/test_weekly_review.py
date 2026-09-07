@@ -67,6 +67,10 @@ def test_local_filters_and_weekly_control(api: ApiFixture) -> None:
     approved = api.client.post(confirm, headers=headers, json=decision)
     assert approved.status_code == 200, approved.text
     assert approved.json()["status"] == "reviewed"
+    own = api.client.get(f"/api/v1/time-week?week={week}", headers=api.headers("rp-studies")).json()
+    assert own["review_status"] == "reviewed"
+    assert own["review_comment"] == "Contrôle hebdomadaire"
+    assert own["revision"] == approved.json()["revision"]
     assert (
         api.client.post(confirm, headers=api.headers("rp-studies"), json=decision).status_code
         == 403
@@ -85,6 +89,12 @@ def test_local_filters_and_weekly_control(api: ApiFixture) -> None:
         json={"entry_date": str(week), "hours": "3", "study_id": study["id"]},
     )
     assert changed.status_code == 200
+    assert (
+        api.client.get(f"/api/v1/time-week?week={week}", headers=api.headers("rp-studies")).json()[
+            "review_status"
+        ]
+        == "changed"
+    )
     assert api.client.get(url, headers=headers).json()[0]["status"] == "changed"
     assert api.client.post(confirm, headers=headers, json=decision).status_code == 409
     current_week = today - timedelta(days=today.weekday())

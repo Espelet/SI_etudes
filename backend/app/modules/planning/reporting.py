@@ -280,11 +280,11 @@ class ReportingService:
             base = study_read(StudyRepository(self.session), study)
             late = status.code != "TERMINEE" and due < today
             row = ReportStudy(
-                section=labels.get(study.section_id, ""),
+                section=labels.get(study.section_id, "") if study.section_id else "À affecter",
                 site=labels.get(study.site_id, ""),
                 speciality=", ".join(sorted(labels.get(s, "") for s in base.required_skill_ids)),
                 **base.model_dump(),
-                responsible=user.display_name,
+                responsible=user.display_name if user else "À affecter",
                 park=park.label,
                 park_priority=park.priority.value,
                 priority=priority.label,
@@ -308,7 +308,8 @@ class ReportingService:
                 row.projected_hours = max(
                     Decimal(0), row.remaining_hours or Decimal(0)
                 ) * skill_fraction(row.skill_distribution, filters.skill)
-                loads[user.id] = loads.get(user.id, Decimal(0)) + row.projected_hours
+                if user:
+                    loads[user.id] = loads.get(user.id, Decimal(0)) + row.projected_hours
                 for index, day in enumerate(wd):
                     # Preserve the complete remainder despite rounding.
                     part = (row.projected_hours * (index + 1) / len(wd)).quantize(

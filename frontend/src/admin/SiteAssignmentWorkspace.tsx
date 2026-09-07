@@ -3,7 +3,8 @@ import {
   Alert,
   Button,
   MenuItem,
-  Paper,
+  Box,
+  LinearProgress,
   Stack,
   TextField,
   Typography,
@@ -11,10 +12,10 @@ import {
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useApi } from './api';
 import { blankDemand, studyNatures, useStudyOptions } from './studyFormData';
-import { CapacityMonths } from './CapacityMonths';
+import { SimulationResults } from './SimulationResults';
 import type { CapacityMonth } from './CapacityMonths';
 
-interface Comparison {
+export interface Comparison {
   start_date: string;
   end_date: string;
   park: string;
@@ -59,8 +60,8 @@ function SitePreviewForm() {
     planned_end_date: '',
     first_skill: '',
     second_skill: '',
-    first_percentage: '',
-    second_percentage: '',
+    first_percentage: '50',
+    second_percentage: '50',
   });
   const preview = useMutation({
     mutationFn: () =>
@@ -85,7 +86,19 @@ function SitePreviewForm() {
       }),
   });
   const set = (key: keyof typeof draft, value: string) => {
-    setDraft({ ...draft, [key]: value });
+    const complement =
+      value !== '' && Number(value) >= 0 && Number(value) <= 100
+        ? String(Math.round((100 - Number(value)) * 100) / 100)
+        : '';
+    setDraft({
+      ...draft,
+      [key]: value,
+      ...(key === 'first_percentage'
+        ? { second_percentage: complement }
+        : key === 'second_percentage'
+          ? { first_percentage: complement }
+          : {}),
+    });
     preview.reset();
   };
   const percentagesValid =
@@ -98,18 +111,20 @@ function SitePreviewForm() {
       <Typography variant="h5">
         Simulation d’accueil d’une étude par site
       </Typography>
-      <Typography>
-        Renseignez un besoin pour comparer les sites, sans créer ni déplacer
-        d’étude. La charge est répartie uniformément sur les jours ouvrés
-        jusqu’à la date planifiée, ou la date souhaitée si elle est absente. Les
-        ressources sont agrégées par spécialité ; la disponibilité d’un RP reste
-        à vérifier localement.
+      <Typography color="text.secondary">
+        Décrivez le besoin, puis comparez son impact mensuel sur les capacités
+        de chaque site.
       </Typography>
-      <Typography>
-        Les priorités de l’étude et du parc contextualisent la discussion. Elles
-        ne déplacent pas les travaux existants. Le classement utilise le
-        dépassement supplémentaire sur les spécialités demandées.
-      </Typography>
+      <Box component="details">
+        <summary>Comment lire la simulation ?</summary>
+        <Typography variant="body2" sx={{ mt: 1 }}>
+          La charge est répartie uniformément sur les jours ouvrés jusqu’à la
+          date planifiée, ou souhaitée à défaut. Les priorités contextualisent
+          la comparaison. Les ressources sont agrégées par spécialité et la
+          disponibilité d’un RP reste à vérifier localement. Cette simulation ne
+          crée ni ne déplace d’étude.
+        </Typography>
+      </Box>
       {options.error && <Alert severity="error">{options.error.message}</Alert>}
       {options.data && (
         <Stack
@@ -124,8 +139,19 @@ function SitePreviewForm() {
             component="fieldset"
             gap={2}
             disabled={preview.isPending}
-            sx={{ border: 0, p: 0 }}
+            sx={{
+              border: 0,
+              p: 0,
+              m: 0,
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' },
+              gap: 2,
+              '& > p': { gridColumn: '1 / -1' },
+            }}
           >
+            <Typography variant="h6" sx={{ gridColumn: '1 / -1' }}>
+              1. Besoin et spécialités
+            </Typography>
             {(
               [
                 ['park_id', 'Parc', options.data.parks],
@@ -187,6 +213,9 @@ function SitePreviewForm() {
             <Typography>
               Deux spécialités distinctes, total obligatoire : 100 %.
             </Typography>
+            <Typography variant="h6" sx={{ gridColumn: '1 / -1' }}>
+              2. Calendrier
+            </Typography>
             {(
               [
                 ['start_date', 'Début'],
@@ -204,7 +233,53 @@ function SitePreviewForm() {
                 slotProps={{ inputLabel: { shrink: true } }}
               />
             ))}
+            <Box sx={{ gridColumn: '1 / -1' }}>
+              <Typography variant="body2">
+                Répartition : {draft.first_percentage || '0'} % /{' '}
+                {draft.second_percentage || '0'} %
+              </Typography>
+              <Box
+                sx={{
+                  height: 12,
+                  display: 'flex',
+                  borderRadius: 1,
+                  overflow: 'hidden',
+                  bgcolor: 'action.hover',
+                }}
+                aria-hidden
+              >
+                <Box
+                  sx={{
+                    width: `${Number(draft.first_percentage) || 0}%`,
+                    bgcolor: '#1976d2',
+                  }}
+                />
+                <Box
+                  sx={{
+                    width: `${Number(draft.second_percentage) || 0}%`,
+                    bgcolor: 'secondary.main',
+                  }}
+                />
+              </Box>
+              <Typography variant="caption">
+                Bleu : spécialité 1 · Violet : spécialité 2
+              </Typography>
+              {(['first', 'second'] as const).map((part) => (
+                <Typography key={part} variant="body2">
+                  {options.data.skills.find(
+                    (s) => s.id === draft[`${part}_skill`],
+                  )?.label ??
+                    (part === 'first' ? 'Spécialité 1' : 'Spécialité 2')}{' '}
+                  : {draft[`${part}_percentage`] || '0'} % ·{' '}
+                  {percentagesValid && Number(draft.hours) > 0
+                    ? `${((Number(draft.hours) * Number(draft[`${part}_percentage`])) / 100).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} h`
+                    : 'Saisissez une charge et une répartition valides'}
+                </Typography>
+              ))}
+            </Box>
             <Button
+              variant="contained"
+              sx={{ gridColumn: '1 / -1', justifySelf: 'start' }}
               type="submit"
               disabled={!percentagesValid || preview.isPending}
             >
@@ -213,49 +288,11 @@ function SitePreviewForm() {
           </Stack>
         </Stack>
       )}
-      {preview.error && <Alert severity="error">{preview.error.message}</Alert>}
-      {preview.data && (
-        <>
-          <Typography>
-            Comparaison du {preview.data.start_date.slice(0, 7)} au{' '}
-            {preview.data.end_date.slice(0, 7)} · {preview.data.park} (
-            {preview.data.park_priority}) · Priorité :{' '}
-            {preview.data.study_priority}
-          </Typography>
-          {preview.data.client_deadline_exceeded && (
-            <Alert severity="warning">
-              La date planifiée dépasse la date souhaitée.
-            </Alert>
-          )}
-          {!preview.data.candidates.length && (
-            <Typography>Aucun site actif disponible.</Typography>
-          )}
-          {preview.data.candidates.map((c) => (
-            <Paper key={c.site_id} sx={{ p: 2 }}>
-              <Typography variant="h6">{c.site}</Typography>
-              <Typography>
-                Charge ajoutée : {c.added_hours} h · Dépassement supplémentaire
-                : {c.additional_excess} h
-              </Typography>
-              {!!c.missing_capacity.length && (
-                <Alert severity="warning">
-                  Capacité absente : {c.missing_capacity.join(', ')}
-                </Alert>
-              )}
-              {!!c.uncertain_studies && (
-                <Alert severity="warning">
-                  Résultat à confirmer : {c.uncertain_studies} étude(s) non
-                  ventilée(s) ou non estimée(s).
-                </Alert>
-              )}
-              <Typography>Avant ajout du besoin</Typography>
-              <CapacityMonths rows={c.before} />
-              <Typography>Après ajout du besoin</Typography>
-              <CapacityMonths rows={c.after} />
-            </Paper>
-          ))}
-        </>
+      {preview.isPending && (
+        <LinearProgress aria-label="Comparaison en cours" />
       )}
+      {preview.error && <Alert severity="error">{preview.error.message}</Alert>}
+      {preview.data && <SimulationResults result={preview.data} />}
     </Stack>
   );
 }

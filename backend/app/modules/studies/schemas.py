@@ -16,7 +16,7 @@ class StudyNatureWrite(BaseModel):
 class StudyWrite(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
-    reference: str = Field(min_length=1, max_length=60)
+    reference: str = Field(default="", max_length=60)
     title: str = Field(min_length=1, max_length=240)
     description: str = Field(min_length=1, max_length=10000)
     vehicle_park_id: UUID
@@ -35,8 +35,8 @@ class StudyWrite(BaseModel):
     planned_end_date: date | None = None
     status_id: UUID
     site_id: UUID
-    section_id: UUID
-    responsible_id: UUID
+    section_id: UUID | None = None
+    responsible_id: UUID | None = None
     required_skill_ids: list[UUID] = Field(default_factory=list, max_length=100)
 
     @field_validator("required_skill_ids")
@@ -62,6 +62,18 @@ class StudyRead(StudyWrite):
     remaining_hours: Decimal | None
     created_at: datetime
     updated_at: datetime
+
+
+class StudyAssignmentWrite(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    section_id: UUID
+    responsible_id: UUID
+
+
+class StudyPlanningWrite(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    planned_hours: Decimal = Field(ge=0, max_digits=10, decimal_places=2)
+    planned_end_date: date
 
 
 class StudyPage(BaseModel):

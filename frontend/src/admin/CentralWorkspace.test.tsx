@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { expect, it, vi } from 'vitest';
 import { LocalWorkspace } from './LocalWorkspace';
+import { ReportWorkspace } from './ReportWorkspace';
 vi.mock('../auth/context', () => ({
   useAuth: () => ({ user: { access_token: 'test' } }),
 }));
@@ -108,19 +109,22 @@ it('affiche les regroupements multisites sans navigation documentaire', async ()
       </MemoryRouter>
     </QueryClientProvider>,
   );
-  expect(await screen.findByText('Charge par site')).toBeVisible();
-  expect(screen.getByText('Mécanique')).toBeVisible();
-  expect(screen.getByText('Surcharge')).toBeVisible();
-  expect(screen.getByText('Dépassement capacitaire')).toBeVisible();
-  expect(screen.getByText('ETU-DISCUSSION')).toBeVisible();
+  expect(
+    await screen.findByRole('table', { name: 'Sites et spécialités' }),
+  ).toBeVisible();
+  expect(
+    screen.getByRole('table', { name: 'Carte de chaleur mensuelle' }),
+  ).toBeVisible();
+  expect(screen.queryByText('ETU-DISCUSSION')).toBeNull();
+  expect(screen.queryByText('Études concernées')).toBeNull();
   expect(
     screen.getByRole('link', { name: 'Simulation par site' }),
   ).toBeVisible();
   expect(screen.queryByRole('link', { name: 'Scénarios centraux' })).toBeNull();
   expect(screen.getByText('Électronique')).toBeVisible();
+  fireEvent.click(screen.getByText('Répartition par parc et nature d’étude'));
   expect(screen.getByText('Charge par site et nature d’étude')).toBeVisible();
   expect(screen.getByText('ETO')).toBeVisible();
-  expect(screen.getByText(/Mois en surcharge : 2/)).toBeVisible();
   for (const name of [
     'Documents',
     'Contrôle hebdomadaire',
@@ -137,7 +141,7 @@ it('affiche les regroupements multisites sans navigation documentaire', async ()
   fireEvent.change(screen.getByLabelText('Client'), {
     target: { value: 'Client test' },
   });
-  await screen.findByText('Charge par spécialité');
+  await screen.findByRole('table', { name: 'Sites et spécialités' });
 });
 
 it.each(['controle-pointages', 'equipe', 'affectation'])(
@@ -156,3 +160,83 @@ it.each(['controle-pointages', 'equipe', 'affectation'])(
     expect(fetchMock).not.toHaveBeenCalled();
   },
 );
+
+it('sépare synthèse et portefeuille et affiche En cours', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string) =>
+      Promise.resolve(
+        new Response(
+          JSON.stringify(
+            url.includes('/filter-options')
+              ? {
+                  sites: [],
+                  sections: [],
+                  parks: [],
+                  skills: [],
+                  priorities: [],
+                  statuses: [],
+                  people: [],
+                }
+              : url.includes('/users/me')
+                ? { permissions: [] }
+                : {
+                    start_date: '2026-09-01',
+                    end_date: '2026-09-30',
+                    indicators: { 'non terminées': 1 },
+                    consumed: '10',
+                    consumed_in_period: '3',
+                    remaining: '80',
+                    parks: [],
+                    people: [],
+                    timeline: [],
+                    site_specialities: [
+                      {
+                        id: 's:m',
+                        site_id: 's',
+                        site: 'Site A',
+                        label: 'Mécanique',
+                        remaining: '64',
+                        load: '0',
+                        capacity: '50',
+                        uncertain_studies: 0,
+                      },
+                    ],
+                    studies: [
+                      {
+                        id: 'study',
+                        reference: 'ETO-101',
+                        title: 'Étude de test',
+                        required_skill_ids: [],
+                        planned_hours: '100',
+                        consumed_hours: '20',
+                        remaining_hours: '80',
+                      },
+                    ],
+                  },
+          ),
+        ),
+      ),
+    ),
+  );
+  render(
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
+      <ReportWorkspace central mode="overview" />
+    </QueryClientProvider>,
+  );
+  expect(await screen.findByText('64 h')).toBeVisible();
+  expect(screen.getByText('En cours : 1')).toBeVisible();
+  expect(screen.queryByText('ETO-101 — Étude de test')).toBeNull();
+  fireEvent.click(screen.getByRole('tab', { name: 'Portefeuille d’études' }));
+  expect(screen.getByText('ETO-101 — Étude de test')).toBeVisible();
+  expect(
+    screen.queryByRole('table', { name: 'Sites et spécialités' }),
+  ).toBeNull();
+  fireEvent.click(screen.getByRole('tab', { name: 'Synthèse de pilotage' }));
+  expect(screen.queryByText('ETO-101 — Étude de test')).toBeNull();
+  expect(screen.getByText('64 h')).toBeVisible();
+});

@@ -97,7 +97,7 @@ class PlanningService:
             self.actor.can_test_roles
             and self.actor.actual_role_code == "ADMIN"
             and user_id == self.actor.id
-            and any(user.id == user_id for _, user, *_ in self.repo.studies(site, section))
+            and any(user and user.id == user_id for _, user, *_ in self.repo.studies(site, section))
         )
         if user_id not in {u.id for u in self.repo.people(site, section)} and not demo_self:
             raise DomainError(403, "Responsable hors périmètre ou inactif")
@@ -215,7 +215,8 @@ class PlanningService:
             finished = status.code == "TERMINEE"
             if finished and end < period.start_date:
                 continue
-            people.setdefault(user.id, user)
+            if user:
+                people.setdefault(user.id, user)
             remaining = (
                 study.planned_hours - study.consumed_hours
                 if study.planned_hours is not None
@@ -233,8 +234,9 @@ class PlanningService:
                 if remaining is not None and not finished
                 else Decimal(0)
             )
-            loads[user.id] = loads.get(user.id, Decimal(0)) + load
-            unknown[user.id] = unknown.get(user.id, 0) + int(remaining is None and not finished)
+            if user:
+                loads[user.id] = loads.get(user.id, Decimal(0)) + load
+                unknown[user.id] = unknown.get(user.id, 0) + int(remaining is None and not finished)
             upcoming = not finished and today <= study.requested_end_date <= today + timedelta(
                 days=30
             )
@@ -268,7 +270,7 @@ class PlanningService:
                     id=study.id,
                     reference=study.reference,
                     title=study.title,
-                    responsible=user.display_name,
+                    responsible=user.display_name if user else "À affecter",
                     park=vehicle.label,
                     park_id=vehicle.id,
                     priority=level.label,

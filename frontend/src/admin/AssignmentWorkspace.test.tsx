@@ -63,7 +63,7 @@ it('simule sans créer puis transmet le besoin et le RP au formulaire complet', 
                 }
               : init.method === 'POST'
                 ? { reference: 'ETU-TEST' }
-                : {},
+                : { permissions: ['assignments.manage'] },
         ),
       ),
     ),
@@ -129,12 +129,11 @@ it('simule sans créer puis transmet le besoin et le RP au formulaire complet', 
   });
   fireEvent.click(choose);
   await screen.findByRole('heading', { name: 'Créer une étude' });
-  expect(screen.getByLabelText(/Charge estimée/)).toHaveValue(10);
-  expect(screen.getByLabelText(/Responsable de projet/)).toHaveTextContent(
-    'Responsable A',
-  );
+  expect(screen.queryByLabelText(/Charge estimée/)).toBeNull();
+  expect(
+    await screen.findByLabelText(/Responsable de projet/),
+  ).toHaveTextContent('Responsable A');
   for (const label of [
-    'Référence',
     'Intitulé',
     'Description',
     'Client',
@@ -144,14 +143,14 @@ it('simule sans créer puis transmet le besoin et le RP au formulaire complet', 
     'Code budgétaire',
   ]) {
     fireEvent.change(screen.getByLabelText(new RegExp(`^${label}`)), {
-      target: { value: label === 'Référence' ? 'ETU-TEST' : 'Valeur test' },
+      target: { value: 'Valeur test' },
     });
   }
   await select('Statut', 'Ouverte');
   fireEvent.click(
     screen.getByRole('button', { name: 'Créer et affecter l’étude' }),
   );
-  await screen.findByText('Étude ETU-TEST créée et affectée.');
+  await screen.findByText(/Étude ETU-TEST créée/);
   const calls = fetchMock.mock.calls.filter(
     ([url, init]) => url.endsWith('/studies') && init.method === 'POST',
   );
@@ -161,7 +160,7 @@ it('simule sans créer puis transmet le besoin et le RP au formulaire complet', 
     site_id: 'site',
     section_id: 'section',
     responsible_id: 'rp',
-    planned_hours: '10',
+    planned_hours: null,
     vehicle_park_id: 'park',
     priority_id: 'priority',
     planned_end_date: null,

@@ -81,11 +81,11 @@ class PlanningRepository:
 
     def studies(
         self, site: UUID | None, section: UUID | None
-    ) -> list[tuple[Study, User, VehiclePark, StudyPriority, StudyStatus]]:
+    ) -> list[tuple[Study, User | None, VehiclePark, StudyPriority, StudyStatus]]:
         query = (
             select(Study, User, VehiclePark, StudyPriority, StudyStatus)
-            .join(StudyAssignment, StudyAssignment.study_id == Study.id)
-            .join(User, User.id == StudyAssignment.responsible_id)
+            .outerjoin(StudyAssignment, StudyAssignment.study_id == Study.id)
+            .outerjoin(User, User.id == StudyAssignment.responsible_id)
             .join(VehiclePark, VehiclePark.id == Study.vehicle_park_id)
             .join(StudyPriority, StudyPriority.id == Study.priority_id)
             .join(StudyStatus, StudyStatus.id == Study.status_id)

@@ -1,6 +1,11 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import {
+  createMemoryRouter,
+  RouterProvider,
+  Route,
+  Routes,
+} from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { AdminLayout } from './AdminLayout';
 import { ReferencePage } from './ReferencePage';
@@ -23,7 +28,7 @@ function mount(element: React.ReactNode) {
   });
   return render(
     <QueryClientProvider client={client}>
-      <MemoryRouter>{element}</MemoryRouter>
+      <RouterProvider router={createMemoryRouter([{ path: '*', element }])} />
     </QueryClientProvider>,
   );
 }
@@ -78,18 +83,29 @@ describe('Administration', () => {
                   }
                 : url.endsWith('/dashboard')
                   ? []
-                  : url.endsWith('/time-summary')
-                    ? {}
-                    : { items: [], total: 0 },
+                  : url.includes('/time-week')
+                    ? {
+                        week: '2026-01-05',
+                        revision: 'r'.repeat(64),
+                        daily_hours: '7.60',
+                        entries: [],
+                        review_status: 'pending',
+                        review_comment: '',
+                      }
+                    : url.endsWith('/time-summary')
+                      ? {}
+                      : { items: [], total: 0 },
             ),
           ),
         ),
       ),
     );
     mount(<AdminLayout />);
-    expect(await screen.findByText('Pointer mon activité')).toBeVisible();
-    expect(screen.getByText('Mon portefeuille d’études')).toBeVisible();
-    expect(screen.getByText('Historique de mes pointages')).toBeVisible();
+    expect(
+      await screen.findByRole('tab', { name: 'Mon pointage' }),
+    ).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Mes études' })).toBeVisible();
+    expect(screen.getByRole('tab', { name: 'Mon activité' })).toBeVisible();
   });
   it('ne montre pas les écrans de gestion sans permission backend', async () => {
     vi.stubGlobal(

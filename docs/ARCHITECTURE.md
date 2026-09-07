@@ -60,3 +60,12 @@ La projection consultative respecte les pourcentages de ventilation des études.
 Précision des plans : budgets calculés à partir des jours ouvrés, mais exposition et
 diagnostic mensuels uniquement. Le dépassement compare les totaux du mois, sans
 cumuler les excédents journaliers. La simulation par site utilise la même règle.
+
+## Batch 11
+
+ExportService contrôle exports.read et le périmètre, compose les CSV métier et les
+sources ; ExportRepository porte les requêtes SQLAlchemy. Un verrou applicatif garantit
+la cohérence de l’extraction, qui reste en mémoire et doit être dimensionnée avant usage
+massif. La ventilation est normalisée dans la liaison étude/spécialité ; les réponses API
+restent compatibles. L’audit technique des catalogues est une commande en lecture seule,
+indépendante des endpoints métier et du périmètre des exports utilisateurs.

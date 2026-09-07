@@ -1,6 +1,12 @@
+import { StudyOverview } from './StudyOverview';
+import { StudyAssignment } from './StudyWorkflow';
 import { useState } from 'react';
 import {
   Alert,
+  Button,
+  Drawer,
+  Tab,
+  Tabs,
   Box,
   MenuItem,
   Paper,
@@ -10,7 +16,10 @@ import {
 } from '@mui/material';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApi } from './api';
-import { CapacityMonths } from './CapacityMonths';
+import { ActiveFilters } from './ActiveFilters';
+import { StudyList } from './StudyList';
+import { ExportActions } from './ExportActions';
+import { CentralSummary } from './CentralSummary';
 import type { CapacityMonth } from './CapacityMonths';
 import { StudyDistribution } from './StudyDistribution';
 import type { StudyShare } from './StudyDistribution';
@@ -23,7 +32,8 @@ interface Study {
   title: string;
   description: string;
   responsible: string;
-  section_id: string;
+  section_id: string | null;
+  responsible_id?: string | null;
   site_id: string;
   park: string;
   park_priority: string;
@@ -64,12 +74,12 @@ interface CentralGroup {
   capacity: string;
   overload: string;
 }
-interface SiteAnalysis extends CentralGroup {
+export interface SiteAnalysis extends CentralGroup {
   site_id: string;
   site: string;
   uncertain_studies: number;
 }
-interface Report {
+export interface Report {
   capacity_months?: CapacityMonth[];
   site_specialities?: SiteAnalysis[];
   site_parks?: SiteAnalysis[];
@@ -186,6 +196,8 @@ export function ReportWorkspace({
   mode?: 'plan' | 'overview';
   central?: boolean;
 }) {
+  const [view, setView] = useState(0);
+  const [selected, setSelected] = useState<string | null>(null);
   const api = useApi();
   const me = useQuery({
     queryKey: ['users', 'me'],
@@ -234,7 +246,12 @@ export function ReportWorkspace({
         skill,
         priority,
         status,
-        responsible: team.map((p) => ({ id: p.id, label: p.name })),
+        responsible: team.map((p) => ({
+          id: p.id,
+          label: p.name,
+          site_id: p.site_id,
+          section_id: p.section_id,
+        })),
         park_priority: Array.from({ length: 7 }, (_, i) => ({
           id: `P${i}`,
           label: `P${i}`,
@@ -244,7 +261,15 @@ export function ReportWorkspace({
         is_innovation: yesNo,
         late: yesNo,
         replanning: yesNo,
-      } as Record<string, { id: string; label: string }[]>;
+      } as Record<
+        string,
+        {
+          id: string;
+          label: string;
+          site_id?: string | null;
+          section_id?: string | null;
+        }[]
+      >;
     },
   });
   const params = {
@@ -265,17 +290,39 @@ export function ReportWorkspace({
       label={label}
       type={type}
       value={filters[key] ?? ''}
-      onChange={(e) => setFilters({ ...filters, [key]: e.target.value })}
+      onChange={(e) => updateFilter(key, e.target.value)}
       slotProps={type === 'date' ? { inputLabel: { shrink: true } } : undefined}
     />
   );
-  const label = (kind: string, id: string) =>
-    options.data?.[kind]?.find((o) => o.id === id)?.label ?? id;
+  const label = (kind: string, id: string | null) =>
+    id === null
+      ? 'À affecter'
+      : (options.data?.[kind]?.find((o) => o.id === id)?.label ?? id);
+  const updateFilter = (key: string, value: string) => {
+    const next = { ...filters, [key]: value };
+    if (!value) delete next[key];
+    if (key === 'site') {
+      delete next.section;
+      delete next.responsible;
+    }
+    if (key === 'section') delete next.responsible;
+    setFilters(next);
+  };
   return (
     <Stack gap={3}>
       <Typography variant="h5">
         {mode === 'plan' ? 'Plan de charges' : 'Pilotage'}
       </Typography>
+      {central && mode === 'overview' && (
+        <Tabs
+          value={view}
+          onChange={(_, value: number) => setView(value)}
+          aria-label="Vues du pilotage central"
+        >
+          <Tab label="Synthèse de pilotage" />
+          <Tab label="Portefeuille d’études" />
+        </Tabs>
+      )}
       {mode === 'overview' ? (
         <Stack direction="row" gap={2}>
           <TextField
@@ -304,35 +351,52 @@ export function ReportWorkspace({
           renseignés valent 100 %.
         </Typography>
       )}
-      <Box component="details">
-        <summary>Filtres et tri des études</summary>
-        <Stack direction="row" gap={2} flexWrap="wrap" sx={{ mt: 2 }}>
-          {Object.entries(selectors).map(([key, name]) => (
-            <TextField
-              key={key}
-              select
-              label={name}
-              sx={{ minWidth: 180 }}
-              value={filters[key] ?? ''}
-              onChange={(e) =>
-                setFilters({ ...filters, [key]: e.target.value })
-              }
-            >
-              <MenuItem value="">Tous</MenuItem>
-              {options.data?.[key]?.map((o) => (
-                <MenuItem key={o.id} value={o.id}>
-                  {o.label}
-                </MenuItem>
-              ))}
-            </TextField>
-          ))}
-          {Object.entries(texts).map(([key, name]) => field(key, name))}
-          {Object.entries(numbers).map(([key, name]) =>
-            field(key, name, 'number'),
-          )}
-          {Object.entries(dateFilters).map(([key, name]) =>
-            field(key, name, 'date'),
-          )}
+      {me.data?.permissions?.includes('exports.read') && (
+        <ExportActions params={params} />
+      )}
+      <Stack gap={2}>
+        <Stack direction="row" gap={2} flexWrap="wrap">
+          {field('q', 'Recherche')}
+          {Object.entries(selectors)
+            .filter(([key]) =>
+              [
+                'site',
+                'section',
+                'responsible',
+                'park',
+                'status',
+                'priority',
+                'skill',
+              ].includes(key),
+            )
+            .map(([key, name]) => (
+              <TextField
+                key={key}
+                select
+                label={name}
+                sx={{ minWidth: 180 }}
+                value={filters[key] ?? ''}
+                onChange={(e) => updateFilter(key, e.target.value)}
+              >
+                <MenuItem value="">Tous</MenuItem>
+                {options.data?.[key]
+                  ?.filter(
+                    (o) =>
+                      (!['section', 'responsible'].includes(key) ||
+                        !filters.site ||
+                        o.site_id === filters.site) &&
+                      (key !== 'responsible' ||
+                        !filters.section ||
+                        o.section_id === filters.section),
+                  )
+                  .map((o) => (
+                    <MenuItem key={o.id} value={o.id}>
+                      {o.label}
+                    </MenuItem>
+                  ))}
+              </TextField>
+            ))}
+
           <TextField
             select
             label="Trier par"
@@ -357,7 +421,94 @@ export function ReportWorkspace({
             <MenuItem value="true">Décroissant</MenuItem>
           </TextField>
         </Stack>
-      </Box>
+        <Stack direction="row" gap={1} flexWrap="wrap">
+          <Button
+            variant={filters.late === 'true' ? 'contained' : 'outlined'}
+            onClick={() =>
+              setFilters({
+                ...filters,
+                late: filters.late === 'true' ? '' : 'true',
+              })
+            }
+          >
+            En retard
+          </Button>
+          <Button
+            variant={filters.replanning === 'true' ? 'contained' : 'outlined'}
+            onClick={() =>
+              setFilters({
+                ...filters,
+                replanning: filters.replanning === 'true' ? '' : 'true',
+              })
+            }
+          >
+            À replanifier
+          </Button>
+        </Stack>
+        <ActiveFilters
+          values={filters}
+          label={(key, value) =>
+            `${({ ...selectors, ...texts, ...numbers, ...dateFilters } as Record<string, string>)[key] ?? key} : ${label(key, value)}`
+          }
+          remove={(key) => updateFilter(key, '')}
+          reset={() => setFilters({})}
+        />
+        <Box component="details">
+          <summary>Filtres avancés</summary>
+          <Stack direction="row" gap={2} flexWrap="wrap" sx={{ mt: 2 }}>
+            {Object.entries(selectors)
+              .filter(
+                ([key]) =>
+                  ![
+                    'site',
+                    'section',
+                    'responsible',
+                    'park',
+                    'status',
+                    'priority',
+                    'skill',
+                  ].includes(key),
+              )
+              .map(([key, name]) => (
+                <TextField
+                  key={key}
+                  select
+                  label={name}
+                  sx={{ minWidth: 180 }}
+                  value={filters[key] ?? ''}
+                  onChange={(e) => updateFilter(key, e.target.value)}
+                >
+                  <MenuItem value="">Tous</MenuItem>
+                  {options.data?.[key]
+                    ?.filter(
+                      (o) =>
+                        (!['section', 'responsible'].includes(key) ||
+                          !filters.site ||
+                          o.site_id === filters.site) &&
+                        (key !== 'responsible' ||
+                          !filters.section ||
+                          o.section_id === filters.section),
+                    )
+                    .map((o) => (
+                      <MenuItem key={o.id} value={o.id}>
+                        {o.label}
+                      </MenuItem>
+                    ))}
+                </TextField>
+              ))}
+
+            {Object.entries(texts)
+              .filter(([key]) => key !== 'q')
+              .map(([key, name]) => field(key, name))}
+            {Object.entries(numbers).map(([key, name]) =>
+              field(key, name, 'number'),
+            )}
+            {Object.entries(dateFilters).map(([key, name]) =>
+              field(key, name, 'date'),
+            )}
+          </Stack>
+        </Box>
+      </Stack>
       {[options.error, data.error].filter(Boolean).map((e, i) => (
         <Alert key={i} severity="error">
           {e?.message}
@@ -369,232 +520,47 @@ export function ReportWorkspace({
           <Typography>
             Période : {data.data.start_date} — {data.data.end_date}
           </Typography>
-          <Stack direction="row" gap={2} flexWrap="wrap">
-            {Object.entries(data.data.indicators).map(([key, value]) => (
-              <Paper key={key} sx={{ p: 2 }}>
-                {key} : {value}
-              </Paper>
-            ))}
-          </Stack>
-          <Typography>
-            Consommé total : {data.data.consumed} h · Pointé sur la période :{' '}
-            {data.data.consumed_in_period} h · Reste positif connu :{' '}
-            {data.data.remaining} h
-          </Typography>
-          {central && (
-            <Stack gap={2}>
-              <Typography variant="h5">
-                Pilotage central — Tous sites autorisés
-              </Typography>
+          {(!central || mode === 'plan' || view === 0) && (
+            <>
+              <Stack direction="row" gap={2} flexWrap="wrap">
+                {Object.entries(data.data.indicators).map(([key, value]) => (
+                  <Paper key={key} sx={{ p: 2 }}>
+                    {key === 'non terminées' ? 'En cours' : key} : {value}
+                  </Paper>
+                ))}
+              </Stack>
               <Typography>
-                Capacité sur la période : {data.data.capacity} h
+                Consommé total : {data.data.consumed} h · Pointé sur la période
+                : {data.data.consumed_in_period} h · Reste positif connu :{' '}
+                {data.data.remaining} h
               </Typography>
-              {mode === 'plan' && (
-                <>
-                  <Typography variant="h6">
-                    Dépassements capacitaires par site, spécialité et mois
-                  </Typography>
-                  <Typography>
-                    Les dépassements comparent la charge totale et la capacité
-                    de chaque mois. Les références d’études servent à préparer
-                    les échanges entre sites. Les filtres portent sur la charge
-                    observée ; examiner aussi le portefeuille complet.
-                  </Typography>
-                  <CapacityMonths rows={data.data.capacity_months ?? []} />
-                  <Typography variant="h6">
-                    Tensions par site et spécialité
-                  </Typography>
-                  <Typography>
-                    Tri par excédent de charge décroissant. Les filtres portent
-                    sur la demande ; la capacité reste celle des personnes du
-                    périmètre. Une capacité sans surcharge sur l’horizon ne
-                    garantit pas l’absence de pic mensuel.
-                  </Typography>
-                  <Box sx={{ overflowX: 'auto' }}>
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>Site</th>
-                          <th>Spécialité</th>
-                          <th>Charge associée (h)</th>
-                          <th>Capacité (h)</th>
-                          <th>Excédent (h)</th>
-                          <th>Diagnostic</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {data.data.site_specialities?.map((g) => (
-                          <tr key={g.id}>
-                            <td>{g.site}</td>
-                            <td>{g.label}</td>
-                            <td>{g.load}</td>
-                            <td>{g.capacity}</td>
-                            <td>{g.overload}</td>
-                            <td>
-                              {Number(g.overload) > 0
-                                ? g.uncertain_studies > 0
-                                  ? 'Tension potentielle — ventilation à préciser'
-                                  : 'Surcharge'
-                                : g.uncertain_studies > 0
-                                  ? 'À qualifier — charge incomplète ou non ventilée'
-                                  : 'Pas de surcharge sur l’horizon'}
-                              {Number(g.capacity) === 0 && Number(g.load) > 0
-                                ? ' · Aucune capacité disponible'
-                                : ''}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </Box>
-                  <Typography variant="h6">Charge par site et parc</Typography>
-                  <Typography>
-                    La capacité n’est pas dédiée à un parc : les parcs partagent
-                    les ressources du site.
-                  </Typography>
-                  <Box sx={{ overflowX: 'auto' }}>
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>Site</th>
-                          <th>Parc</th>
-                          <th>Études</th>
-                          <th>Charge projetée (h)</th>
-                          <th>Retards</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {data.data.site_parks?.map((g) => (
-                          <tr key={g.id}>
-                            <td>{g.site}</td>
-                            <td>{g.label}</td>
-                            <td>{g.studies}</td>
-                            <td>{g.load}</td>
-                            <td>{g.late}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </Box>
-                </>
-              )}
-              {mode === 'plan' && (
-                <Typography>
-                  Responsables en surcharge : {data.data.overloaded_people} ·
-                  Mois en surcharge : {data.data.overloaded_months}
-                </Typography>
-              )}
-              <Typography>
-                Respect réel des délais de livraison : non disponible (date de
-                livraison non enregistrée). Gains économiques : non disponibles.
-              </Typography>
-              {(
-                [
-                  ['Charge par site', data.data.sites],
-                  ['Charge par spécialité', data.data.specialities],
-                ] as const
-              ).map(([label, groups]) => (
-                <Box key={label} sx={{ overflowX: 'auto' }}>
-                  <Typography variant="h6">{label}</Typography>
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Périmètre</th>
-                        <th>Études</th>
-                        <th>Retards</th>
-                        <th>À replanifier</th>
-                        <th>Consommé (h)</th>
-                        <th>Reste (h)</th>
-                        <th>Capacité (h)</th>
-                        {mode === 'plan' && (
-                          <>
-                            <th>Charge projetée (h)</th>
-                            <th>Surcharge (h)</th>
-                          </>
-                        )}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {groups?.map((g) => (
-                        <tr key={g.id}>
-                          <td>{g.label}</td>
-                          <td>{g.studies}</td>
-                          <td>{g.late}</td>
-                          <td>{g.replanning}</td>
-                          <td>{g.consumed}</td>
-                          <td>{g.remaining}</td>
-                          <td>{g.capacity}</td>
-                          {mode === 'plan' && (
-                            <>
-                              <td>{g.load}</td>
-                              <td>{g.overload}</td>
-                            </>
-                          )}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </Box>
-              ))}
-              {mode === 'plan' && (
-                <Box sx={{ overflowX: 'auto' }}>
-                  <Typography variant="h6">
-                    Charge par site et nature d’étude
-                  </Typography>
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Site</th>
-                        <th>Nature</th>
-                        <th>Études</th>
-                        <th>Charge projetée (h)</th>
-                        <th>Retards</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {data.data.site_natures?.map((g) => (
-                        <tr key={g.id}>
-                          <td>{g.site}</td>
-                          <td>{g.label}</td>
-                          <td>{g.studies}</td>
-                          <td>{g.load}</td>
-                          <td>{g.late}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </Box>
-              )}
-              <Typography>
-                Les études ventilées contribuent au reste à charge selon leur
-                pourcentage par spécialité. Les études non ventilées conservent
-                une charge associée non additionnable. Les heures consommées
-                restent des totaux d’étude, sans ventilation historique. La
-                capacité utilise les pourcentages des personnes.
-              </Typography>
-            </Stack>
+            </>
+          )}
+          {central && (mode === 'plan' || view === 0) && (
+            <CentralSummary report={data.data} plan={mode === 'plan'} />
           )}
           {classify.error && (
             <Alert severity="error">{classify.error.message}</Alert>
           )}
-          {data.data.parks?.map((park) => (
-            <Paper key={park.id} sx={{ p: 2 }}>
-              <Typography variant="h6">Parc : {park.label}</Typography>
-              {central && (
+          {!central &&
+            data.data.parks?.map((park) => (
+              <Paper key={park.id} sx={{ p: 2 }}>
+                <Typography variant="h6">Parc : {park.label}</Typography>
+                {central && (
+                  <Typography>
+                    Priorité : {park.priority} · Retards : {park.late} · À
+                    replanifier : {park.replanning}
+                  </Typography>
+                )}
                 <Typography>
-                  Priorité : {park.priority} · Retards : {park.late} · À
-                  replanifier : {park.replanning}
+                  Consommé : {park.consumed} h · Reste positif connu :{' '}
+                  {park.remaining} h
+                  {mode === 'plan' ? ` · Charge projetée : ${park.load} h` : ''}{' '}
+                  · Études terminées : {park.progress} %
                 </Typography>
-              )}
-              <Typography>
-                Consommé : {park.consumed} h · Reste positif connu :{' '}
-                {park.remaining} h
-                {mode === 'plan' ? ` · Charge projetée : ${park.load} h` : ''} ·
-                Études terminées : {park.progress} %
-              </Typography>
-            </Paper>
-          ))}
-          {mode === 'plan' && (
+              </Paper>
+            ))}
+          {!central && mode === 'plan' && (
             <>
               <Typography>
                 Le reste à charge est réparti entre les mois couverts par les
@@ -641,96 +607,99 @@ export function ReportWorkspace({
               ))}
             </>
           )}
-          {data.data.studies.map((s) => (
-            <Paper key={s.id} sx={{ p: 2 }} variant="outlined">
-              <Typography variant="h6">
-                {s.reference} — {s.title}
-              </Typography>
-              <Typography>
-                {s.responsible} · {label('site', s.site_id)} ·{' '}
-                {label('section', s.section_id)} · {s.park} ({s.park_priority})
-                · {s.priority} · {s.status}
-              </Typography>
-              <Typography>
-                Prévu : {s.planned_hours ?? 'Non estimé'} h · Consommé :{' '}
-                {s.consumed_hours} h · Reste :{' '}
-                {s.remaining_hours ?? 'Non estimé'} h · Avancement :{' '}
-                {s.progress ?? 'Non calculable'} %
-              </Typography>
-              <Typography>
-                Début : {s.start_date} · Fin souhaitée : {s.requested_end_date}{' '}
-                · Fin planifiée : {s.planned_end_date ?? 'Non renseignée'}
-              </Typography>
-              {s.planned_hours === null && (
-                <Alert severity="warning">
-                  Sans estimation : charge incomplète
-                </Alert>
-              )}
-              {s.replanning && (
-                <Alert severity="warning">
-                  À replanifier{s.late ? ' — En retard' : ''}
-                </Alert>
-              )}
-              <Box component="details">
-                <summary>Fiche étude</summary>
-                <Typography>{s.description}</Typography>
-                <StudyDistribution
-                  key={`${s.id}:${JSON.stringify(s.skill_distribution)}`}
-                  id={s.id}
-                  shares={s.skill_distribution ?? []}
-                  required={s.required_skill_ids}
-                  remaining={s.remaining_hours}
-                  skills={options.data?.skill ?? []}
-                  editable={
-                    me.data?.permissions?.includes('studies.distribute') ??
-                    false
-                  }
-                />
-                <Typography>
-                  Client : {s.client} · Bénéficiaire : {s.beneficiary} ·
-                  Prescripteur : {s.prescriber} · Contact :{' '}
-                  {s.technical_contact}
-                </Typography>
-                {central && (
-                  <TextField
-                    select
-                    label={`Nature de ${s.reference}`}
-                    value={s.nature ?? ''}
-                    disabled={classify.isPending}
-                    onChange={(e) =>
-                      classify.mutate({ id: s.id, nature: e.target.value })
-                    }
-                  >
-                    <MenuItem value="">À qualifier</MenuItem>
-                    {studyNatures.map((n) => (
-                      <MenuItem key={n} value={n}>
-                        {n}
-                      </MenuItem>
-                    ))}
-                  </TextField>
-                )}
-                <Typography>
-                  Nature : {s.nature ?? 'À qualifier'} · Budget :{' '}
-                  {s.budget_code} · RAC : {s.is_rac ? 'Oui' : 'Non'} ·
-                  Innovation : {s.is_innovation ? 'Oui' : 'Non'} · Spécialités :{' '}
-                  {s.required_skill_ids
-                    .map((id) => label('skill', id))
-                    .join(', ')}
-                </Typography>
-                {mode === 'plan' && (
-                  <Typography>
-                    Projection : {s.projected_hours} h du {s.projection_start}{' '}
-                    au {s.projection_end}
-                  </Typography>
-                )}
-              </Box>
-            </Paper>
-          ))}
-          {data.data.studies.length === 0 && (
-            <Alert severity="info">
-              Aucune étude dans ce périmètre et ces filtres.
-            </Alert>
+          {(!central || (mode === 'overview' && view === 1)) && (
+            <StudyList
+              key={JSON.stringify(params)}
+              rows={data.data.studies.map((s) => ({
+                ...s,
+                site: label('site', s.site_id),
+                section: label('section', s.section_id),
+              }))}
+              onSelect={setSelected}
+            />
           )}
+          {(!central || (mode === 'overview' && view === 1)) &&
+            data.data.studies
+              .filter((s) => s.id === selected)
+              .map((s) => (
+                <Drawer
+                  key={s.id}
+                  anchor="right"
+                  open
+                  onClose={() => setSelected(null)}
+                  PaperProps={{ sx: { width: { xs: '95vw', sm: 820 }, p: 2 } }}
+                >
+                  <Button onClick={() => setSelected(null)}>
+                    Fermer la fiche
+                  </Button>
+                  <Paper key={s.id} sx={{ p: 2 }} variant="outlined">
+                    {!central &&
+                      me.data?.permissions.includes('assignments.manage') && (
+                        <StudyAssignment
+                          key={`${s.id}:${s.responsible_id}`}
+                          id={s.id}
+                          site={s.site_id}
+                          section={s.section_id}
+                          responsible={s.responsible_id}
+                          required={s.required_skill_ids}
+                        />
+                      )}
+                    <StudyOverview
+                      study={{ ...s }}
+                      labels={{
+                        site: label('site', s.site_id),
+                        section: label('section', s.section_id),
+                      }}
+                      skills={options.data?.skill ?? []}
+                    />
+                    <Box component="details">
+                      <summary>
+                        Modifier la classification et la ventilation
+                      </summary>
+                      <StudyDistribution
+                        key={`${s.id}:${JSON.stringify(s.skill_distribution)}`}
+                        id={s.id}
+                        shares={s.skill_distribution ?? []}
+                        required={s.required_skill_ids}
+                        remaining={s.remaining_hours}
+                        skills={options.data?.skill ?? []}
+                        editable={
+                          me.data?.permissions?.includes(
+                            'studies.distribute',
+                          ) ?? false
+                        }
+                      />
+                      {central && (
+                        <TextField
+                          select
+                          label={`Nature de ${s.reference}`}
+                          value={s.nature ?? ''}
+                          disabled={classify.isPending}
+                          onChange={(e) =>
+                            classify.mutate({
+                              id: s.id,
+                              nature: e.target.value,
+                            })
+                          }
+                        >
+                          <MenuItem value="">À qualifier</MenuItem>
+                          {studyNatures.map((n) => (
+                            <MenuItem key={n} value={n}>
+                              {n}
+                            </MenuItem>
+                          ))}
+                        </TextField>
+                      )}
+                    </Box>
+                  </Paper>
+                </Drawer>
+              ))}
+          {(!central || (mode === 'overview' && view === 1)) &&
+            data.data.studies.length === 0 && (
+              <Alert severity="info">
+                Aucune étude dans ce périmètre et ces filtres.
+              </Alert>
+            )}
         </>
       )}
     </Stack>

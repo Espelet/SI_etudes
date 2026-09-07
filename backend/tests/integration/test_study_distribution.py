@@ -85,7 +85,9 @@ def test_local_distribution_scope_and_live_remaining(api: ApiFixture) -> None:
     for subject in ("chef-distribution", "local-distribution"):
         result = api.client.put(route, headers=api.headers(subject), json=body)
         assert result.status_code == 200, result.text
-        assert result.json()["skill_distribution"] == body["shares"]
+        assert sorted(result.json()["skill_distribution"], key=lambda r: r["skill_id"]) == sorted(
+            body["shares"], key=lambda r: r["skill_id"]
+        )
         assert set(result.json()["required_skill_ids"]) == set(skills)
     point = api.client.post(
         "/api/v1/time-entries",

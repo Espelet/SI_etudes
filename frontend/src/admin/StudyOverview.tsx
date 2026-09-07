@@ -1,0 +1,269 @@
+import { Alert, Box, Chip, Paper, Stack, Typography } from '@mui/material';
+import { formatHours } from './formatHours';
+
+export function StudyOverview({
+  study,
+  labels = {},
+  skills = [],
+}: {
+  study: Record<string, unknown>;
+  labels?: Record<string, string | undefined>;
+  skills?: { id: string; label: string }[];
+}) {
+  const value = (key: string) =>
+    labels[key] ||
+    (study[key] === null || study[key] === undefined || study[key] === ''
+      ? 'Non renseigné'
+      : String(study[key]));
+  const amount = (key: string) =>
+    study[key] === null || study[key] === undefined ? null : Number(study[key]);
+  const planned = amount('planned_hours'),
+    consumed = amount('consumed_hours'),
+    remaining = amount('remaining_hours');
+  const scale = Math.max(
+    1,
+    planned ?? 0,
+    Math.max(0, consumed ?? 0) + Math.max(0, remaining ?? 0),
+  );
+  const required = (study.required_skill_ids ?? []) as string[];
+  const shares = (study.skill_distribution ?? []) as {
+    skill_id: string;
+    percentage: string;
+  }[];
+  const date = (key: string) =>
+    typeof study[key] === 'string'
+      ? new Date(
+          String(study[key]).slice(0, 10) + 'T12:00:00',
+        ).toLocaleDateString('fr-FR')
+      : 'Non renseignée';
+  const group = (title: string, fields: Record<string, string>) => (
+    <Paper variant="outlined" sx={{ p: 2 }}>
+      <Typography variant="h6" gutterBottom>
+        {title}
+      </Typography>
+      <Box
+        component="dl"
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
+          gap: 2,
+          m: 0,
+        }}
+      >
+        {Object.entries(fields).map(([key, label]) => (
+          <Box key={key}>
+            <Typography component="dt" variant="caption" color="text.secondary">
+              {label}
+            </Typography>
+            <Typography component="dd" sx={{ m: 0, overflowWrap: 'anywhere' }}>
+              {value(key)}
+            </Typography>
+          </Box>
+        ))}
+      </Box>
+    </Paper>
+  );
+  return (
+    <Stack gap={2}>
+      <Typography variant="overline">{value('reference')}</Typography>
+      <Typography variant="h5">{value('title')}</Typography>
+      <Stack direction="row" gap={1} flexWrap="wrap">
+        {['status', 'priority', 'nature'].map((key) => (
+          <Chip
+            key={key}
+            label={`${{ status: 'Statut', priority: 'Priorité', nature: 'Nature' }[key]} : ${value(key)}`}
+          />
+        ))}
+      </Stack>
+      {!!(study.replanning || study.requires_replanning) && (
+        <Alert severity="warning">À replanifier</Alert>
+      )}
+      {!!study.late && <Alert severity="warning">En retard</Alert>}
+      {group('Affectation et véhicule', {
+        responsible: 'Responsable de projet',
+        site: 'Site',
+        section: 'Section',
+        park: 'Parc de véhicules',
+        park_priority: 'Priorité du parc',
+      })}
+      <Paper variant="outlined" sx={{ p: 2 }}>
+        <Typography variant="h6" gutterBottom>
+          Charge de travail
+        </Typography>
+        <Box
+          sx={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(3, 1fr)',
+            gap: 2,
+          }}
+        >
+          {(
+            [
+              ['Estimée', planned],
+              ['Consommée', consumed],
+              ['Reste à charge', remaining],
+            ] as const
+          ).map(([label, n]) => (
+            <Box key={label}>
+              <Typography variant="caption">{label}</Typography>
+              <Typography variant="h6">
+                {n === null ? 'Non estimée' : `${formatHours(String(n))} h`}
+              </Typography>
+            </Box>
+          ))}
+        </Box>
+        <Box
+          aria-hidden
+          sx={{
+            display: 'flex',
+            height: 18,
+            my: 2,
+            bgcolor: 'action.hover',
+            borderRadius: 1,
+            overflow: 'hidden',
+          }}
+        >
+          <Box
+            sx={{
+              width: `${((consumed ?? 0) / scale) * 100}%`,
+              bgcolor: 'primary.main',
+            }}
+          />
+          <Box
+            sx={{
+              width: `${(Math.max(0, remaining ?? 0) / scale) * 100}%`,
+              bgcolor: 'secondary.light',
+            }}
+          />
+        </Box>
+        <Typography variant="caption">
+          Bleu : consommé · Violet : reste à charge. Ces heures ne mesurent pas
+          l’avancement technique.
+        </Typography>
+        {planned !== null && consumed !== null && consumed > planned && (
+          <Alert severity="warning">
+            Estimation dépassée de {formatHours(String(consumed - planned))} h.
+          </Alert>
+        )}
+        {planned === null && (
+          <Alert severity="info">
+            Sans estimation : la projection de charge est incomplète.
+          </Alert>
+        )}
+      </Paper>
+      <Paper variant="outlined" sx={{ p: 2 }}>
+        <Typography variant="h6" gutterBottom>
+          Calendrier
+        </Typography>
+        <Stack direction={{ xs: 'column', sm: 'row' }} gap={2}>
+          {Object.entries({
+            start_date: 'Début',
+            requested_end_date: 'Fin souhaitée',
+            planned_end_date: 'Fin planifiée',
+          }).map(([key, label]) => (
+            <Box
+              key={key}
+              sx={{
+                flex: 1,
+                borderTop: '3px solid',
+                borderColor:
+                  key === 'planned_end_date'
+                    ? 'secondary.main'
+                    : 'primary.main',
+                pt: 1,
+              }}
+            >
+              <Typography variant="caption">{label}</Typography>
+              <Typography>{date(key)}</Typography>
+            </Box>
+          ))}
+        </Stack>
+        {typeof study.planned_end_date === 'string' &&
+          typeof study.requested_end_date === 'string' &&
+          study.planned_end_date > study.requested_end_date && (
+            <Alert severity="warning" sx={{ mt: 2 }}>
+              La fin planifiée dépasse la date souhaitée.
+            </Alert>
+          )}
+      </Paper>
+      <Paper variant="outlined" sx={{ p: 2 }}>
+        <Typography variant="h6" gutterBottom>
+          Spécialités et ventilation du reste à charge
+        </Typography>
+        {!required.length && (
+          <Typography>Aucune spécialité renseignée.</Typography>
+        )}
+        {required.map((id, index) => {
+          const share = shares.find((s) => s.skill_id === id);
+          return (
+            <Box key={id} sx={{ mb: 2 }}>
+              <Typography>
+                {skills.find((s) => s.id === id)?.label ??
+                  'Spécialité non résolue'}{' '}
+                · {share ? `${share.percentage} %` : 'Non ventilée'}
+                {share && remaining !== null
+                  ? ` · ${formatHours(String((remaining * Number(share.percentage)) / 100))} h`
+                  : ''}
+              </Typography>
+              {share && (
+                <Box
+                  aria-hidden
+                  sx={{ height: 10, bgcolor: 'action.hover', mt: 1 }}
+                >
+                  <Box
+                    sx={{
+                      height: '100%',
+                      width: `${share.percentage}%`,
+                      bgcolor: index % 2 ? 'secondary.main' : 'primary.main',
+                    }}
+                  />
+                </Box>
+              )}
+            </Box>
+          );
+        })}
+      </Paper>
+      <Paper variant="outlined" sx={{ p: 2 }}>
+        <Typography variant="h6" gutterBottom>
+          Besoin et description
+        </Typography>
+        <Typography sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+          {value('description')}
+        </Typography>
+      </Paper>
+      {group('Interlocuteurs et financement', {
+        client: 'Client',
+        beneficiary: 'Bénéficiaire',
+        prescriber: 'Prescripteur',
+        technical_contact: 'Correspondant technique',
+        budget_code: 'Code budget',
+      })}
+      <Typography variant="body2">
+        RAC :{' '}
+        {typeof study.is_rac === 'boolean'
+          ? study.is_rac
+            ? 'Oui'
+            : 'Non'
+          : 'Non renseigné'}{' '}
+        · Innovation :{' '}
+        {typeof study.is_innovation === 'boolean'
+          ? study.is_innovation
+            ? 'Oui'
+            : 'Non'
+          : 'Non renseigné'}
+      </Typography>
+      {study.created_at || study.updated_at ? (
+        <Typography variant="caption">
+          Création : {date('created_at')} · Dernière modification :{' '}
+          {date('updated_at')}
+        </Typography>
+      ) : null}
+      {study.projected_hours !== undefined && (
+        <Typography variant="body2">
+          Projection sur la période : {value('projected_hours')} h ·{' '}
+          {date('projection_start')} → {date('projection_end')}
+        </Typography>
+      )}
+    </Stack>
+  );
+}

@@ -93,7 +93,14 @@ it('compare un besoin sans création, sauvegarde ou transfert', async () => {
     { skill_id: 'm', percentage: '80' },
     { skill_id: 'e', percentage: '20' },
   ]);
-  expect(screen.getAllByRole('button')).toHaveLength(1);
+  expect(
+    screen.getByRole('button', {
+      name: 'Détail mensuel avant / après — Accueil A',
+    }),
+  ).toBeVisible();
+  expect(
+    screen.queryByRole('button', { name: /Transférer|Appliquer|Sauvegarder/ }),
+  ).toBeNull();
   fireEvent.change(screen.getByLabelText(/^Charge estimée/), {
     target: { value: '30' },
   });

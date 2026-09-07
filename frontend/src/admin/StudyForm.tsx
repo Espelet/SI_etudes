@@ -1,6 +1,10 @@
 import { useState } from 'react';
 import {
   Alert,
+  Box,
+  Stepper,
+  Step,
+  StepLabel,
   Button,
   Checkbox,
   FormControlLabel,
@@ -9,7 +13,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocation } from 'react-router-dom';
 import { useApi } from './api';
 import { blankDemand, useStudyOptions, studyNatures } from './studyFormData';
@@ -20,11 +24,13 @@ export function DemandFields({
   onChange,
   options,
   simulation = false,
+  planning = true,
 }: {
   value: Demand;
   onChange: (value: Demand) => void;
   options: StudyOptions;
   simulation?: boolean;
+  planning?: boolean;
 }) {
   const set = (key: keyof Demand, next: string | string[]) =>
     onChange({ ...value, [key]: next });
@@ -119,16 +125,19 @@ export function DemandFields({
           </MenuItem>
         ))}
       </TextField>
-      <TextField
-        type="number"
-        required={simulation}
-        label="Charge estimée (h)"
-        value={value.planned_hours}
-        onChange={(e) => set('planned_hours', e.target.value)}
-        slotProps={{ htmlInput: { min: 0, step: 0.01, max: 99999999.99 } }}
-      />
-      {(['start_date', 'requested_end_date', 'planned_end_date'] as const).map(
-        (key, i) => (
+      {planning && (
+        <TextField
+          type="number"
+          required={simulation}
+          label="Charge estimée (h)"
+          value={value.planned_hours}
+          onChange={(e) => set('planned_hours', e.target.value)}
+          slotProps={{ htmlInput: { min: 0, step: 0.01, max: 99999999.99 } }}
+        />
+      )}
+      {(['start_date', 'requested_end_date', 'planned_end_date'] as const)
+        .filter((key) => planning || key !== 'planned_end_date')
+        .map((key, i) => (
           <TextField
             key={key}
             type="date"
@@ -149,8 +158,7 @@ export function DemandFields({
               },
             }}
           />
-        ),
-      )}
+        ))}
     </>
   );
 }
@@ -165,7 +173,6 @@ export function StudyForm() {
     initial?.demand ?? blankDemand(),
   );
   const [fields, setFields] = useState({
-    reference: '',
     title: '',
     description: '',
     client: '',
@@ -183,18 +190,27 @@ export function StudyForm() {
   const options = useStudyOptions(),
     api = useApi(),
     cache = useQueryClient();
+  const me = useQuery({
+    queryKey: ['users', 'me'],
+    queryFn: () =>
+      api<{ role_code: string; permissions: string[] }>('/users/me'),
+  });
+  const canAssign =
+    me.data?.permissions.includes('assignments.manage') ?? false;
   const save = useMutation({
     mutationFn: async () => {
       const payload = {
         ...fields,
+        section_id: canAssign ? fields.section_id || null : null,
+        responsible_id: canAssign ? fields.responsible_id || null : null,
         site_id: demand.site_id,
         vehicle_park_id: demand.vehicle_park_id,
         priority_id: demand.priority_id,
         required_skill_ids: demand.required_skill_ids,
-        planned_hours: demand.planned_hours || null,
+        planned_hours: null,
         start_date: demand.start_date,
         requested_end_date: demand.requested_end_date,
-        planned_end_date: demand.planned_end_date || null,
+        planned_end_date: null,
         nature: nature || null,
         is_rac: rac,
         is_innovation: innovation,
@@ -213,7 +229,6 @@ export function StudyForm() {
     },
   });
   const labels = {
-    reference: 'Référence',
     title: 'Intitulé',
     description: 'Description',
     client: 'Client',
@@ -236,136 +251,185 @@ export function StudyForm() {
       {save.error && <Alert severity="error">{save.error.message}</Alert>}
       {save.isSuccess ? (
         <Alert severity="success">
-          Étude {save.data.reference} créée et affectée.
+          Étude {save.data.reference} créée.{' '}
+          {canAssign
+            ? 'Le RP peut maintenant la planifier.'
+            : 'En attente d’affectation locale.'}
         </Alert>
       ) : (
         options.data && (
           <>
-            <TextField
-              select
-              label="Nature de l’étude"
-              value={nature}
-              onChange={(e) => setNature(e.target.value)}
-            >
-              <MenuItem value="">À qualifier</MenuItem>
-              {studyNatures.map((n) => (
-                <MenuItem key={n} value={n}>
-                  {n}
-                </MenuItem>
+            <Stepper alternativeLabel activeStep={0}>
+              {[
+                'Décrire le besoin',
+                'Affectation locale',
+                'Planification RP',
+              ].map((label) => (
+                <Step key={label}>
+                  <StepLabel>{label}</StepLabel>
+                </Step>
               ))}
-            </TextField>
-            {Object.entries(labels).map(([key, label]) => (
+            </Stepper>
+            <Alert severity="info">
+              Référence automatique AAAA-MM-XXXX à l’enregistrement. Le
+              responsable affecté renseignera la charge estimée et la fin
+              planifiée.
+            </Alert>
+            <Box
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' },
+                gap: 2,
+              }}
+            >
+              <Typography variant="h6" sx={{ gridColumn: '1 / -1' }}>
+                1. Besoin et interlocuteurs
+              </Typography>
               <TextField
-                key={key}
-                required
-                label={label}
-                multiline={key === 'description'}
-                value={fields[key as keyof typeof labels]}
-                onChange={(e) =>
-                  setFields({ ...fields, [key]: e.target.value })
-                }
-                slotProps={{
-                  htmlInput: {
-                    maxLength:
-                      key === 'description'
-                        ? 10000
-                        : key === 'title'
-                          ? 240
-                          : key === 'reference'
-                            ? 60
+                select
+                label="Nature de l’étude"
+                value={nature}
+                onChange={(e) => setNature(e.target.value)}
+              >
+                <MenuItem value="">À qualifier</MenuItem>
+                {studyNatures.map((n) => (
+                  <MenuItem key={n} value={n}>
+                    {n}
+                  </MenuItem>
+                ))}
+              </TextField>
+              {Object.entries(labels).map(([key, label]) => (
+                <TextField
+                  key={key}
+                  required
+                  label={label}
+                  multiline={key === 'description'}
+                  value={fields[key as keyof typeof labels]}
+                  onChange={(e) =>
+                    setFields({ ...fields, [key]: e.target.value })
+                  }
+                  slotProps={{
+                    htmlInput: {
+                      maxLength:
+                        key === 'description'
+                          ? 10000
+                          : key === 'title'
+                            ? 240
                             : key === 'budget_code'
                               ? 80
                               : 160,
-                  },
+                    },
+                  }}
+                />
+              ))}
+              <Typography variant="h6" sx={{ gridColumn: '1 / -1' }}>
+                2. Périmètre et échéance souhaitée
+              </Typography>
+              <DemandFields
+                planning={false}
+                value={demand}
+                options={options.data}
+                onChange={(next) => {
+                  setDemand(next);
+                  if (next.site_id !== demand.site_id)
+                    setFields({
+                      ...fields,
+                      section_id: '',
+                      responsible_id: '',
+                    });
                 }}
               />
-            ))}
-            <DemandFields
-              value={demand}
-              options={options.data}
-              onChange={(next) => {
-                setDemand(next);
-                if (next.site_id !== demand.site_id)
-                  setFields({ ...fields, section_id: '', responsible_id: '' });
-              }}
-            />
-            <TextField
-              select
-              required
-              label="Section attribuée"
-              value={fields.section_id}
-              onChange={(e) =>
-                setFields({
-                  ...fields,
-                  section_id: e.target.value,
-                  responsible_id: '',
-                })
-              }
-            >
-              {options.data.sections
-                .filter((s) => s.site_id === demand.site_id)
-                .map((s) => (
+              {canAssign && (
+                <>
+                  <Typography variant="h6" sx={{ gridColumn: '1 / -1' }}>
+                    3. Affectation locale
+                  </Typography>
+                  <TextField
+                    select
+                    required
+                    label="Section attribuée"
+                    value={fields.section_id}
+                    onChange={(e) =>
+                      setFields({
+                        ...fields,
+                        section_id: e.target.value,
+                        responsible_id: '',
+                      })
+                    }
+                  >
+                    {options.data.sections
+                      .filter((s) => s.site_id === demand.site_id)
+                      .map((s) => (
+                        <MenuItem key={s.id} value={s.id}>
+                          {s.label}
+                        </MenuItem>
+                      ))}
+                  </TextField>
+                  <TextField
+                    select
+                    required
+                    label="Responsable de projet"
+                    value={fields.responsible_id}
+                    onChange={(e) =>
+                      setFields({ ...fields, responsible_id: e.target.value })
+                    }
+                  >
+                    {options.data.people
+                      .filter(
+                        (p) =>
+                          p.site_id === demand.site_id &&
+                          p.section_id === fields.section_id &&
+                          demand.required_skill_ids.every((id) =>
+                            p.specialities.some((s) => s.skill_id === id),
+                          ),
+                      )
+                      .map((p) => (
+                        <MenuItem key={p.id} value={p.id}>
+                          {p.name}
+                        </MenuItem>
+                      ))}
+                  </TextField>
+                </>
+              )}
+              <TextField
+                select
+                required
+                label="Statut"
+                value={fields.status_id}
+                onChange={(e) =>
+                  setFields({ ...fields, status_id: e.target.value })
+                }
+              >
+                {options.data.statuses.map((s) => (
                   <MenuItem key={s.id} value={s.id}>
                     {s.label}
                   </MenuItem>
                 ))}
-            </TextField>
-            <TextField
-              select
-              required
-              label="Responsable de projet"
-              value={fields.responsible_id}
-              onChange={(e) =>
-                setFields({ ...fields, responsible_id: e.target.value })
-              }
+              </TextField>
+              <FormControlLabel
+                label="RAC"
+                control={
+                  <Checkbox checked={rac} onChange={(_, v) => setRac(v)} />
+                }
+              />
+              <FormControlLabel
+                label="Innovation"
+                control={
+                  <Checkbox
+                    checked={innovation}
+                    onChange={(_, v) => setInnovation(v)}
+                  />
+                }
+              />
+            </Box>
+            <Button
+              type="submit"
+              variant="contained"
+              disabled={save.isPending || !me.data}
             >
-              {options.data.people
-                .filter(
-                  (p) =>
-                    p.site_id === demand.site_id &&
-                    p.section_id === fields.section_id &&
-                    demand.required_skill_ids.every((id) =>
-                      p.specialities.some((s) => s.skill_id === id),
-                    ),
-                )
-                .map((p) => (
-                  <MenuItem key={p.id} value={p.id}>
-                    {p.name}
-                  </MenuItem>
-                ))}
-            </TextField>
-            <TextField
-              select
-              required
-              label="Statut"
-              value={fields.status_id}
-              onChange={(e) =>
-                setFields({ ...fields, status_id: e.target.value })
-              }
-            >
-              {options.data.statuses.map((s) => (
-                <MenuItem key={s.id} value={s.id}>
-                  {s.label}
-                </MenuItem>
-              ))}
-            </TextField>
-            <FormControlLabel
-              label="RAC"
-              control={
-                <Checkbox checked={rac} onChange={(_, v) => setRac(v)} />
-              }
-            />
-            <FormControlLabel
-              label="Innovation"
-              control={
-                <Checkbox
-                  checked={innovation}
-                  onChange={(_, v) => setInnovation(v)}
-                />
-              }
-            />
-            <Button type="submit" variant="contained" disabled={save.isPending}>
-              Créer et affecter l’étude
+              {canAssign
+                ? 'Créer et affecter l’étude'
+                : 'Créer l’étude à affecter'}
             </Button>
           </>
         )

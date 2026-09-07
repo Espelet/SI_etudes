@@ -1,8 +1,9 @@
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
+from app.modules.studies.distribution import StudySkillShare
 from app.modules.studies.models import (
     Study,
     StudyAssignment,
@@ -19,6 +20,16 @@ class StudyRepository:
 
     def get(self, study_id: UUID) -> Study | None:
         return self.session.get(Study, study_id)
+
+    def next_reference_number(self, month: str) -> int:
+        return int(
+            self.session.execute(
+                text("""INSERT INTO study_reference_counters(month, value)
+            VALUES (:month, 1) ON CONFLICT (month) DO UPDATE
+            SET value = study_reference_counters.value + 1 RETURNING value"""),
+                {"month": month},
+            ).scalar_one()
+        )
 
     def assignment(self, study_id: UUID) -> StudyAssignment | None:
         return self.session.scalar(
@@ -81,12 +92,43 @@ class StudyRepository:
             )
         )
 
-    def set_skills(self, study_id: UUID, skill_ids: list[UUID]) -> None:
+    def distribution(self, study_id: UUID) -> list[StudySkillShare]:
+        rows = self.session.scalars(
+            select(StudyRequiredSkill)
+            .where(
+                StudyRequiredSkill.study_id == study_id, StudyRequiredSkill.percentage.is_not(None)
+            )
+            .order_by(StudyRequiredSkill.skill_id)
+        )
+        return [
+            StudySkillShare(skill_id=r.skill_id, percentage=r.percentage)
+            for r in rows
+            if r.percentage is not None
+        ]
+
+    def set_distribution(self, study_id: UUID, shares: list[StudySkillShare]) -> None:
         self.session.query(StudyRequiredSkill).filter(
             StudyRequiredSkill.study_id == study_id
         ).delete()
         self.session.add_all(
-            [StudyRequiredSkill(study_id=study_id, skill_id=skill_id) for skill_id in skill_ids]
+            [
+                StudyRequiredSkill(study_id=study_id, skill_id=s.skill_id, percentage=s.percentage)
+                for s in shares
+            ]
+        )
+
+    def set_skills(self, study_id: UUID, skill_ids: list[UUID]) -> None:
+        previous = {s.skill_id: s.percentage for s in self.distribution(study_id)}
+        self.session.query(StudyRequiredSkill).filter(
+            StudyRequiredSkill.study_id == study_id
+        ).delete()
+        self.session.add_all(
+            [
+                StudyRequiredSkill(
+                    study_id=study_id, skill_id=skill_id, percentage=previous.get(skill_id)
+                )
+                for skill_id in skill_ids
+            ]
         )
 
     def set_assignment(self, study_id: UUID, responsible_id: UUID, assigned_by_id: UUID) -> None:

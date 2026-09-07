@@ -14,7 +14,13 @@ export interface CapacityMonth {
 }
 const hours = (value: string) =>
   Number(value).toLocaleString('fr-FR', { maximumFractionDigits: 4 });
-export function CapacityMonths({ rows }: { rows: CapacityMonth[] }) {
+export function CapacityMonths({
+  rows,
+  showStudies = true,
+}: {
+  rows: CapacityMonth[];
+  showStudies?: boolean;
+}) {
   return (
     <Box sx={{ overflowX: 'auto' }}>
       {!rows.length ? (
@@ -30,7 +36,7 @@ export function CapacityMonths({ rows }: { rows: CapacityMonth[] }) {
               <th>Capacité (h)</th>
               <th>Dépassement (h)</th>
               <th>Diagnostic</th>
-              <th>Études concernées</th>
+              {showStudies && <th>Études concernées</th>}
             </tr>
           </thead>
           <tbody>
@@ -58,7 +64,7 @@ export function CapacityMonths({ rows }: { rows: CapacityMonth[] }) {
                     ? ' · Aucune capacité'
                     : ''}
                 </td>
-                <td>{r.study_references.join(', ') || '—'}</td>
+                {showStudies && <td>{r.study_references.join(', ') || '—'}</td>}
               </tr>
             ))}
           </tbody>

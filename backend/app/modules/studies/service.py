@@ -1,5 +1,7 @@
+from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -12,7 +14,14 @@ from app.modules.studies.distribution import StudyDistributionWrite
 from app.modules.studies.models import Study
 from app.modules.studies.nature import StudyNature
 from app.modules.studies.repository import StudyRepository
-from app.modules.studies.schemas import StudyPage, StudyRead, StudyReferenceRead, StudyWrite
+from app.modules.studies.schemas import (
+    StudyAssignmentWrite,
+    StudyPage,
+    StudyPlanningWrite,
+    StudyRead,
+    StudyReferenceRead,
+    StudyWrite,
+)
 from app.modules.users.repository import UserRepository
 
 
@@ -21,8 +30,6 @@ def study_read(repository: StudyRepository, study: Study) -> StudyRead:
         study.planned_hours - study.consumed_hours if study.planned_hours is not None else None
     )
     assignment = repository.assignment(study.id)
-    if assignment is None:
-        raise RuntimeError("Une étude doit avoir un responsable")
     return StudyRead(
         id=study.id,
         reference=study.reference,
@@ -47,9 +54,9 @@ def study_read(repository: StudyRepository, study: Study) -> StudyRead:
         status_id=study.status_id,
         site_id=study.site_id,
         section_id=study.section_id,
-        responsible_id=assignment.responsible_id,
+        responsible_id=assignment.responsible_id if assignment else None,
         required_skill_ids=repository.skills(study.id),
-        skill_distribution=study.skill_distribution or [],
+        skill_distribution=repository.distribution(study.id),
         created_at=study.created_at,
         updated_at=study.updated_at,
     )
@@ -64,6 +71,59 @@ class StudyService:
 
     def can_manage(self) -> bool:
         return "studies.manage" in self.actor.permissions
+
+    def assign(self, study_id: UUID, payload: StudyAssignmentWrite) -> StudyRead:
+        lock_and_authorize(UserRepository(self.session), self.actor, "studies.manage")
+        if self.actor.role_code not in ("PILOTE_LOCAL", "CHEF_SECTION", "ADMIN"):
+            raise DomainError(403, "L’affectation relève du pilote local")
+        before = self.get(study_id)
+        self.check_section(payload.section_id)
+        updated = before.model_copy(update=payload.model_dump())
+        self.validate(updated)
+        study = self.studies.get(study_id)
+        assert study is not None
+        study.section_id = payload.section_id
+        self.studies.set_assignment(study_id, payload.responsible_id, self.actor.id)
+        self.session.flush()
+        after = study_read(self.studies, study)
+        self.audit.add(
+            self.actor.id,
+            "assigned",
+            "studies",
+            study_id,
+            before.model_dump(mode="json"),
+            after.model_dump(mode="json"),
+        )
+        self.session.commit()
+        return after
+
+    def plan(self, study_id: UUID, payload: StudyPlanningWrite) -> StudyRead:
+        lock_and_authorize(UserRepository(self.session), self.actor, "studies.read.assigned")
+        if self.actor.role_code not in (
+            "RESPONSABLE_PROJET",
+            "CHEF_SECTION",
+            "ADMIN",
+        ) or not self.studies.is_responsible(self.actor.id, study_id):
+            raise DomainError(403, "Seul le responsable affecté peut planifier cette étude")
+        before = self.get(study_id)
+        if payload.planned_end_date < before.start_date:
+            raise DomainError(422, "La fin planifiée doit suivre le début")
+        study = self.studies.get(study_id)
+        assert study is not None
+        study.planned_hours = payload.planned_hours
+        study.planned_end_date = payload.planned_end_date
+        self.session.flush()
+        after = study_read(self.studies, study)
+        self.audit.add(
+            self.actor.id,
+            "planned",
+            "studies",
+            study_id,
+            before.model_dump(mode="json"),
+            after.model_dump(mode="json"),
+        )
+        self.session.commit()
+        return after
 
     def management_site(self) -> UUID | None:
         from app.modules.planning.service import PlanningService
@@ -80,7 +140,7 @@ class StudyService:
 
         return PlanningService(self.session, self.actor).scope()[1]
 
-    def check_section(self, section_id: UUID) -> None:
+    def check_section(self, section_id: UUID | None) -> None:
         from app.modules.planning.service import PlanningService
 
         _, section = PlanningService(self.session, self.actor).scope()
@@ -111,11 +171,12 @@ class StudyService:
             skill = self.references.get("skills", skill_id)
             if skill is None or not skill.is_active:
                 raise DomainError(422, "Spécialité absente ou désactivée")
-        if not set(skill_ids).issubset(self.studies.user_skills(current.responsible_id)):
+        if current.responsible_id is None or not set(skill_ids).issubset(
+            self.studies.user_skills(current.responsible_id)
+        ):
             raise DomainError(422, "Le responsable doit détenir les deux spécialités")
         before = current.model_dump(mode="json")
-        study.skill_distribution = [share.model_dump(mode="json") for share in payload.shares]
-        self.studies.set_skills(study_id, skill_ids)
+        self.studies.set_distribution(study_id, payload.shares)
         self.session.flush()
         result = study_read(self.studies, study)
         after = result.model_dump(mode="json")
@@ -174,14 +235,21 @@ class StudyService:
         for resource, item_id in (
             ("vehicle-parks", payload.vehicle_park_id),
             ("sites", payload.site_id),
-            ("sections", payload.section_id),
             *[("skills", item) for item in payload.required_skill_ids],
         ):
             item = self.references.get(resource, item_id)
             if item is None or not item.is_active:
                 raise DomainError(422, "Référence obligatoire absente ou désactivée")
+        statuses = {item.id for item in self.studies.statuses() if item.is_active}
+        priorities = {item.id for item in self.studies.priorities() if item.is_active}
+        if payload.status_id not in statuses or payload.priority_id not in priorities:
+            raise DomainError(422, "Statut ou priorité absent ou désactivé")
+        if payload.section_id is None and payload.responsible_id is None:
+            return
+        if payload.section_id is None or payload.responsible_id is None:
+            raise DomainError(422, "Choisir ensemble la section et le responsable")
         section = self.references.get("sections", payload.section_id)
-        if not isinstance(section, Section):
+        if not isinstance(section, Section) or not section.is_active:
             raise DomainError(422, "Section introuvable")
         if section.site_id != payload.site_id:
             raise DomainError(422, "La section doit appartenir au site sélectionné")
@@ -212,16 +280,42 @@ class StudyService:
         if study:
             self.check_site(study.site_id)
             self.check_section(study.section_id)
+        if study is None:
+            if payload.planned_hours is not None or payload.planned_end_date is not None:
+                raise DomainError(422, "La charge et la fin planifiée seront renseignées par le RP")
+            if self.actor.role_code == "PILOTE_CENTRAL" and (
+                payload.section_id or payload.responsible_id
+            ):
+                raise DomainError(403, "L’affectation relève du pilote local")
+        else:
+            current = study_read(self.studies, study)
+            if (
+                payload.planned_hours != current.planned_hours
+                or payload.planned_end_date != current.planned_end_date
+            ):
+                raise DomainError(403, "Utiliser la planification réservée au RP affecté")
+            if payload.reference != current.reference:
+                raise DomainError(422, "La référence ne peut pas être modifiée")
+            if (payload.section_id, payload.responsible_id) != (
+                current.section_id,
+                current.responsible_id,
+            ):
+                raise DomainError(403, "Utiliser l’affectation locale dédiée")
         if (
             study
-            and study.skill_distribution
+            and self.studies.distribution(study.id)
             and set(payload.required_skill_ids)
-            != {UUID(share["skill_id"]) for share in study.skill_distribution}
+            != {share.skill_id for share in self.studies.distribution(study.id)}
         ):
             raise DomainError(422, "Modifier les spécialités depuis la ventilation de l’étude")
         before = study_read(self.studies, study).model_dump(mode="json") if study else None
         try:
             if study is None:
+                month = datetime.now(ZoneInfo("Europe/Paris")).strftime("%Y-%m")
+                number = self.studies.next_reference_number(month)
+                if number > 9999:
+                    raise DomainError(409, "Compteur mensuel des études épuisé")
+                payload = payload.model_copy(update={"reference": f"{month}-{number:04d}"})
                 study = Study(
                     created_by_id=self.actor.id,
                     consumed_hours=Decimal("0"),
@@ -236,7 +330,8 @@ class StudyService:
                     if key != "nature" or "nature" in payload.model_fields_set:
                         setattr(study, key, value)
             self.studies.set_skills(study.id, payload.required_skill_ids)
-            self.studies.set_assignment(study.id, payload.responsible_id, self.actor.id)
+            if payload.responsible_id is not None:
+                self.studies.set_assignment(study.id, payload.responsible_id, self.actor.id)
             self.session.flush()
             result = study_read(self.studies, study)
             after = result.model_dump(mode="json")
