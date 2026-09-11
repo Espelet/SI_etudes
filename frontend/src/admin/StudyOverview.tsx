@@ -1,3 +1,4 @@
+import { StudyPlanningHistory } from './StudyPlanningHistory';
 import { Alert, Box, Chip, Paper, Stack, Typography } from '@mui/material';
 import { formatHours } from './formatHours';
 
@@ -65,9 +66,22 @@ export function StudyOverview({
   );
   return (
     <Stack gap={2}>
+      {study.status_code === 'BLOQUEE' && (
+        <Alert severity="warning">Blocage : {value('block_reason')}</Alert>
+      )}
       <Typography variant="overline">{value('reference')}</Typography>
       <Typography variant="h5">{value('title')}</Typography>
       <Stack direction="row" gap={1} flexWrap="wrap">
+        {Boolean(study.workflow_stage) && (
+          <Chip
+            color="warning"
+            label={
+              study.workflow_stage === 'section'
+                ? 'Validation chef de section attendue'
+                : 'Validation pilote local attendue'
+            }
+          />
+        )}
         {['status', 'priority', 'nature'].map((key) => (
           <Chip
             key={key}
@@ -75,10 +89,6 @@ export function StudyOverview({
           />
         ))}
       </Stack>
-      {!!(study.replanning || study.requires_replanning) && (
-        <Alert severity="warning">À replanifier</Alert>
-      )}
-      {!!study.late && <Alert severity="warning">En retard</Alert>}
       {group('Affectation et véhicule', {
         responsible: 'Responsable de projet',
         site: 'Site',
@@ -186,6 +196,7 @@ export function StudyOverview({
             </Alert>
           )}
       </Paper>
+      {typeof study.id === 'string' && <StudyPlanningHistory id={study.id} />}
       <Paper variant="outlined" sx={{ p: 2 }}>
         <Typography variant="h6" gutterBottom>
           Spécialités et ventilation du reste à charge

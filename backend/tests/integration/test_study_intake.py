@@ -75,32 +75,50 @@ def test_central_intake_local_assignment_and_rp_planning(api: ApiFixture) -> Non
     report = api.client.get("/api/v1/planning/load-plan", headers=api.headers("intake-local"))
     assert report.status_code == 200, report.text
     assert any(s["id"] == study["id"] for s in report.json()["studies"])
+    portfolio = api.client.get(
+        "/api/v1/planning/overview?start_date=2050-01-01&end_date=2050-01-01"
+        "&portfolio=true&finished=false",
+        headers=api.headers("intake-local"),
+    )
+    assert portfolio.status_code == 200, portfolio.text
+    assert any(s["id"] == study["id"] for s in portfolio.json()["studies"])
+    completed = api.client.get(
+        "/api/v1/planning/overview?start_date=2050-01-01&end_date=2050-01-01"
+        "&portfolio=true&finished=true",
+        headers=api.headers("intake-local"),
+    )
+    assert completed.status_code == 200
+    assert not any(s["id"] == study["id"] for s in completed.json()["studies"])
+    # The central must validate before local assignment.
+    assert (
+        api.client.put(
+            path + "/assignment", headers=api.headers("intake-local"), json=assignment
+        ).status_code
+        == 422
+    )
+    validated = api.client.put(
+        path + "/lifecycle", headers=api.headers("intake-central"), json={"action": "validate"}
+    )
+    assert validated.status_code == 200
     assigned = api.client.put(
         path + "/assignment", headers=api.headers("intake-local"), json=assignment
     )
     assert assigned.status_code == 200, assigned.text
-    planning = {"planned_hours": "120", "planned_end_date": "2026-10-04"}
+    planning = {"planned_hours": "120", "planned_end_date": "2027-10-04"}
     assert (
         api.client.put(
             path + "/planning", headers=api.headers("intake-local"), json=planning
         ).status_code
         == 403
     )
-    planned = api.client.put(path + "/planning", headers=api.headers("rp-studies"), json=planning)
-    assert planned.status_code == 200, planned.text
-    assert planned.json()["planned_hours"] == "120"
-    assert planned.json()["reference"] == study["reference"]
-    assert (
-        api.client.post(
-            "/api/v1/studies", headers=api.headers(), json=payload(ctx, planned_hours="10")
-        ).status_code
-        == 422
-    )
+    proposed = api.client.put(path + "/planning", headers=api.headers("rp-studies"), json=planning)
+    assert proposed.status_code == 200, proposed.text
+    assert proposed.json()["planned_hours"] is None
+    assert proposed.json()["workflow_stage"] == "section"
+    assert proposed.json()["reference"] == study["reference"]
     assert (
         api.client.put(
-            path + "/planning",
-            headers=api.headers("rp-studies"),
-            json={**planning, "planned_end_date": "2020-01-01"},
+            path + "/lifecycle", headers=api.headers("intake-local"), json={"action": "complete"}
         ).status_code
-        == 422
+        == 403
     )

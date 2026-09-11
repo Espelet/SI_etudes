@@ -1,5 +1,6 @@
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -33,7 +34,7 @@ class StudyWrite(BaseModel):
     start_date: date
     requested_end_date: date
     planned_end_date: date | None = None
-    status_id: UUID
+    status_id: UUID = UUID("00000000-0000-4000-8000-000000000020")
     site_id: UUID
     section_id: UUID | None = None
     responsible_id: UUID | None = None
@@ -56,6 +57,12 @@ class StudyWrite(BaseModel):
 
 
 class StudyRead(StudyWrite):
+    planning_index: str = "A"
+    workflow_stage: str | None = None
+    status: str = "Ouvert"
+    status_code: str = "OUVERTE"
+    validated_at: datetime | None = None
+    block_reason: str = ""
     skill_distribution: list[StudySkillShare] = Field(default_factory=list)
     id: UUID
     consumed_hours: Decimal
@@ -67,13 +74,20 @@ class StudyRead(StudyWrite):
 class StudyAssignmentWrite(BaseModel):
     model_config = ConfigDict(extra="forbid")
     section_id: UUID
-    responsible_id: UUID
+    responsible_id: UUID | None = None
 
 
 class StudyPlanningWrite(BaseModel):
+    comment: str = Field(default="", max_length=4000)
     model_config = ConfigDict(extra="forbid")
     planned_hours: Decimal = Field(ge=0, max_digits=10, decimal_places=2)
     planned_end_date: date
+
+
+class StudyLifecycleWrite(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    action: Literal["validate", "block", "unblock", "complete"]
+    reason: str = Field(default="", max_length=4000)
 
 
 class StudyPage(BaseModel):

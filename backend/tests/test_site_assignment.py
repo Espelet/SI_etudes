@@ -37,6 +37,7 @@ def fixture() -> tuple[ReportRead, list[WorkforceRead], StudyOptions]:
             "updated_at": datetime.now(UTC),
             "start_date": "2026-09-07",
             "requested_end_date": "2026-09-07",
+            "planned_end_date": "2026-09-07",
             "responsible": "RP test",
             "section": "Section",
             "site": "Site A",
@@ -150,12 +151,38 @@ def test_site_preview_is_read_only_and_orders_by_additional_excess() -> None:
         patch("app.modules.planning.site_assignment.date") as clock,
     ):
         clock.today.return_value = report.start_date
+        clock.side_effect = date
         result = service.preview(demand)
-        assert [c.site for c in result.candidates] == ["Site A", "Site B"]
+        assert [c.site for c in result.candidates] == ["Site B", "Site A"]
         assert [c.additional_excess for c in result.candidates] == [0, 0]
+        assert result.candidates[1].feasibility == "Déficit identifié"
+        assert result.candidates[1].deadline_deficit == 10
+        assert result.candidates[0].feasibility == "Capacité suffisante"
+        assert result.candidates[0].deadline_deficit == 0
+        report.studies[0].park_priority = "P2"
+        prioritized = service.preview(demand)
+        local = next(c for c in prioritized.candidates if c.site == "Site A")
+        assert local.deadline_deficit == 0
+        assert sum(m.hours for m in local.displacements) == 10
+        assert all(
+            r.load <= max(b.load, b.capacity)
+            for r in local.after
+            for b in local.before
+            if (r.month, r.skill_id) == (b.month, b.skill_id)
+        )
+        report.studies[0].park_priority = "P1"
         heavy = service.preview(demand.model_copy(update={"hours": Decimal(1000)}))
         assert [c.site for c in heavy.candidates] == ["Site B", "Site A"]
-        assert heavy.candidates[1].additional_excess - heavy.candidates[0].additional_excess == 10
+        assert all(c.additional_excess == 0 for c in heavy.candidates)
+        assert all(c.deadline_deficit > 0 for c in heavy.candidates)
+        assert all(c.feasibility == "Déficit identifié" for c in heavy.candidates)
+        assert sum(b.required for b in heavy.candidates[0].budgets) == 1000
+        report.studies[0].planned_end_date = None
+        incomplete = service.preview(demand)
+        assert (
+            next(c for c in incomplete.candidates if c.site == "Site A").feasibility
+            == "Données insuffisantes"
+        )
         people[1].daily_hours = Decimal(0)
         no_capacity = service.preview(demand)
         assert no_capacity.candidates[-1].missing_capacity

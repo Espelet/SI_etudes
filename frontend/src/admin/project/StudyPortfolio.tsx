@@ -1,5 +1,5 @@
 import { StudyOverview } from '../StudyOverview';
-import { StudyPlanning } from '../StudyWorkflow';
+import { StudyReviewWorkflow } from '../StudyReviewWorkflow';
 import { StudyList } from '../StudyList';
 import { ActiveFilters } from '../ActiveFilters';
 import { useState } from 'react';
@@ -151,7 +151,6 @@ export function StudyPortfolio({
           onChange={(e) => setAlert(e.target.value)}
         >
           <MenuItem value="">Toutes</MenuItem>
-          <MenuItem value="replanning">À replanifier</MenuItem>
           <MenuItem value="unestimated">Sans estimation</MenuItem>
         </TextField>
         <TextField
@@ -206,6 +205,7 @@ export function StudyPortfolio({
         </Alert>
       )}
       <StudyList
+        skills={skills.data ?? []}
         key={JSON.stringify([
           search,
           park,
@@ -250,6 +250,9 @@ export function StudyPortfolio({
           )}
           {detail.data && (
             <>
+              {selected && (
+                <StudyReviewWorkflow key={selected.id} id={selected.id} />
+              )}
               <StudyOverview
                 study={{ ...selected, ...detail.data }}
                 labels={{ park: selected?.vehicle_park }}
@@ -257,15 +260,6 @@ export function StudyPortfolio({
               />
               {skills.error && (
                 <Alert severity="error">{skills.error.message}</Alert>
-              )}
-              {selected && (
-                <StudyPlanning
-                  key={selected.id}
-                  id={selected.id}
-                  hours={detail.data.planned_hours as string | null}
-                  end={detail.data.planned_end_date as string | null}
-                  start={String(detail.data.start_date ?? '')}
-                />
               )}
               <Button
                 variant="contained"

@@ -3,6 +3,8 @@ export interface Study {
   reference: string;
   title: string;
   vehicle_park: string;
+  site?: string;
+  skill_distribution?: { skill_id: string; percentage: string }[];
   priority: string;
   status: string;
   planned_hours: string | null;

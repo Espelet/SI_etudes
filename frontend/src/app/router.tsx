@@ -1,4 +1,5 @@
 import { DocumentWorkspace } from '../admin/DocumentWorkspace';
+import { ExportWorkspace } from '../admin/ExportWorkspace';
 import { ProjectWorkspace } from '../admin/ProjectWorkspace';
 import { WeeklyReviewWorkspace } from '../admin/WeeklyReviewWorkspace';
 import { createBrowserRouter, Outlet } from 'react-router-dom';
@@ -33,6 +34,7 @@ export const router = createBrowserRouter([
           { index: true, element: <UserPage /> },
           { path: 'referentiels', element: <ReferencePage /> },
           { path: 'historique', element: <AuditPage /> },
+          { path: 'exports', element: <ExportWorkspace /> },
           { path: 'planification', element: <ReportWorkspace /> },
           { path: 'pilotage', element: <ReportWorkspace mode="overview" /> },
           { path: 'equipe', element: <WorkforceWorkspace /> },

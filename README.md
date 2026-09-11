@@ -1,5 +1,37 @@
 # SI Études — SMITer
 
+## Démarrage hors ligne
+
+Une première préparation avec Internet télécharge les images PostgreSQL, Keycloak
+et pgAdmin et construit les images applicatives, dépendances comprises :
+
+```sh
+make prepare-offline
+```
+
+Ensuite, même sans Internet :
+
+```sh
+make up-offline
+```
+
+Sur une base neuve uniquement, initialiser ensuite le premier administrateur avec
+`make bootstrap-dev-admin`. Cette opération n’est plus répétée à chaque démarrage.
+
+Cette commande démarre l’environnement de développement avec l’identité Keycloak
+locale et pgAdmin. `make up-dev-admin`, `make up-identity` et `make up` ne forcent
+plus de reconstruction et interdisent le téléchargement d’images au démarrage.
+Le backend lance directement les exécutables de son environnement Python intégré,
+y compris les migrations ; aucune installation de dépendances au lancement.
+
+Les images doivent rester disponibles dans Docker : après un nettoyage des images
+ou sur une nouvelle machine, refaire `make prepare-offline` avec Internet. Cette
+préparation sert aussi à intégrer des changements de code ou de dépendances dans
+les images. Le démarrage hors ligne réutilise la dernière version construite.
+Une configuration utilisant un fournisseur d’identité distant reste dépendante de
+son accès ; `up-offline` utilise le Keycloak local. Le mode watch habituel conserve
+ses règles de reconstruction lors des changements de fichiers de dépendances.
+
 Socle technique du Batch 00 : une page d'accueil React interroge une API FastAPI,
 qui vérifie sa connexion PostgreSQL. Aucune fonctionnalité métier n'est implémentée.
 

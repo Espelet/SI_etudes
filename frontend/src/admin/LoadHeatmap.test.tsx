@@ -1,7 +1,78 @@
+vi.mock('./StudyReviewWorkflow', () => ({ StudyReviewWorkflow: () => null }));
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { expect, it } from 'vitest';
+import { expect, it, vi, beforeEach, afterEach } from 'vitest';
+vi.mock('./StudyPlanningHistory', () => ({ StudyPlanningHistory: () => null }));
 import { LoadHeatmap } from './LoadHeatmap';
 import type { CapacityMonth } from './CapacityMonths';
+import type { Report } from './ReportWorkspace';
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-09-08T12:00:00'));
+});
+afterEach(() => vi.useRealTimers());
+
+it('affiche uniquement les études du site et du mois sélectionnés', async () => {
+  const study = {
+    id: 'study',
+    reference: 'AUTO-1',
+    title: 'Réparation optique',
+    site_id: 'a',
+    park: 'Clio',
+    park_priority: 'P0',
+    priority: 'Urgente',
+    status: 'En cours',
+    responsible: 'RP test',
+    remaining_hours: '80',
+    requested_end_date: '2026-10-01',
+    planned_end_date: '2026-09-30',
+  } as Report['studies'][number];
+  render(
+    <LoadHeatmap
+      rows={[{ ...row, study_references: ['AUTO-1', 'AUTO-3', 'AUTO-4'] }]}
+      studies={[
+        { ...study, priority: 'P1', priority_rank: 20 },
+        { ...study, id: 'other', reference: 'AUTO-2' },
+        {
+          ...study,
+          id: 'third',
+          reference: 'AUTO-3',
+          park_priority: 'P1',
+          priority_rank: 0,
+        },
+        {
+          ...study,
+          id: 'fourth',
+          reference: 'AUTO-4',
+          priority: 'P0',
+          priority_rank: 30,
+        },
+      ]}
+    />,
+  );
+  fireEvent.click(
+    screen.getByRole('button', { name: /Site A · Mécanique · sept/ }),
+  );
+  const table = screen.getByRole('table', {
+    name: 'Études du mois sélectionné',
+  });
+  expect(within(table).getByRole('button', { name: /AUTO-1/ })).toBeVisible();
+  expect(within(table).queryByText('AUTO-2')).toBeNull();
+  expect(within(table).getAllByText('Clio (P0)')).toHaveLength(2);
+  expect(within(table).getAllByText('80 h')).toHaveLength(3);
+  const studyRows = within(table).getAllByRole('row');
+  expect(studyRows[1]).toHaveTextContent('AUTO-4');
+  expect(studyRows[2]).toHaveTextContent('AUTO-1');
+  expect(studyRows[3]).toHaveTextContent('AUTO-3');
+  fireEvent.click(within(table).getByRole('button', { name: /AUTO-1/ }));
+  const detail = screen.getByRole('dialog', { name: 'Fiche étude' });
+  expect(within(detail).getByText('Charge de travail')).toBeVisible();
+  fireEvent.click(
+    within(detail).getByRole('button', { name: 'Revenir aux études du mois' }),
+  );
+  expect(
+    await screen.findByRole('table', { name: 'Études du mois sélectionné' }),
+  ).toBeVisible();
+});
 
 const row: CapacityMonth = {
   site_id: 'a',
@@ -69,4 +140,25 @@ it('présente un état vide explicite', () => {
     'Aucune donnée capacitaire',
   );
   expect(screen.queryByRole('table')).toBeNull();
+});
+
+it('limite la carte aux dix-huit mois à partir du mois courant', () => {
+  render(
+    <LoadHeatmap
+      rows={[
+        { ...row, month: '2026-08-01' },
+        { ...row, month: '2026-09-01' },
+        { ...row, month: '2028-02-01' },
+        { ...row, month: '2028-03-01' },
+      ]}
+    />,
+  );
+  expect(
+    screen
+      .getAllByRole('button')
+      .filter((b) => b.getAttribute('aria-label')?.includes('Site A')),
+  ).toHaveLength(2);
+  expect(
+    screen.getByLabelText('Gradient de charge de 0 à 100 %'),
+  ).toBeVisible();
 });

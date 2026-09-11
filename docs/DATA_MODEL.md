@@ -1,5 +1,20 @@
 # Modèle de données
 
+## Correction 0027 — propositions et validations d’étude
+
+Le cycle RP → chef de section → pilote local, les indices de replanification,
+les blocages proposés par le RP et le transfert central avec reprise du circuit
+remplacent les transitions immédiates décrites historiquement ci-dessous.
+Voir [ADR 0007](adr/0007-study-review-workflow.md) pour les règles et la recette.
+
+
+## Correction 0026 — cycle de vie
+
+Validation centrale (`validated_at`), motif de blocage (`block_reason`) et références
+À planifier / À replanifier. Le statut effectif est calculé à partir des décisions,
+du plan, du consommé et de la date courante. Reprise auditée des plans existants.
+Voir [ADR 0006](adr/0006-study-lifecycle.md).
+
 ## Correction 0025 — étude avant affectation
 
 `studies.section_id` est nullable ; l’absence de `study_assignments` désigne une

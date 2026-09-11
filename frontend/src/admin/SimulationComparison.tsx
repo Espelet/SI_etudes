@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import {
   Box,
-  Checkbox,
-  FormControlLabel,
+  Button,
   MenuItem,
   Paper,
   Stack,
@@ -10,12 +9,18 @@ import {
   Typography,
 } from '@mui/material';
 import type { Comparison } from './SiteAssignmentWorkspace';
+import type { CapacityMonth } from './CapacityMonths';
 import { formatHours } from './formatHours';
 
-export function SimulationComparison({ result }: { result: Comparison }) {
-  const [selected, setSelected] = useState(
-    result.candidates.slice(0, 2).map((c) => c.site_id),
-  );
+export function SimulationComparison({
+  result,
+  selected,
+  onMonth,
+}: {
+  result: Comparison;
+  selected: string[];
+  onMonth: (site: string, after: CapacityMonth, before?: CapacityMonth) => void;
+}) {
   const skills = [
     ...new Map(
       result.candidates.flatMap((c) =>
@@ -45,30 +50,10 @@ export function SimulationComparison({ result }: { result: Comparison }) {
     <Stack gap={2}>
       <Typography variant="h6">Comparer les trajectoires mensuelles</Typography>
       <Typography variant="body2">
-        Sélectionnez deux ou trois sites. Gris : charge avant · Bleu : après ·
-        Orange : capacité. Même calendrier et même échelle pour chaque site.
+        Sélectionnez deux ou trois sites. Gris : charge existante · Bleu : ajout
+        simulé · Orange : capacité. Même calendrier et même échelle pour chaque
+        site.
       </Typography>
-      <Stack direction="row" flexWrap="wrap">
-        {result.candidates.map((c) => (
-          <FormControlLabel
-            key={c.site_id}
-            label={c.site}
-            control={
-              <Checkbox
-                checked={selected.includes(c.site_id)}
-                disabled={!selected.includes(c.site_id) && selected.length >= 3}
-                onChange={(_, checked) =>
-                  setSelected((current) =>
-                    checked
-                      ? [...current, c.site_id]
-                      : current.filter((id) => id !== c.site_id),
-                  )
-                }
-              />
-            }
-          />
-        ))}
-      </Stack>
       <TextField
         select
         label="Spécialité comparée"
@@ -112,6 +97,14 @@ export function SimulationComparison({ result }: { result: Comparison }) {
               return (
                 <Box key={month} sx={{ my: 2 }}>
                   <Typography variant="body2">{month.slice(0, 7)}</Typography>
+                  {after && (
+                    <Button
+                      size="small"
+                      onClick={() => onMonth(c.site, after, before)}
+                    >
+                      Voir les études — {c.site} · {month.slice(0, 7)}
+                    </Button>
+                  )}
                   {!after ? (
                     <Typography variant="caption">Données absentes</Typography>
                   ) : (
@@ -139,7 +132,15 @@ export function SimulationComparison({ result }: { result: Comparison }) {
                             width: `${(Number(after.load) / scale) * 100}%`,
                             bgcolor: '#1976d2',
                           }}
-                        />
+                        >
+                          <Box
+                            sx={{
+                              height: '100%',
+                              width: `${Number(after.load) > 0 ? ((Number(after.load) - Number(after.added_hours ?? 0)) / Number(after.load)) * 100 : 0}%`,
+                              bgcolor: 'grey.500',
+                            }}
+                          />
+                        </Box>
                         <Box
                           sx={{
                             position: 'absolute',
@@ -154,7 +155,17 @@ export function SimulationComparison({ result }: { result: Comparison }) {
                       <Typography variant="caption">
                         {before ? formatHours(before.load) : 'Non renseigné'} →{' '}
                         {formatHours(after.load)} h · capacité{' '}
-                        {formatHours(after.capacity)} h
+                        {formatHours(after.capacity)} h{' · Ajout simulé : '}
+                        {formatHours(
+                          String(
+                            Number(
+                              after.added_hours ??
+                                Number(after.load) - Number(before?.load ?? 0),
+                            ),
+                          ),
+                        )}{' '}
+                        h · Report reçu :{' '}
+                        {formatHours(after.received_hours ?? '0')} h
                         {after.uncertain_studies ? ' · À confirmer' : ''}
                       </Typography>
                     </>

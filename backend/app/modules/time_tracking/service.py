@@ -7,7 +7,10 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import DomainError
 from app.modules.administration.repository import AuditRepository
-from app.modules.studies.models import Study, StudyAssignment, StudyPriority, StudyStatus
+from app.modules.sites.models import Site
+from app.modules.studies.models import Study, StudyAssignment, StudyPriority
+from app.modules.studies.repository import StudyRepository
+from app.modules.studies.service import study_read
 from app.modules.time_tracking.models import ActivityCategory, TimeEntry
 from app.modules.time_tracking.schemas import (
     DashboardStudy,
@@ -153,11 +156,14 @@ class TimeTrackingService:
                 if study.planned_hours is not None
                 else None
             )
-            status = self.session.get(StudyStatus, study.status_id)
+            current = study_read(StudyRepository(self.session), study)
             park = self.session.get(VehiclePark, study.vehicle_park_id)
             priority = self.session.get(StudyPriority, study.priority_id)
+            site = self.session.get(Site, study.site_id)
             result.append(
                 DashboardStudy(
+                    site=site.label if site else "",
+                    skill_distribution=current.skill_distribution,
                     vehicle_park=park.label if park else "",
                     priority=priority.label if priority else "",
                     progress_percent=(
@@ -173,17 +179,8 @@ class TimeTrackingService:
                     remaining_hours=remaining,
                     requested_end_date=study.requested_end_date,
                     planned_end_date=study.planned_end_date,
-                    status=status.label if status else "",
-                    requires_replanning=(
-                        study.planned_hours is not None
-                        and study.consumed_hours > study.planned_hours
-                    )
-                    or (
-                        study.planned_end_date is not None
-                        and study.planned_end_date < date.today()
-                        and status is not None
-                        and status.code != "TERMINEE"
-                    ),
+                    status=current.status,
+                    requires_replanning=current.status_code == "A_REPLANIFIER",
                 )
             )
         return result

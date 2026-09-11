@@ -110,7 +110,7 @@ it('affiche les regroupements multisites sans navigation documentaire', async ()
     </QueryClientProvider>,
   );
   expect(
-    await screen.findByRole('table', { name: 'Sites et spécialités' }),
+    await screen.findByRole('table', { name: 'Carte de chaleur mensuelle' }),
   ).toBeVisible();
   expect(
     screen.getByRole('table', { name: 'Carte de chaleur mensuelle' }),
@@ -121,7 +121,9 @@ it('affiche les regroupements multisites sans navigation documentaire', async ()
     screen.getByRole('link', { name: 'Simulation par site' }),
   ).toBeVisible();
   expect(screen.queryByRole('link', { name: 'Scénarios centraux' })).toBeNull();
-  expect(screen.getByText('Électronique')).toBeVisible();
+  expect(
+    screen.queryByRole('table', { name: 'Sites et spécialités' }),
+  ).toBeNull();
   fireEvent.click(screen.getByText('Répartition par parc et nature d’étude'));
   expect(screen.getByText('Charge par site et nature d’étude')).toBeVisible();
   expect(screen.getByText('ETO')).toBeVisible();
@@ -141,7 +143,7 @@ it('affiche les regroupements multisites sans navigation documentaire', async ()
   fireEvent.change(screen.getByLabelText('Client'), {
     target: { value: 'Client test' },
   });
-  await screen.findByRole('table', { name: 'Sites et spécialités' });
+  await screen.findByRole('table', { name: 'Carte de chaleur mensuelle' });
 });
 
 it.each(['controle-pointages', 'equipe', 'affectation'])(
@@ -228,15 +230,23 @@ it('sépare synthèse et portefeuille et affiche En cours', async () => {
       <ReportWorkspace central mode="overview" />
     </QueryClientProvider>,
   );
-  expect(await screen.findByText('64 h')).toBeVisible();
-  expect(screen.getByText('En cours : 1')).toBeVisible();
+  expect(await screen.findByText('ETO-101 — Étude de test')).toBeVisible();
+  expect(
+    screen.queryByRole('tab', { name: 'Synthèse de pilotage' }),
+  ).toBeNull();
+  expect(
+    screen.getByRole('tab', { name: 'Portefeuilles d’études' }),
+  ).toHaveAttribute('aria-selected', 'true');
+  expect(screen.queryByLabelText('Début de consultation')).toBeNull();
+  expect(screen.queryByLabelText('Fin de consultation')).toBeNull();
+  fireEvent.click(screen.getByRole('tab', { name: 'Plan de charges' }));
+  await screen.findByText('Aucune donnée capacitaire sur ce périmètre.');
   expect(screen.queryByText('ETO-101 — Étude de test')).toBeNull();
-  fireEvent.click(screen.getByRole('tab', { name: 'Portefeuille d’études' }));
-  expect(screen.getByText('ETO-101 — Étude de test')).toBeVisible();
+  expect(screen.queryByText(/Consommé total/)).toBeNull();
+  expect(screen.queryByText(/^Période :/)).toBeNull();
   expect(
     screen.queryByRole('table', { name: 'Sites et spécialités' }),
   ).toBeNull();
-  fireEvent.click(screen.getByRole('tab', { name: 'Synthèse de pilotage' }));
-  expect(screen.queryByText('ETO-101 — Étude de test')).toBeNull();
-  expect(screen.getByText('64 h')).toBeVisible();
+  fireEvent.click(screen.getByRole('tab', { name: 'Portefeuilles d’études' }));
+  expect(await screen.findByText('ETO-101 — Étude de test')).toBeVisible();
 });

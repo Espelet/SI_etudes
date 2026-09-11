@@ -1,5 +1,51 @@
 # Frontend du pilote central
 
+## Organisation actualisée
+
+Pilotage regroupe désormais **Portefeuilles d’études** et **Plan de charges** ; la
+Synthèse de pilotage est supprimée. Les filtres sont conservés entre les pages.
+Le plan affiche un seul ensemble de filtres, sans période, consommé total ni
+tableau de dépassements par site. Ces suppressions concernent uniquement le front.
+La carte et ses fiches restent disponibles ; les priorités de parc puis d’étude
+sont triées P0, P1, P2. Les descriptions ci-dessous retracent les étapes antérieures.
+
+## Simulation par site — organisation et priorité
+
+Deux vues : **Choisir les sites** présente les diagnostics et la sélection de deux
+à trois sites ; **Trajectoires mensuelles** conserve cette sélection et compare
+les spécialités avec une échelle commune. Les alertes sont regroupées par mois.
+Les boutons mensuels des trajectoires et les alertes ouvrent le même tableau des
+études concurrentes : référence, titre, parc/priorité, priorité étude, statut,
+blocage, fin planifiée et reste à charge global. Les priorités P0 apparaissent d’abord.
+
+Règles confirmées par l’utilisateur :
+
+- Parc prioritaire en premier (P0, P1, P2), puis priorité de l’étude. Une priorité
+  égale ou supérieure est protégée ; seuls les travaux moins prioritaires et
+  suffisamment renseignés peuvent être déplacés.
+- Allocation mensuelle : utiliser d’abord les heures libres, puis remplacer si
+  nécessaire la charge moins prioritaire. Le plafond de chaque mois et spécialité
+  est `max(MACAP, charge initialement planifiée)`. La MACAP humaine reste inchangée.
+- Les heures retirées sont reportées dans les mois suivants avec le même plafond.
+  Les sources, destinations et volumes sont affichés. Les heures sans créneau
+  restent explicites : aucune charge ne disparaît du bilan.
+- La demande doit tenir avant la date souhaitée (aucune date planifiée à saisir).
+  Le déficit est calculé après priorisation. L’horizon de consultation couvre le
+  plan existant ou l’échéance demandée, augmenté de douze mois pour les reports ;
+  un reliquat au-delà de cet horizon reste affiché sans inventer une date.
+- La simulation ne modifie ni étude, ni affectation, ni maquette en base.
+
+Les reports peuvent retarder les études déplacées. La capacité suffisante pour la
+nouvelle étude ne garantit donc pas les échéances du portefeuille. Les diagnostics
+restent à confirmer localement (disponibilité des RP, dépendances et blocages).
+La précision affichée reste mensuelle ; les jours ouvrés servent à calculer les
+budgets, y compris pour un début ou une échéance en cours de mois.
+
+Fichiers concernés : SimulationResults, SimulationComparison, types de simulation,
+SiteAssignmentService et simulation_allocation ; tests associés. Aucun changement
+de schéma. Recette : sélection conservée, détail depuis les deux vues, plafonds,
+priorités égales protégées, priorité parc dominante, déficit et conservation des heures.
+
 ## Changements livrés
 
 Pilotage comporte deux sous-onglets : Synthèse de pilotage et Portefeuille d’études.
@@ -76,3 +122,93 @@ Fichiers : ReportWorkspace, CentralSummary, CapacityMonths, SiteAssignmentWorksp
 SimulationResults, formatHours et tests des écrans centraux. Aucune migration ni
 nouvelle dépendance. Validation : tests frontend, lint, typage, build et contrôle
 de santé du frontend Docker ; les calculs et permissions backend sont inchangés.
+
+### Lecture des conséquences des reports
+
+Les conséquences sont regroupées par étude dans un tableau : priorités, volume,
+trajets mensuels par spécialité, mois de fin initial et mois de fin simulé. Le
+mois estimé est le plus tardif entre la fin initiale et tous les reports de
+l’étude, y compris les autres spécialités. Toute heure sans créneau rend la fin
+indéterminée. Il s’agit d’une estimation mensuelle, sans modification du plan réel.
+Le détail d’un mois présente d’abord le besoin simulé, puis les études déplacées
+concernées et leurs fins estimées, avant le tableau complet des études concurrentes.
+
+Les reports par spécialité sont désormais résumés par volume total et passage du
+mois de fin initial au mois de fin simulé, sans liste des mouvements mois par mois.
+Le détail mensuel avant/après masque les lignes dont la charge reste identique ;
+les alertes de déplacement restent accessibles même si une substitution ne change
+pas le total mensuel. Une valeur avant inconnue reste visible.
+
+### Cycle d’étude et changement de site — 0027
+
+Les fiches comportent le circuit de propositions, l’indice courant et les décisions
+historisées. Le central dispose de « Changer de site » avec confirmation de la
+réinitialisation du circuit. L’ancien plan et les affectations sont conservés dans
+l’audit ; le plan courant et l’affectation sont retirés. Voir ADR 0007.
+
+Validation de cette correction : 55 tests frontend, 62 tests unitaires backend,
+5 tests d’intégration PostgreSQL (workflow, création, compteur, migrations), build,
+lint et typage. Les E2E navigateur n’ont pas été relancés ; le parcours est vérifié
+par les tests API et les tests de composants. Sauvegarde locale avant migration.
+
+### Fiche RP — actions contextuelles
+
+Pour une étude en cours, « Demander une replanification » ouvre le formulaire sans
+modifier le statut ni écrire en base. La soumission de la proposition déclenche
+le circuit existant. Pour une étude à replanifier, le formulaire est ouvert en tête
+de fiche, avant les informations détaillées. La première planification reste ouverte
+pour une étude à planifier. Une proposition déjà en validation reste affichée en attente.
+
+« Signaler un blocage » ouvre sa propre justification et son bouton de confirmation.
+Le bouton initial n’exige plus un commentaire préalable dans un autre champ ; seule
+la confirmation exige le motif. Aucun changement de permissions ni de migration.
+
+Le changement de site central est désormais accessible en bas de fiche via
+« Affecter à un autre site », qui révèle le choix et sa confirmation. L’indice
+est regroupé après le calendrier dans « Planification validée », avec un historique
+dépliable des replanifications validées : indice, charge, fin et commentaire.
+Les propositions en attente ou refusées restent dans l’historique des décisions.
+
+Correction du transfert : le statut devient directement **À planifier**, sans
+nouvelle validation centrale préalable. L’historique affiche « Changement de site :
+site de départ ==> site d’arrivée ». Les noms des sites sont conservés à la date
+du transfert ; les événements plus anciens sont affichés à partir des sites référencés.
+
+### Jeu de travail recalé sur la MACAP — 8 septembre 2026
+
+Commande `python -m app.rebalance_working` : essai transactionnel sans enregistrement ;
+`--apply` applique et audite le résultat. Les études sont ordonnées par priorité de
+parc puis d’étude et placées dans des fenêtres mensuelles respectant les capacités
+existantes par site et spécialité. Charges, consommés, personnel et MACAP ne changent
+pas. Le début et la fin planifiée sont recalés ; la fin souhaitée est repoussée au
+nouveau début uniquement si nécessaire à la cohérence des dates.
+Les études DEMO sans spécialité sont ventilées sur les capacités existantes du site.
+Le moteur réel des plans contrôle l’absence de surcharge avant tout commit.
+Cette opération est un recalage de fixtures audité, pas une validation métier du RP.
+Les anciens indices et demandes du workflow restent historiques.
+
+La carte de chaleur est limitée au mois courant et aux 17 mois suivants. Le gradient
+continu va du vert (0 %) au jaune (50 %) puis au rouge (100 %) ; la couleur sature
+à 100 %, mais les taux et dépassements réels restent affichés. Capacité nulle et
+données incertaines conservent leurs indications distinctes. Le calcul backend et
+les données au-delà de cet horizon restent inchangés.
+
+### En-têtes des portefeuilles
+
+Chaque colonne de données dispose d’un filtre et d’un tri dans son en-tête.
+Les filtres se cumulent avec le périmètre et les filtres de la page, avant pagination.
+Les dates et restes à charge sont triés chronologiquement/numériquement ; les
+estimations inconnues restent en fin de tri. La réinitialisation du tableau conserve
+les filtres de page. « Site » remplace Responsable/site/section. « Spécialités »
+affiche chaque libellé avec sa part ; une ventilation absente indique À qualifier.
+Le dashboard RP expose désormais le site et la ventilation structurée existante.
+
+Les filtres d’en-tête acceptent plusieurs valeurs sélectionnées ou saisies (Entrée).
+Les valeurs d’une colonne se combinent en OU et les colonnes en ET. Les spécialités
+sont affichées sans pourcentage dans le portefeuille ; la ventilation reste conservée
+pour les calculs et dans la fiche étude.
+
+Les tris d’en-tête sont cumulables : priorité selon l’ordre des clics, affichée
+par un numéro et des pastilles supprimables. Chaque colonne suit le cycle croissant,
+décroissant, sans tri. Les critères suivants départagent les égalités ; les valeurs
+non estimées restent en dernier pour le critère de charge.

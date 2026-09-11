@@ -1,5 +1,13 @@
 # Architecture
 
+## Correction 0027 — propositions et validations d’étude
+
+Le cycle RP → chef de section → pilote local, les indices de replanification,
+les blocages proposés par le RP et le transfert central avec reprise du circuit
+remplacent les transitions immédiates décrites historiquement ci-dessous.
+Voir [ADR 0007](adr/0007-study-review-workflow.md) pour les règles et la recette.
+
+
 ## Batch 00
 Monolithe modulaire dans un monorepo. React, TypeScript strict, Vite, Material UI,
 TanStack Query et React Router côté navigateur. FastAPI, Pydantic, SQLAlchemy 2,

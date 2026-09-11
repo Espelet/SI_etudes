@@ -15,6 +15,7 @@ from app.modules.exports.formatting import csv_bytes, json_text
 from app.modules.exports.repository import Bundle, ExportRepository, Row
 from app.modules.planning.reporting import ReportingService, ReportStudy, StudyFilters
 from app.modules.planning.service import PlanningService
+from app.modules.studies.lifecycle import LABELS, lifecycle_status
 from app.modules.users.repository import UserRepository
 
 
@@ -59,6 +60,18 @@ class ExportService:
         if (start is None) != (end is None) or (start and end and end < start):
             raise DomainError(422, "Période d’export invalide")
         for study in data["studies"]:
+            code = lifecycle_status(
+                statuses[study["status_id"]]["code"],
+                study.get("validated_at") is not None,
+                study["planned_hours"],
+                study["consumed_hours"],
+                study["planned_end_date"],
+                date.today(),
+            )
+            effective_id = next(
+                (key for key, value in statuses.items() if value["code"] == code),
+                study["status_id"],
+            )
             if start and end:
                 due = study["planned_end_date"] or study["requested_end_date"]
                 activity = any(
@@ -78,11 +91,6 @@ class ExportService:
                 if study["planned_hours"] is not None
                 else None
             )
-            # Invalid orphan studies are retained by unfiltered exports, not silently dropped.
-            if not responsible:
-                if not filters.model_dump(exclude_defaults=True):
-                    selected.append(study)
-                continue
             row = ReportStudy.model_validate(
                 {
                     **study,
@@ -101,11 +109,12 @@ class ExportService:
                     "park": parks[study["vehicle_park_id"]]["label"],
                     "park_priority": parks[study["vehicle_park_id"]]["priority"],
                     "priority": priorities[study["priority_id"]]["label"],
-                    "status": statuses[study["status_id"]]["label"],
+                    "status_id": effective_id,
+                    "status": LABELS[code],
+                    "status_code": code,
                     "finished": finished,
                     "late": not finished and due < date.today(),
-                    "replanning": not finished
-                    and (due < date.today() or remaining is not None and remaining < 0),
+                    "replanning": code == "A_REPLANIFIER",
                     "progress": study["consumed_hours"] / study["planned_hours"] * 100
                     if study["planned_hours"]
                     else None,
@@ -261,6 +270,16 @@ class ExportService:
                     "parc_json": parks[study["vehicle_park_id"]],
                     "priorite_json": priorities[study["priority_id"]],
                     "statut_json": statuses[study["status_id"]],
+                    "statut_effectif": LABELS[
+                        lifecycle_status(
+                            statuses[study["status_id"]]["code"],
+                            study.get("validated_at") is not None,
+                            study["planned_hours"],
+                            study["consumed_hours"],
+                            study["planned_end_date"],
+                            date.today(),
+                        )
+                    ],
                     "affectation_json": assignment,
                     "specialites_json": [
                         {**r, "libelle": skills[r["skill_id"]]["label"]} for r in links
@@ -286,6 +305,7 @@ class ExportService:
                     "parc_json",
                     "priorite_json",
                     "statut_json",
+                    "statut_effectif",
                     "affectation_json",
                     "specialites_json",
                     "reste_a_charge_heures",

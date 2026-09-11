@@ -182,7 +182,6 @@ export function StudyForm() {
     budget_code: '',
     section_id: initial?.section_id ?? '',
     responsible_id: initial?.responsible_id ?? '',
-    status_id: '',
   });
   const [nature, setNature] = useState('');
   const [rac, setRac] = useState(false),
@@ -253,7 +252,7 @@ export function StudyForm() {
         <Alert severity="success">
           Étude {save.data.reference} créée.{' '}
           {canAssign
-            ? 'Le RP peut maintenant la planifier.'
+            ? 'En attente de validation centrale avant planification par le RP.'
             : 'En attente d’affectation locale.'}
         </Alert>
       ) : (
@@ -261,8 +260,8 @@ export function StudyForm() {
           <>
             <Stepper alternativeLabel activeStep={0}>
               {[
-                'Décrire le besoin',
-                'Affectation locale',
+                'Création et affectation',
+                'Validation centrale',
                 'Planification RP',
               ].map((label) => (
                 <Step key={label}>
@@ -391,21 +390,7 @@ export function StudyForm() {
                   </TextField>
                 </>
               )}
-              <TextField
-                select
-                required
-                label="Statut"
-                value={fields.status_id}
-                onChange={(e) =>
-                  setFields({ ...fields, status_id: e.target.value })
-                }
-              >
-                {options.data.statuses.map((s) => (
-                  <MenuItem key={s.id} value={s.id}>
-                    {s.label}
-                  </MenuItem>
-                ))}
-              </TextField>
+
               <FormControlLabel
                 label="RAC"
                 control={

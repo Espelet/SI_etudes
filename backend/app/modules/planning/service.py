@@ -223,7 +223,10 @@ class PlanningService:
                 else None
             )
             late = not finished and end < today
-            replanning = not finished and (late or remaining is not None and remaining < 0)
+            from app.modules.studies.service import study_read
+
+            current = study_read(StudyRepository(self.session), study)
+            replanning = current.status_code == "A_REPLANIFIER"
             start = max(today, study.start_date)
             end = max(start, end)
             overlap = max(0, (min(end, period.end_date) - max(start, period.start_date)).days + 1)
@@ -274,7 +277,7 @@ class PlanningService:
                     park=vehicle.label,
                     park_id=vehicle.id,
                     priority=level.label,
-                    status=status.label,
+                    status=current.status,
                     consumed=study.consumed_hours,
                     remaining=remaining,
                     period_load=load,

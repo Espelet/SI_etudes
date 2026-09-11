@@ -1,5 +1,17 @@
 # ROADMAP – SI ÉTUDES SMITer
 
+## Correction 0027 — propositions et validations d’étude
+
+Le cycle RP → chef de section → pilote local, les indices de replanification,
+les blocages proposés par le RP et le transfert central avec reprise du circuit
+remplacent les transitions immédiates décrites historiquement ci-dessous.
+Voir [ADR 0007](adr/0007-study-review-workflow.md) pour les règles et la recette.
+
+
+Cycle de vie unifié : Ouvert, À planifier, En cours, À replanifier, Bloquée avec
+motif local, Terminée par décision locale. Reprise des études planifiées comme
+validées ; migration 0026 et règles : [ADR 0006](adr/0006-study-lifecycle.md).
+
 Correction du parcours de création : référence mensuelle automatique, besoin créé
 par le central au niveau site, affectation locale puis estimation et fin planifiée
 par le RP affecté. Formulaire réorganisé et actions dédiées dans les fiches.

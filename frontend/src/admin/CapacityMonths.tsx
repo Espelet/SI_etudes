@@ -7,6 +7,9 @@ export interface CapacityMonth {
   speciality: string;
   month: string;
   load: string;
+  added_hours?: string;
+  displaced_hours?: string;
+  received_hours?: string;
   capacity: string;
   excess_hours: string;
   uncertain_studies: number;

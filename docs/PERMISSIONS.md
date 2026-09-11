@@ -1,5 +1,19 @@
 # Permissions
 
+## Correction 0027 — propositions et validations d’étude
+
+Le cycle RP → chef de section → pilote local, les indices de replanification,
+les blocages proposés par le RP et le transfert central avec reprise du circuit
+remplacent les transitions immédiates décrites historiquement ci-dessous.
+Voir [ADR 0007](adr/0007-study-review-workflow.md) pour les règles et la recette.
+
+
+## Cycle de vie — correction 0026
+
+Validation : pilote central. Blocage avec motif, levée et clôture : pilote local.
+Planification : RP affecté après validation, hors blocage et clôture. Les statuts
+libres sont retirés ; voir [ADR 0006](adr/0006-study-lifecycle.md).
+
 ## Création et planification — correction 0025
 
 Le pilote central crée le besoin sur un site sans section ni RP. L’affectation

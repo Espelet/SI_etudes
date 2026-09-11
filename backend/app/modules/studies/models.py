@@ -1,5 +1,6 @@
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Any
 from uuid import UUID, uuid4
 
 from sqlalchemy import (
@@ -15,6 +16,7 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -40,6 +42,13 @@ class StudyPriority(ReferenceColumns, Base):
 
 class Study(Base):
     __tablename__ = "studies"
+    planning_index: Mapped[int] = mapped_column(default=0, server_default="0")
+    replan_required: Mapped[bool] = mapped_column(default=False, server_default="false")
+    workflow_history: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSONB, default=list, server_default="[]"
+    )
+    validated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    block_reason: Mapped[str] = mapped_column(Text, default="", server_default="")
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     reference: Mapped[str] = mapped_column(String(60), unique=True)

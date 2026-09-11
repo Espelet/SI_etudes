@@ -131,6 +131,11 @@ class StudyRepository:
             ]
         )
 
+    def clear_assignment(self, study_id: UUID) -> None:
+        assignment = self.assignment(study_id)
+        if assignment is not None:
+            self.session.delete(assignment)
+
     def set_assignment(self, study_id: UUID, responsible_id: UUID, assigned_by_id: UUID) -> None:
         assignment = self.assignment(study_id)
         if assignment is None:

@@ -24,6 +24,8 @@ from app.modules.studies.service import study_read
 
 class StudyFilters(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    portfolio: bool = False
+    finished: bool | None = None
     section: UUID | None = None
     site: UUID | None = None
     responsible: UUID | None = None
@@ -95,6 +97,7 @@ class ReportStudy(StudyRead):
     park: str
     park_priority: str
     priority: str
+    priority_rank: int | None = None
     status: str
     finished: bool
     late: bool
@@ -181,6 +184,7 @@ class ReportingService:
             "is_innovation": "is_innovation",
             "late": "late",
             "replanning": "replanning",
+            "finished": "finished",
         }.items():
             value = getattr(f, key)
             if value is not None and getattr(row, attr) != value:
@@ -273,6 +277,7 @@ class ReportingService:
                 continue
             if (
                 not forward
+                and not filters.portfolio
                 and (study.start_date > end or due < start)
                 and not consumed.get(study.id)
             ):
@@ -288,11 +293,10 @@ class ReportingService:
                 park=park.label,
                 park_priority=park.priority.value,
                 priority=priority.label,
-                status=status.label,
+                priority_rank=priority.rank,
                 finished=status.code == "TERMINEE",
                 late=late,
-                replanning=status.code != "TERMINEE"
-                and (late or base.remaining_hours is not None and base.remaining_hours < 0),
+                replanning=base.status_code == "A_REPLANIFIER",
                 progress=(study.consumed_hours / study.planned_hours * 100).quantize(Decimal(".01"))
                 if study.planned_hours
                 else None,
@@ -400,8 +404,9 @@ class ReportingService:
             indicators={
                 "études": len(studies),
                 "terminées": sum(s.finished for s in studies),
-                "non terminées": sum(not s.finished for s in studies),
-                "en retard": sum(s.late for s in studies),
+                "ouvertes": sum(s.status_code == "OUVERTE" for s in studies),
+                "à planifier": sum(s.status_code == "A_PLANIFIER" for s in studies),
+                "en cours": sum(s.status_code == "EN_COURS" for s in studies),
                 "à replanifier": sum(s.replanning for s in studies),
                 "bloquées": sum(s.status == "Bloquée" for s in studies),
                 "sans estimation": sum(s.planned_hours is None for s in studies),

@@ -14,8 +14,10 @@ import { useApi } from './api';
 import { blankDemand, studyNatures, useStudyOptions } from './studyFormData';
 import { SimulationResults } from './SimulationResults';
 import type { CapacityMonth } from './CapacityMonths';
+import type { Report } from './ReportWorkspace';
 
 export interface Comparison {
+  target_date?: string;
   start_date: string;
   end_date: string;
   park: string;
@@ -31,6 +33,23 @@ export interface Comparison {
     uncertain_studies: number;
     before: CapacityMonth[];
     after: CapacityMonth[];
+    displacements?: {
+      reference: string;
+      speciality: string;
+      from_month: string;
+      to_month: string | null;
+      hours: string;
+    }[];
+    existing_excess?: string;
+    deadline_deficit?: string;
+    feasibility?: string;
+    studies?: Report['studies'];
+    budgets?: {
+      speciality: string;
+      required: string;
+      available: string;
+      deficit: string;
+    }[];
   }[];
 }
 export function SiteAssignmentWorkspace() {
@@ -57,7 +76,6 @@ function SitePreviewForm() {
     hours: '',
     start_date: blankDemand().start_date,
     requested_end_date: '',
-    planned_end_date: '',
     first_skill: '',
     second_skill: '',
     first_percentage: '50',
@@ -74,7 +92,6 @@ function SitePreviewForm() {
           hours: draft.hours,
           start_date: draft.start_date,
           requested_end_date: draft.requested_end_date,
-          planned_end_date: draft.planned_end_date || null,
           shares: [
             { skill_id: draft.first_skill, percentage: draft.first_percentage },
             {
@@ -119,10 +136,10 @@ function SitePreviewForm() {
         <summary>Comment lire la simulation ?</summary>
         <Typography variant="body2" sx={{ mt: 1 }}>
           La charge est répartie uniformément sur les jours ouvrés jusqu’à la
-          date planifiée, ou souhaitée à défaut. Les priorités contextualisent
-          la comparaison. Les ressources sont agrégées par spécialité et la
-          disponibilité d’un RP reste à vérifier localement. Cette simulation ne
-          crée ni ne déplace d’étude.
+          date souhaitée. Les priorités contextualisent la comparaison. Les
+          ressources sont agrégées par spécialité et la disponibilité d’un RP
+          reste à vérifier localement. Cette simulation ne crée ni ne déplace
+          d’étude.
         </Typography>
       </Box>
       {options.error && <Alert severity="error">{options.error.message}</Alert>}
@@ -220,13 +237,12 @@ function SitePreviewForm() {
               [
                 ['start_date', 'Début'],
                 ['requested_end_date', 'Date souhaitée'],
-                ['planned_end_date', 'Date planifiée'],
               ] as const
             ).map(([key, label]) => (
               <TextField
                 key={key}
                 type="date"
-                required={key !== 'planned_end_date'}
+                required
                 label={label}
                 value={draft[key]}
                 onChange={(e) => set(key, e.target.value)}

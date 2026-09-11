@@ -35,10 +35,7 @@ services:
         condition: service_healthy
     command:
       [
-        "uv",
-        "run",
-        "--frozen",
-        "python",
+        "/app/.venv/bin/python",
         "-m",
         "app.bootstrap_admin",
         "--subject",

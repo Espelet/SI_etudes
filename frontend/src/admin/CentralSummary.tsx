@@ -158,17 +158,19 @@ export function CentralSummary({
     <Stack gap={3}>
       {plan && (
         <>
-          <Typography variant="h6">
-            Dépassements capacitaires par site, spécialité et mois
-          </Typography>
           <Typography variant="body2">
             Charge et capacité mensuelles en heures. Les filtres parc/nature
             limitent la charge observée ; la capacité reste celle du périmètre.
           </Typography>
-          <LoadHeatmap rows={report.capacity_months ?? []} />
+          <LoadHeatmap
+            rows={report.capacity_months ?? []}
+            studies={report.studies}
+          />
         </>
       )}
-      <SiteMatrix rows={report.site_specialities ?? []} plan={plan} />
+      {!plan && (
+        <SiteMatrix rows={report.site_specialities ?? []} plan={plan} />
+      )}
       <Box component="details">
         <summary>Répartition par parc et nature d’étude</summary>
         <Stack gap={2} sx={{ mt: 2 }}>

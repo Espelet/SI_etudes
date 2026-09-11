@@ -7,6 +7,7 @@ from app.modules.studies.distribution import StudyDistributionWrite
 from app.modules.studies.options import StudyOptions, creation_options
 from app.modules.studies.schemas import (
     StudyAssignmentWrite,
+    StudyLifecycleWrite,
     StudyNatureWrite,
     StudyPage,
     StudyPlanningWrite,
@@ -15,8 +16,14 @@ from app.modules.studies.schemas import (
     StudyWrite,
 )
 from app.modules.studies.service import StudyService
+from app.modules.studies.workflow import WorkflowWrite
 
 router = APIRouter(prefix="/api/v1", tags=["studies"])
+
+
+@router.put("/studies/{study_id}/lifecycle")
+def transition(study_id: UUID, payload: StudyLifecycleWrite, ctx: Context) -> StudyRead:
+    return StudyService(ctx.session, ctx.actor).transition(study_id, payload)
 
 
 @router.put("/studies/{study_id}/assignment")
@@ -77,3 +84,17 @@ def classify(study_id: UUID, payload: StudyNatureWrite, ctx: Context) -> StudyRe
 @router.put("/studies/{study_id}/distribution")
 def distribute(study_id: UUID, payload: StudyDistributionWrite, ctx: Context) -> StudyRead:
     return StudyService(ctx.session, ctx.actor).distribute(study_id, payload)
+
+
+@router.get("/studies/{study_id}/workflow")
+def workflow(study_id: UUID, ctx: Context) -> dict[str, object]:
+    from app.modules.studies.workflow import WorkflowService
+
+    return WorkflowService(ctx.session, ctx.actor).read(study_id)
+
+
+@router.put("/studies/{study_id}/workflow")
+def workflow_action(study_id: UUID, payload: WorkflowWrite, ctx: Context) -> dict[str, object]:
+    from app.modules.studies.workflow import WorkflowService
+
+    return WorkflowService(ctx.session, ctx.actor).act(study_id, payload)

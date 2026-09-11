@@ -12,11 +12,14 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApi } from './api';
 import { useStudyOptions } from './studyFormData';
 
-function useSaveStudy(id: string, step: 'assignment' | 'planning') {
+function useSaveStudy(
+  id: string,
+  step: 'assignment' | 'planning' | 'lifecycle',
+) {
   const api = useApi(),
     cache = useQueryClient();
   return useMutation({
-    mutationFn: (payload: Record<string, string>) =>
+    mutationFn: (payload: Record<string, string | null>) =>
       api(`/studies/${id}/${step}`, {
         method: 'PUT',
         body: JSON.stringify(payload),
@@ -25,6 +28,7 @@ function useSaveStudy(id: string, step: 'assignment' | 'planning') {
       await Promise.all(
         [
           'study-detail',
+          'study-workflow',
           'planning-report',
           'dashboard',
           'studies',
@@ -34,6 +38,82 @@ function useSaveStudy(id: string, step: 'assignment' | 'planning') {
       );
     },
   });
+}
+
+export function StudyLifecycle({
+  id,
+  central,
+  status,
+  reason: initialReason = '',
+}: {
+  id: string;
+  central: boolean;
+  status: string;
+  reason?: string;
+}) {
+  const [reason, setReason] = useState(initialReason);
+  const [pending, setPending] = useState<string | null>(null);
+  const save = useSaveStudy(id, 'lifecycle');
+  return (
+    <Paper variant="outlined" sx={{ p: 2 }}>
+      <Stack gap={2}>
+        <Typography variant="h6">Cycle de vie — {status}</Typography>
+        {central
+          ? status === 'Ouvert' && (
+              <Button onClick={() => setPending('validate')}>
+                Valider l’étude
+              </Button>
+            )
+          : status !== 'Terminée' && (
+              <>
+                <TextField
+                  multiline
+                  minRows={2}
+                  label="Motif du blocage"
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  slotProps={{ htmlInput: { maxLength: 4000 } }}
+                />
+                <Button
+                  disabled={!reason.trim()}
+                  onClick={() => setPending('block')}
+                >
+                  {status === 'Bloquée'
+                    ? 'Modifier le motif du blocage'
+                    : 'Bloquer l’étude'}
+                </Button>
+                {status === 'Bloquée' && (
+                  <Button onClick={() => setPending('unblock')}>
+                    Lever le blocage
+                  </Button>
+                )}
+                <Button onClick={() => setPending('complete')}>
+                  Terminer l’étude
+                </Button>
+              </>
+            )}
+        {pending && (
+          <Alert severity="warning">
+            Confirmer cette action sur l’étude ?
+            <Button
+              disabled={save.isPending}
+              onClick={() => {
+                save.mutate({ action: pending, reason });
+                setPending(null);
+              }}
+            >
+              Confirmer
+            </Button>
+            <Button onClick={() => setPending(null)}>Annuler</Button>
+          </Alert>
+        )}
+        {save.error && <Alert severity="error">{save.error.message}</Alert>}
+        {save.isSuccess && (
+          <Alert severity="success">Cycle de vie mis à jour.</Alert>
+        )}
+      </Stack>
+    </Paper>
+  );
 }
 
 export function StudyPlanning({
@@ -49,6 +129,7 @@ export function StudyPlanning({
 }) {
   const [planned, setPlanned] = useState(hours ?? ''),
     [date, setDate] = useState(end ?? '');
+  const [comment, setComment] = useState('');
   const save = useSaveStudy(id, 'planning');
   return (
     <Paper variant="outlined" sx={{ p: 2 }}>
@@ -57,10 +138,22 @@ export function StudyPlanning({
         gap={2}
         onSubmit={(e) => {
           e.preventDefault();
-          save.mutate({ planned_hours: planned, planned_end_date: date });
+          save.mutate({
+            planned_hours: planned,
+            planned_end_date: date,
+            comment,
+          });
         }}
       >
-        <Typography variant="h6">Ma planification</Typography>
+        <Typography variant="h6">Proposition de planification</Typography>
+        <TextField
+          multiline
+          minRows={2}
+          label="Commentaire explicatif de replanification"
+          value={comment}
+          onChange={(e) => setComment(e.target.value)}
+          required={hours !== null}
+        />
         <Typography variant="body2">
           En tant que responsable affecté, renseignez votre estimation et
           l’échéance réalisable.
@@ -86,7 +179,9 @@ export function StudyPlanning({
         />
         {save.error && <Alert severity="error">{save.error.message}</Alert>}
         {save.isSuccess && (
-          <Alert severity="success">Planification enregistrée.</Alert>
+          <Alert severity="success">
+            Proposition transmise au chef de section.
+          </Alert>
         )}
         <Button type="submit" variant="contained" disabled={save.isPending}>
           Enregistrer ma planification
@@ -120,7 +215,10 @@ export function StudyAssignment({
         gap={2}
         onSubmit={(e) => {
           e.preventDefault();
-          save.mutate({ section_id: sectionId, responsible_id: person });
+          save.mutate({
+            section_id: sectionId,
+            responsible_id: person || null,
+          });
         }}
       >
         <Typography variant="h6">Affectation locale</Typography>
@@ -143,12 +241,12 @@ export function StudyAssignment({
             ))}
         </TextField>
         <TextField
-          required
           select
           label="Responsable de projet"
           value={person}
           onChange={(e) => setPerson(e.target.value)}
         >
+          <MenuItem value="">À affecter</MenuItem>
           {(options.data?.people ?? [])
             .filter(
               (p) =>
@@ -178,7 +276,7 @@ export function StudyAssignment({
         <Button
           type="submit"
           variant="contained"
-          disabled={save.isPending || !person || !sectionId}
+          disabled={save.isPending || !sectionId}
         >
           Enregistrer l’affectation
         </Button>

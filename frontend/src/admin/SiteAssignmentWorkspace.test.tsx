@@ -89,6 +89,8 @@ it('compare un besoin sans création, sauvegarde ou transfert', async () => {
   const writes = api.mock.calls.filter(([, init]) => init?.method);
   expect(writes).toHaveLength(1);
   expect(writes[0][0]).toBe('/planning/central/site-preview');
+  expect(screen.queryByLabelText(/Date planifiée/i)).toBeNull();
+  expect(JSON.parse(writes[0][1].body)).not.toHaveProperty('planned_end_date');
   expect(JSON.parse(writes[0][1].body).shares).toEqual([
     { skill_id: 'm', percentage: '80' },
     { skill_id: 'e', percentage: '20' },

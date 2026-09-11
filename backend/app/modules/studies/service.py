@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from uuid import UUID
 from zoneinfo import ZoneInfo
@@ -11,11 +11,13 @@ from app.core.security import Actor, lock_and_authorize
 from app.modules.administration.repository import AuditRepository, ReferenceRepository
 from app.modules.sites.models import Section
 from app.modules.studies.distribution import StudyDistributionWrite
+from app.modules.studies.lifecycle import LABELS, lifecycle_status, revision_label
 from app.modules.studies.models import Study
 from app.modules.studies.nature import StudyNature
 from app.modules.studies.repository import StudyRepository
 from app.modules.studies.schemas import (
     StudyAssignmentWrite,
+    StudyLifecycleWrite,
     StudyPage,
     StudyPlanningWrite,
     StudyRead,
@@ -30,7 +32,25 @@ def study_read(repository: StudyRepository, study: Study) -> StudyRead:
         study.planned_hours - study.consumed_hours if study.planned_hours is not None else None
     )
     assignment = repository.assignment(study.id)
+    statuses = repository.statuses()
+    stored = next(s.code for s in statuses if s.id == study.status_id)
+    code = lifecycle_status(
+        stored,
+        study.validated_at is not None,
+        study.planned_hours,
+        study.consumed_hours,
+        study.planned_end_date,
+        date.today(),
+        study.replan_required,
+    )
     return StudyRead(
+        planning_index=revision_label(study.planning_index or 0),
+        workflow_stage=(
+            study.workflow_history[-1]["stage"]
+            if study.workflow_history
+            and study.workflow_history[-1]["stage"] in ("section", "local")
+            else None
+        ),
         id=study.id,
         reference=study.reference,
         title=study.title,
@@ -51,7 +71,11 @@ def study_read(repository: StudyRepository, study: Study) -> StudyRead:
         start_date=study.start_date,
         requested_end_date=study.requested_end_date,
         planned_end_date=study.planned_end_date,
-        status_id=study.status_id,
+        status_id=next(s.id for s in statuses if s.code == code),
+        status=LABELS[code],
+        status_code=code,
+        validated_at=study.validated_at,
+        block_reason=study.block_reason,
         site_id=study.site_id,
         section_id=study.section_id,
         responsible_id=assignment.responsible_id if assignment else None,
@@ -72,18 +96,81 @@ class StudyService:
     def can_manage(self) -> bool:
         return "studies.manage" in self.actor.permissions
 
+    def transition(self, study_id: UUID, payload: StudyLifecycleWrite) -> StudyRead:
+        if payload.action in ("block", "complete"):
+            from app.modules.studies.workflow import WorkflowService, WorkflowWrite
+
+            WorkflowService(self.session, self.actor).act(
+                study_id, WorkflowWrite(action=payload.action, comment=payload.reason)
+            )
+            return self.get(study_id)
+        lock_and_authorize(UserRepository(self.session), self.actor, "studies.manage")
+        role = self.actor.role_code
+        allowed = (
+            ("PILOTE_CENTRAL", "ADMIN")
+            if payload.action == "validate"
+            else ("PILOTE_LOCAL", "ADMIN")
+        )
+        if role not in allowed:
+            raise DomainError(403, "Cette transition est réservée au pilote habilité")
+        before = self.get(study_id)
+        if before.status_code == "TERMINEE":
+            raise DomainError(422, "L’étude est déjà terminée")
+        study = self.studies.get(study_id)
+        assert study is not None
+        if payload.action == "validate":
+            if study.validated_at is not None:
+                raise DomainError(422, "L’étude est déjà validée")
+            study.validated_at = datetime.now(UTC)
+        elif payload.action == "block":
+            if not payload.reason:
+                raise DomainError(422, "Le motif du blocage est obligatoire")
+            study.block_reason = payload.reason
+            study.status_id = next(s.id for s in self.studies.statuses() if s.code == "BLOQUEE")
+        elif payload.action == "unblock":
+            if before.status_code != "BLOQUEE":
+                raise DomainError(422, "L’étude n’est pas bloquée")
+            study.block_reason = ""
+            study.status_id = next(s.id for s in self.studies.statuses() if s.code == "OUVERTE")
+        else:
+            study.status_id = next(s.id for s in self.studies.statuses() if s.code == "TERMINEE")
+        study.updated_at = datetime.now(UTC)
+        self.session.flush()
+        after = study_read(self.studies, study)
+        self.audit.add(
+            self.actor.id,
+            payload.action,
+            "studies",
+            study_id,
+            before.model_dump(mode="json"),
+            after.model_dump(mode="json"),
+        )
+        self.session.commit()
+        return after
+
     def assign(self, study_id: UUID, payload: StudyAssignmentWrite) -> StudyRead:
         lock_and_authorize(UserRepository(self.session), self.actor, "studies.manage")
         if self.actor.role_code not in ("PILOTE_LOCAL", "CHEF_SECTION", "ADMIN"):
             raise DomainError(403, "L’affectation relève du pilote local")
         before = self.get(study_id)
+        study = self.studies.get(study_id)
+        assert study is not None
+        if study.workflow_history and study.workflow_history[-1]["stage"] in ("section", "local"):
+            raise DomainError(409, "Traitez la demande en attente avant de changer l’affectation")
+        if before.status_code in ("OUVERTE", "TERMINEE"):
+            raise DomainError(
+                422, "Validez l’étude avant affectation ; une étude terminée est figée"
+            )
         self.check_section(payload.section_id)
         updated = before.model_copy(update=payload.model_dump())
         self.validate(updated)
         study = self.studies.get(study_id)
         assert study is not None
         study.section_id = payload.section_id
-        self.studies.set_assignment(study_id, payload.responsible_id, self.actor.id)
+        if payload.responsible_id:
+            self.studies.set_assignment(study_id, payload.responsible_id, self.actor.id)
+        else:
+            self.studies.clear_assignment(study_id)
         self.session.flush()
         after = study_read(self.studies, study)
         self.audit.add(
@@ -98,32 +185,9 @@ class StudyService:
         return after
 
     def plan(self, study_id: UUID, payload: StudyPlanningWrite) -> StudyRead:
-        lock_and_authorize(UserRepository(self.session), self.actor, "studies.read.assigned")
-        if self.actor.role_code not in (
-            "RESPONSABLE_PROJET",
-            "CHEF_SECTION",
-            "ADMIN",
-        ) or not self.studies.is_responsible(self.actor.id, study_id):
-            raise DomainError(403, "Seul le responsable affecté peut planifier cette étude")
-        before = self.get(study_id)
-        if payload.planned_end_date < before.start_date:
-            raise DomainError(422, "La fin planifiée doit suivre le début")
-        study = self.studies.get(study_id)
-        assert study is not None
-        study.planned_hours = payload.planned_hours
-        study.planned_end_date = payload.planned_end_date
-        self.session.flush()
-        after = study_read(self.studies, study)
-        self.audit.add(
-            self.actor.id,
-            "planned",
-            "studies",
-            study_id,
-            before.model_dump(mode="json"),
-            after.model_dump(mode="json"),
-        )
-        self.session.commit()
-        return after
+        from app.modules.studies.workflow import WorkflowService
+
+        return WorkflowService(self.session, self.actor).propose_plan(study_id, payload)
 
     def management_site(self) -> UUID | None:
         from app.modules.planning.service import PlanningService
@@ -246,7 +310,7 @@ class StudyService:
             raise DomainError(422, "Statut ou priorité absent ou désactivé")
         if payload.section_id is None and payload.responsible_id is None:
             return
-        if payload.section_id is None or payload.responsible_id is None:
+        if payload.section_id is None:
             raise DomainError(422, "Choisir ensemble la section et le responsable")
         section = self.references.get("sections", payload.section_id)
         if not isinstance(section, Section) or not section.is_active:
@@ -257,6 +321,8 @@ class StudyService:
         priorities = {item.id for item in self.studies.priorities() if item.is_active}
         if payload.status_id not in statuses or payload.priority_id not in priorities:
             raise DomainError(422, "Statut ou priorité absent ou désactivé")
+        if payload.responsible_id is None:
+            return
         if not self.studies.responsible_is_valid(
             payload.responsible_id, payload.site_id, payload.section_id
         ):
@@ -273,6 +339,12 @@ class StudyService:
         lock_and_authorize(UserRepository(self.session), self.actor, "studies.manage")
         self.check_site(payload.site_id)
         self.check_section(payload.section_id)
+        if study_id is None:
+            payload = payload.model_copy(
+                update={
+                    "status_id": next(s.id for s in self.studies.statuses() if s.code == "OUVERTE")
+                }
+            )
         self.validate(payload)
         study = self.studies.get(study_id) if study_id else None
         if study_id and study is None:
@@ -289,6 +361,10 @@ class StudyService:
                 raise DomainError(403, "L’affectation relève du pilote local")
         else:
             current = study_read(self.studies, study)
+            if payload.site_id != current.site_id:
+                raise DomainError(403, "Utiliser le changement de site du pilote central")
+            if payload.status_id != current.status_id:
+                raise DomainError(403, "Le statut est déterminé par le cycle de vie")
             if (
                 payload.planned_hours != current.planned_hours
                 or payload.planned_end_date != current.planned_end_date
@@ -327,7 +403,9 @@ class StudyService:
                 for key, value in payload.model_dump(
                     exclude={"responsible_id", "required_skill_ids"}
                 ).items():
-                    if key != "nature" or "nature" in payload.model_fields_set:
+                    if key != "status_id" and (
+                        key != "nature" or "nature" in payload.model_fields_set
+                    ):
                         setattr(study, key, value)
             self.studies.set_skills(study.id, payload.required_skill_ids)
             if payload.responsible_id is not None:

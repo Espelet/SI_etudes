@@ -148,6 +148,9 @@ export function AdminLayout() {
                 <Button component={Link} to="/administration/historique">
                   Historique
                 </Button>
+                <Button component={Link} to="/administration/exports">
+                  Exports
+                </Button>
                 <Button component={Link} to="/administration/planification">
                   Plan de charges
                 </Button>
@@ -182,6 +185,7 @@ export function AdminLayout() {
             </>
           ) : me.data.permissions.includes('planning.manage') ? (
             <LocalWorkspace
+              exportAccess={me.data.permissions.includes('exports.read')}
               central={me.data.effective_role_code === 'PILOTE_CENTRAL'}
               teamAccess={me.data.permissions.includes('workforce.manage')}
               key={me.data.effective_role_code}

@@ -1,9 +1,10 @@
 COMPOSE = docker compose
+IDENTITY_COMPOSE = $(COMPOSE) -f docker-compose.yml -f docker-compose.identity.yml
 TEST_COMPOSE = docker compose -p si-etudes-tests -f docker-compose.yml -f docker-compose.test.yml
 
 .PHONY: up down test-backend test-frontend lint typecheck format-check build-frontend check-migrations test-e2e smoke check provision-test-db
 up:
-	$(COMPOSE) up -d --build --wait
+	$(COMPOSE) up -d --no-build --pull never --wait
 down:
 	$(COMPOSE) down
 test-backend:
@@ -39,11 +40,10 @@ provision-test-db:
 identity-init:
 	python3 scripts/init-dev-identity.py
 up-identity:
-	$(COMPOSE) -f docker-compose.yml -f docker-compose.identity.yml up -d --build --wait
+	$(IDENTITY_COMPOSE) up -d --no-build --pull never --wait backend frontend keycloak
 up-dev-admin:
 	@test -f .local/identity.env && test -f .local/si-etudes-realm.json || $(MAKE) identity-init
-	$(COMPOSE) -f docker-compose.yml -f docker-compose.identity.yml up -d --build --wait backend frontend keycloak pgadmin
-	$(COMPOSE) -f docker-compose.yml -f docker-compose.identity.yml run --rm bootstrap-dev-admin
+	$(IDENTITY_COMPOSE) up -d --no-build --pull never --wait backend frontend keycloak pgadmin
 down-dev-admin:
 	$(COMPOSE) -f docker-compose.yml -f docker-compose.identity.yml down
 dev-admin-logs:
@@ -59,7 +59,19 @@ watch:
 watch-dev-admin: up-dev-admin
 	$(COMPOSE) -f docker-compose.yml -f docker-compose.identity.yml watch --no-up backend frontend
 pgadmin:
-	$(COMPOSE) up -d pgadmin
+	$(COMPOSE) up -d --no-build --pull never pgadmin
+
+# À exécuter avec Internet avant le premier démarrage ou après changement de dépendances.
+.PHONY: prepare-offline up-offline
+prepare-offline:
+	@test -f .local/identity.env && test -f .local/si-etudes-realm.json || $(MAKE) identity-init
+	$(IDENTITY_COMPOSE) pull postgres keycloak pgadmin
+	$(IDENTITY_COMPOSE) build backend frontend bootstrap-dev-admin
+up-offline: up-dev-admin
+
+.PHONY: bootstrap-dev-admin
+bootstrap-dev-admin:
+	$(IDENTITY_COMPOSE) run --no-deps --pull never --rm bootstrap-dev-admin
 
 .PHONY: audit-db
 audit-db:

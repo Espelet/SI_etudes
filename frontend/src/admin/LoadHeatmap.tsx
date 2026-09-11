@@ -1,3 +1,4 @@
+import { StudyReviewWorkflow } from './StudyReviewWorkflow';
 import { useState } from 'react';
 import {
   Alert,
@@ -6,6 +7,8 @@ import {
   Dialog,
   DialogContent,
   DialogTitle,
+  MenuItem,
+  TextField,
   Stack,
   Table,
   TableBody,
@@ -17,6 +20,8 @@ import {
 } from '@mui/material';
 import type { CapacityMonth } from './CapacityMonths';
 import { formatHours } from './formatHours';
+import type { Report } from './ReportWorkspace';
+import { StudyOverview } from './StudyOverview';
 
 const groupKey = (r: CapacityMonth) => JSON.stringify([r.site_id, r.skill_id]);
 const monthLabel = (month: string) =>
@@ -31,22 +36,54 @@ function status(row: CapacityMonth): string {
   return `${rate.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %`;
 }
 
-export function LoadHeatmap({ rows }: { rows: CapacityMonth[] }) {
+export function LoadHeatmap({
+  rows: allRows,
+  studies = [],
+}: {
+  rows: CapacityMonth[];
+  studies?: Report['studies'];
+}) {
   const [selected, setSelected] = useState<{
     key: string;
     month: string;
   } | null>(null);
+  const [studyId, setStudyId] = useState<string | null>(null);
+  const studyDetail = studies.find((s) => s.id === studyId);
+  const now = new Date();
+  const firstMonth = now.getFullYear() * 12 + now.getMonth();
+  const rows = allRows.filter((row) => {
+    const [year, month] = row.month.split('-').map(Number);
+    const index = year * 12 + month - 1;
+    return index >= firstMonth && index < firstMonth + 18;
+  });
   const months = [...new Set(rows.map((r) => r.month))].sort();
   const groups = [...new Map(rows.map((r) => [groupKey(r), r])).entries()].sort(
     (a, b) =>
-      a[1].site.localeCompare(b[1].site, 'fr') ||
-      a[1].speciality.localeCompare(b[1].speciality, 'fr'),
+      a[1].speciality.localeCompare(b[1].speciality, 'fr') ||
+      a[1].site.localeCompare(b[1].site, 'fr'),
   );
   const cells = new Map(rows.map((r) => [`${groupKey(r)}/${r.month}`, r]));
   const series = selected
     ? months.map((month) => cells.get(`${selected.key}/${month}`))
     : [];
   const first = series.find((r) => r !== undefined);
+  const selectedRow = selected
+    ? cells.get(`${selected.key}/${selected.month}`)
+    : undefined;
+  const contributing = studies
+    .filter(
+      (s) =>
+        selectedRow?.study_references.includes(s.reference) &&
+        s.site_id === selectedRow.site_id,
+    )
+    .sort(
+      (a, b) =>
+        a.park_priority.localeCompare(b.park_priority, 'fr', {
+          numeric: true,
+        }) ||
+        a.priority.localeCompare(b.priority, 'fr', { numeric: true }) ||
+        a.reference.localeCompare(b.reference, 'fr', { numeric: true }),
+    );
   const max =
     Math.max(
       1,
@@ -70,12 +107,28 @@ export function LoadHeatmap({ rows }: { rows: CapacityMonth[] }) {
       </Typography>
       <Typography variant="body2">
         Cliquez sur un mois pour explorer l’évolution du site et de la
-        spécialité. Le mois courant couvre l’horizon restant.
+        spécialité. Affichage limité à 18 mois, mois courant inclus. Le mois
+        courant couvre l’horizon restant.
       </Typography>
       <Stack direction="row" gap={2} flexWrap="wrap">
-        <Typography sx={{ color: '#166534' }}>Vert : ≤ 100 %</Typography>
-        <Typography sx={{ color: '#991b1b' }}>
-          Rouge : dépassement capacitaire
+        <Box sx={{ minWidth: 240 }}>
+          <Box
+            aria-label="Gradient de charge de 0 à 100 %"
+            sx={{
+              height: 16,
+              borderRadius: 1,
+              background:
+                'linear-gradient(to right, hsl(120, 75%, 85%), hsl(90, 75%, 85%), hsl(60, 75%, 85%), hsl(30, 75%, 85%), hsl(0, 75%, 85%))',
+            }}
+          />
+          <Stack direction="row" justifyContent="space-between">
+            <Typography variant="caption">0 %</Typography>
+            <Typography variant="caption">50 %</Typography>
+            <Typography variant="caption">100 %</Typography>
+          </Stack>
+        </Box>
+        <Typography>
+          Au-delà de 100 % : rouge saturé, taux réel conservé.
         </Typography>
         <Typography sx={{ color: '#854d0e' }}>
           Hachures : données à confirmer
@@ -106,7 +159,7 @@ export function LoadHeatmap({ rows }: { rows: CapacityMonth[] }) {
                   minWidth: 230,
                 }}
               >
-                Site / spécialité
+                Spécialité / site
               </TableCell>
               {months.map((m) => (
                 <TableCell key={m} align="center">
@@ -117,7 +170,15 @@ export function LoadHeatmap({ rows }: { rows: CapacityMonth[] }) {
           </TableHead>
           <TableBody>
             {groups.map(([key, group]) => (
-              <TableRow key={key}>
+              <TableRow
+                key={key}
+                sx={{
+                  '& > th': {
+                    borderLeft: '4px solid',
+                    borderLeftColor: 'primary.light',
+                  },
+                }}
+              >
                 <TableCell
                   component="th"
                   scope="row"
@@ -128,8 +189,8 @@ export function LoadHeatmap({ rows }: { rows: CapacityMonth[] }) {
                     zIndex: 1,
                   }}
                 >
-                  <Typography fontWeight={600}>{group.site}</Typography>
-                  <Typography variant="body2">{group.speciality}</Typography>
+                  <Typography fontWeight={600}>{group.speciality}</Typography>
+                  <Typography variant="body2">{group.site}</Typography>
                 </TableCell>
                 {months.map((month) => {
                   const row = cells.get(`${key}/${month}`);
@@ -145,13 +206,7 @@ export function LoadHeatmap({ rows }: { rows: CapacityMonth[] }) {
                   const background =
                     capacity === 0
                       ? '#f1f5f9'
-                      : excess > 0
-                        ? load / capacity > 1.25
-                          ? '#fecaca'
-                          : '#fee2e2'
-                        : load / capacity > 0.85
-                          ? '#dcfce7'
-                          : '#f0fdf4';
+                      : `hsl(${120 * (1 - Math.min(1, Math.max(0, load / capacity)))}, 75%, 85%)`;
                   return (
                     <TableCell key={month} sx={{ p: 0.5 }}>
                       <Button
@@ -216,6 +271,20 @@ export function LoadHeatmap({ rows }: { rows: CapacityMonth[] }) {
               heures. Mois sélectionné :{' '}
               {selected && monthLabel(selected.month)}.
             </Typography>
+            <TextField
+              select
+              label="Mois à examiner"
+              value={selected?.month ?? ''}
+              onChange={(e) =>
+                selected && setSelected({ ...selected, month: e.target.value })
+              }
+            >
+              {months.map((month) => (
+                <MenuItem key={month} value={month}>
+                  {monthLabel(month)}
+                </MenuItem>
+              ))}
+            </TextField>
             {series.some((r) => r && r.uncertain_studies > 0) && (
               <Alert severity="warning">
                 Des données sont à confirmer : les charges non estimées ou non
@@ -358,10 +427,108 @@ export function LoadHeatmap({ rows }: { rows: CapacityMonth[] }) {
                 </TableBody>
               </Table>
             </TableContainer>
+            <Typography variant="h6">
+              Études concernées — {selected && monthLabel(selected.month)}
+            </Typography>
+            <Typography variant="body2">
+              Reste à charge global de chaque étude ; il ne correspond pas
+              uniquement à sa contribution au mois et à la spécialité
+              sélectionnés.
+            </Typography>
+            <Typography variant="caption">
+              Priorité du parc puis de l’étude : P0, P1, P2. Cliquez sur une
+              étude pour ouvrir sa fiche.
+            </Typography>
+            <TableContainer>
+              <Table size="small" aria-label="Études du mois sélectionné">
+                <TableHead>
+                  <TableRow>
+                    {[
+                      'Étude',
+                      'Parc / priorité',
+                      'Priorité étude / statut',
+                      'Responsable',
+                      'Fin planifiée / souhaitée',
+                      'Reste à charge',
+                    ].map((label) => (
+                      <TableCell key={label}>{label}</TableCell>
+                    ))}
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {contributing.map((s) => (
+                    <TableRow key={s.id}>
+                      <TableCell>
+                        <Button
+                          onClick={() => setStudyId(s.id)}
+                          sx={{ textAlign: 'left', textTransform: 'none' }}
+                        >
+                          {s.reference} — {s.title}
+                        </Button>
+                      </TableCell>
+                      <TableCell>
+                        {s.park} ({s.park_priority})
+                      </TableCell>
+                      <TableCell>
+                        {s.priority} · {s.status}
+                        {s.replanning ? ' · À replanifier' : ''}
+                      </TableCell>
+                      <TableCell>{s.responsible}</TableCell>
+                      <TableCell>
+                        {s.planned_end_date ?? 'Non planifiée'} /{' '}
+                        {s.requested_end_date}
+                      </TableCell>
+                      <TableCell>
+                        {s.remaining_hours === null
+                          ? 'Non estimé'
+                          : `${formatHours(s.remaining_hours)} h`}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+            {!contributing.length && (
+              <Typography>
+                Aucune fiche d’étude disponible pour cette cellule.
+              </Typography>
+            )}
             <Button onClick={() => setSelected(null)}>
               Fermer le graphique
             </Button>
           </Stack>
+        </DialogContent>
+      </Dialog>
+      <Dialog
+        open={!!studyDetail}
+        onClose={() => setStudyId(null)}
+        fullWidth
+        maxWidth="md"
+        aria-labelledby="heat-study-title"
+      >
+        <DialogTitle id="heat-study-title">Fiche étude</DialogTitle>
+        <DialogContent>
+          {studyDetail && (
+            <StudyOverview
+              study={{ ...studyDetail }}
+              skills={Array.from(
+                new Map(
+                  rows
+                    .filter((r) => r.skill_id)
+                    .map((r) => [
+                      r.skill_id!,
+                      { id: r.skill_id!, label: r.speciality },
+                    ]),
+                ).values(),
+              )}
+            />
+          )}
+          {studyDetail && (
+            <StudyReviewWorkflow id={studyDetail.id} transferOnly />
+          )}
+          <Button onClick={() => setStudyId(null)}>
+            Revenir aux études du mois
+          </Button>
         </DialogContent>
       </Dialog>
     </Stack>

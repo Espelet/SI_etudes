@@ -1,5 +1,6 @@
+import { StudyReviewWorkflow } from './StudyReviewWorkflow';
 import { StudyOverview } from './StudyOverview';
-import { StudyAssignment } from './StudyWorkflow';
+import { StudyAssignment, StudyLifecycle } from './StudyWorkflow';
 import { useState } from 'react';
 import {
   Alert,
@@ -18,7 +19,6 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApi } from './api';
 import { ActiveFilters } from './ActiveFilters';
 import { StudyList } from './StudyList';
-import { ExportActions } from './ExportActions';
 import { CentralSummary } from './CentralSummary';
 import type { CapacityMonth } from './CapacityMonths';
 import { StudyDistribution } from './StudyDistribution';
@@ -38,7 +38,10 @@ interface Study {
   park: string;
   park_priority: string;
   priority: string;
+  priority_rank?: number | null;
   status: string;
+  status_code?: string;
+  block_reason?: string;
   client: string;
   beneficiary: string;
   technical_contact: string;
@@ -134,8 +137,6 @@ const selectors = {
   nature: 'Nature de l’étude',
   is_rac: 'RAC',
   is_innovation: 'Innovation',
-  late: 'En retard',
-  replanning: 'À replanifier',
 };
 const texts = {
   q: 'Recherche',
@@ -189,19 +190,20 @@ const sorting = {
   progress: 'Avancement',
 };
 
-export function ReportWorkspace({
+function ReportContent({
   mode = 'plan',
   central = false,
 }: {
   mode?: 'plan' | 'overview';
   central?: boolean;
 }) {
-  const [view, setView] = useState(0);
+  const [view, setView] = useState(central ? 1 : 0);
   const [selected, setSelected] = useState<string | null>(null);
   const api = useApi();
   const me = useQuery({
     queryKey: ['users', 'me'],
-    queryFn: () => api<{ permissions: string[] }>('/users/me'),
+    queryFn: () =>
+      api<{ permissions: string[]; effective_role_code?: string }>('/users/me'),
   });
   const cache = useQueryClient();
   const classify = useMutation({
@@ -242,7 +244,10 @@ export function ReportWorkspace({
       return {
         site,
         section,
-        park,
+        park: park.map((p) => ({
+          ...p,
+          label: `${p.label} (${p.priority ?? 'Priorité non renseignée'})`,
+        })),
         skill,
         priority,
         status,
@@ -261,6 +266,10 @@ export function ReportWorkspace({
         is_innovation: yesNo,
         late: yesNo,
         replanning: yesNo,
+        finished: [
+          { id: 'true', label: 'Terminées' },
+          { id: 'false', label: 'En cours' },
+        ],
       } as Record<
         string,
         {
@@ -274,7 +283,15 @@ export function ReportWorkspace({
   });
   const params = {
     ...filters,
-    ...(mode === 'overview' ? { start_date: start, end_date: end } : {}),
+    ...(central && view === 1 && mode === 'overview'
+      ? { portfolio: 'true' }
+      : {}),
+    ...(mode === 'overview'
+      ? {
+          start_date: central && view === 1 ? localDate(today) : start,
+          end_date: central && view === 1 ? localDate(today) : end,
+        }
+      : {}),
   };
   const data = useQuery({
     queryKey: ['planning-report', central, mode, params],
@@ -282,8 +299,14 @@ export function ReportWorkspace({
       api<Report>(
         `/planning/${central ? 'central/' : ''}${mode === 'plan' ? 'load-plan' : 'overview'}?${new URLSearchParams(Object.entries(params).filter(([, v]) => v))}`,
       ),
-    enabled: mode === 'plan' || Boolean(start && end && start <= end),
+    enabled:
+      mode === 'plan' ||
+      (central && view === 1) ||
+      Boolean(start && end && start <= end),
   });
+  const primary = central
+    ? ['site', 'park', 'nature', 'priority']
+    : ['site', 'section', 'responsible', 'park', 'status', 'priority', 'skill'];
   const field = (key: string, label: string, type = 'text') => (
     <TextField
       key={key}
@@ -313,37 +336,29 @@ export function ReportWorkspace({
       <Typography variant="h5">
         {mode === 'plan' ? 'Plan de charges' : 'Pilotage'}
       </Typography>
-      {central && mode === 'overview' && (
-        <Tabs
-          value={view}
-          onChange={(_, value: number) => setView(value)}
-          aria-label="Vues du pilotage central"
-        >
-          <Tab label="Synthèse de pilotage" />
-          <Tab label="Portefeuille d’études" />
-        </Tabs>
-      )}
       {mode === 'overview' ? (
-        <Stack direction="row" gap={2}>
-          <TextField
-            label="Début de consultation"
-            type="date"
-            value={start}
-            onChange={(e) => setStart(e.target.value)}
-            slotProps={{ inputLabel: { shrink: true } }}
-          />
-          <TextField
-            label="Fin de consultation"
-            type="date"
-            value={end}
-            onChange={(e) => setEnd(e.target.value)}
-            slotProps={{ inputLabel: { shrink: true } }}
-          />
-          {start > end && (
-            <Alert severity="error">La fin doit suivre le début.</Alert>
-          )}
-        </Stack>
-      ) : (
+        central && view === 1 ? null : (
+          <Stack direction="row" gap={2}>
+            <TextField
+              label="Début de consultation"
+              type="date"
+              value={start}
+              onChange={(e) => setStart(e.target.value)}
+              slotProps={{ inputLabel: { shrink: true } }}
+            />
+            <TextField
+              label="Fin de consultation"
+              type="date"
+              value={end}
+              onChange={(e) => setEnd(e.target.value)}
+              slotProps={{ inputLabel: { shrink: true } }}
+            />
+            {start > end && (
+              <Alert severity="error">La fin doit suivre le début.</Alert>
+            )}
+          </Stack>
+        )
+      ) : central ? null : (
         <Typography>
           Projection à partir d’aujourd’hui, jusqu’à la fin du mois de la
           dernière échéance des études du périmètre. Capacité : jours du lundi
@@ -351,24 +366,16 @@ export function ReportWorkspace({
           renseignés valent 100 %.
         </Typography>
       )}
-      {me.data?.permissions?.includes('exports.read') && (
-        <ExportActions params={params} />
-      )}
       <Stack gap={2}>
         <Stack direction="row" gap={2} flexWrap="wrap">
-          {field('q', 'Recherche')}
-          {Object.entries(selectors)
-            .filter(([key]) =>
-              [
-                'site',
-                'section',
-                'responsible',
-                'park',
-                'status',
-                'priority',
-                'skill',
-              ].includes(key),
-            )
+          {!central && field('q', 'Recherche')}
+          {primary
+            .map((key) => [
+              key,
+              key === 'site'
+                ? 'Site / BE'
+                : selectors[key as keyof typeof selectors],
+            ])
             .map(([key, name]) => (
               <TextField
                 key={key}
@@ -421,30 +428,21 @@ export function ReportWorkspace({
             <MenuItem value="true">Décroissant</MenuItem>
           </TextField>
         </Stack>
-        <Stack direction="row" gap={1} flexWrap="wrap">
-          <Button
-            variant={filters.late === 'true' ? 'contained' : 'outlined'}
-            onClick={() =>
-              setFilters({
-                ...filters,
-                late: filters.late === 'true' ? '' : 'true',
-              })
-            }
-          >
-            En retard
-          </Button>
-          <Button
-            variant={filters.replanning === 'true' ? 'contained' : 'outlined'}
-            onClick={() =>
-              setFilters({
-                ...filters,
-                replanning: filters.replanning === 'true' ? '' : 'true',
-              })
-            }
-          >
-            À replanifier
-          </Button>
-        </Stack>
+        {!(central && mode === 'plan') && (
+          <Stack direction="row" gap={1} flexWrap="wrap">
+            {options.data?.status.map((s) => (
+              <Button
+                key={s.id}
+                variant={filters.status === s.id ? 'contained' : 'outlined'}
+                onClick={() =>
+                  updateFilter('status', filters.status === s.id ? '' : s.id)
+                }
+              >
+                {s.label}
+              </Button>
+            ))}
+          </Stack>
+        )}
         <ActiveFilters
           values={filters}
           label={(key, value) =>
@@ -457,18 +455,7 @@ export function ReportWorkspace({
           <summary>Filtres avancés</summary>
           <Stack direction="row" gap={2} flexWrap="wrap" sx={{ mt: 2 }}>
             {Object.entries(selectors)
-              .filter(
-                ([key]) =>
-                  ![
-                    'site',
-                    'section',
-                    'responsible',
-                    'park',
-                    'status',
-                    'priority',
-                    'skill',
-                  ].includes(key),
-              )
+              .filter(([key]) => !primary.includes(key))
               .map(([key, name]) => (
                 <TextField
                   key={key}
@@ -517,16 +504,54 @@ export function ReportWorkspace({
       {data.isFetching && <Typography role="status">Chargement…</Typography>}
       {data.data && (
         <>
-          <Typography>
-            Période : {data.data.start_date} — {data.data.end_date}
-          </Typography>
-          {(!central || mode === 'plan' || view === 0) && (
+          {!central && (
+            <Typography>
+              Période : {data.data.start_date} — {data.data.end_date}
+            </Typography>
+          )}
+          {!central && (
             <>
               <Stack direction="row" gap={2} flexWrap="wrap">
                 {Object.entries(data.data.indicators).map(([key, value]) => (
-                  <Paper key={key} sx={{ p: 2 }}>
+                  <Button
+                    key={key}
+                    variant="outlined"
+                    disabled={
+                      ![
+                        'ouvertes',
+                        'à planifier',
+                        'en cours',
+                        'à replanifier',
+                        'bloquées',
+                        'terminées',
+                        'non terminées',
+                      ].includes(key)
+                    }
+                    onClick={() => {
+                      const names: Record<string, string> = {
+                        ouvertes: 'Ouvert',
+                        'à planifier': 'À planifier',
+                        'en cours': 'En cours',
+                        'à replanifier': 'À replanifier',
+                        bloquées: 'Bloquée',
+                        terminées: 'Terminée',
+                        'non terminées': 'En cours',
+                      };
+                      const criterion = 'status';
+                      const selectedValue =
+                        options.data?.status.find((s) => s.label === names[key])
+                          ?.id ?? '';
+                      updateFilter(
+                        criterion,
+                        filters[criterion] === selectedValue
+                          ? ''
+                          : selectedValue,
+                      );
+                      if (central && mode === 'overview') setView(1);
+                    }}
+                  >
                     {key === 'non terminées' ? 'En cours' : key} : {value}
-                  </Paper>
+                  </Button>
                 ))}
               </Stack>
               <Typography>
@@ -609,6 +634,7 @@ export function ReportWorkspace({
           )}
           {(!central || (mode === 'overview' && view === 1)) && (
             <StudyList
+              skills={options.data?.skill ?? []}
               key={JSON.stringify(params)}
               rows={data.data.studies.map((s) => ({
                 ...s,
@@ -633,6 +659,16 @@ export function ReportWorkspace({
                     Fermer la fiche
                   </Button>
                   <Paper key={s.id} sx={{ p: 2 }} variant="outlined">
+                    <StudyReviewWorkflow id={s.id} />
+                    {central && (
+                      <StudyLifecycle
+                        key={`${s.id}:${s.status}`}
+                        id={s.id}
+                        central={central}
+                        status={s.status}
+                        reason={s.block_reason}
+                      />
+                    )}
                     {!central &&
                       me.data?.permissions.includes('assignments.manage') && (
                         <StudyAssignment
@@ -691,6 +727,7 @@ export function ReportWorkspace({
                         </TextField>
                       )}
                     </Box>
+                    {central && <StudyReviewWorkflow id={s.id} transferOnly />}
                   </Paper>
                 </Drawer>
               ))}
@@ -702,6 +739,30 @@ export function ReportWorkspace({
             )}
         </>
       )}
+    </Stack>
+  );
+}
+
+export function ReportWorkspace({
+  mode = 'plan',
+  central = false,
+}: {
+  mode?: 'plan' | 'overview';
+  central?: boolean;
+}) {
+  const [page, setPage] = useState(mode);
+  if (!central) return <ReportContent mode={mode} />;
+  return (
+    <Stack gap={2}>
+      <Tabs
+        value={page}
+        onChange={(_, next: 'plan' | 'overview') => setPage(next)}
+        aria-label="Vues du pilotage central"
+      >
+        <Tab value="overview" label="Portefeuilles d’études" />
+        <Tab value="plan" label="Plan de charges" />
+      </Tabs>
+      <ReportContent central mode={page} />
     </Stack>
   );
 }

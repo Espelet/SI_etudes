@@ -36,14 +36,37 @@ const result: Comparison = {
 };
 
 describe('Comparaison visuelle des simulations', () => {
-  it('limite la sélection à trois sites et partage leur échelle', () => {
+  it('limite la sélection à trois sites et partage leur échelle', async () => {
     render(<SimulationResults result={result} />);
+    fireEvent.click(
+      screen.getByRole('tab', { name: 'Trajectoires mensuelles' }),
+    );
     expect(screen.getAllByText('Échelle commune : 0 à 150 h')).toHaveLength(2);
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Lille' }));
+    fireEvent.click(
+      await screen.findByRole('tab', { name: 'Choisir les sites' }),
+    );
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Comparer Lille' }));
+    fireEvent.click(
+      screen.getByRole('tab', { name: 'Trajectoires mensuelles' }),
+    );
     expect(screen.getAllByText('Échelle commune : 0 à 200 h')).toHaveLength(3);
-    expect(screen.getByRole('checkbox', { name: 'Brest' })).toBeDisabled();
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Paris' }));
-    expect(screen.getByRole('checkbox', { name: 'Brest' })).toBeEnabled();
+    fireEvent.click(
+      screen.getByRole('button', { name: /Voir les études — Paris/ }),
+    );
+    expect(
+      within(screen.getByRole('dialog')).getByText('Études concurrentes'),
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Fermer' }));
+    fireEvent.click(
+      await screen.findByRole('tab', { name: 'Choisir les sites' }),
+    );
+    expect(
+      screen.getByRole('checkbox', { name: 'Comparer Brest' }),
+    ).toBeDisabled();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Comparer Paris' }));
+    expect(
+      screen.getByRole('checkbox', { name: 'Comparer Brest' }),
+    ).toBeEnabled();
   });
   it('ouvre le mois et la spécialité de l’alerte', () => {
     render(<SimulationResults result={result} />);
@@ -58,4 +81,28 @@ describe('Comparaison visuelle des simulations', () => {
     expect(within(dialog).getByText(/Capacité : 90 h/)).toBeInTheDocument();
     expect(within(dialog).getByText(/Non renseignée/)).toBeInTheDocument();
   });
+});
+
+it('masque les mois sans changement dans le détail avant après', () => {
+  const candidate = result.candidates[0];
+  const unchanged = { ...candidate.after[0], month: '2027-01-01', load: '80' };
+  const data = {
+    ...result,
+    candidates: [
+      {
+        ...candidate,
+        before: [unchanged],
+        after: [unchanged, ...candidate.after],
+      },
+    ],
+  };
+  render(<SimulationResults result={data} />);
+  fireEvent.click(
+    screen.getByRole('button', {
+      name: 'Détail mensuel avant / après — Paris',
+    }),
+  );
+  const table = screen.getByRole('table', { name: 'Impact mensuel Paris' });
+  expect(within(table).queryByText('2027-01')).toBeNull();
+  expect(within(table).getByText('2027-02')).toBeVisible();
 });

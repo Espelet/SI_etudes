@@ -4,6 +4,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from app.modules.studies.distribution import StudySkillShare
+
 
 class TimeEntryWrite(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -30,6 +32,8 @@ class TimeEntryPage(BaseModel):
 
 
 class DashboardStudy(BaseModel):
+    site: str = ""
+    skill_distribution: list[StudySkillShare] = []
     vehicle_park: str
     priority: str
     progress_percent: Decimal | None

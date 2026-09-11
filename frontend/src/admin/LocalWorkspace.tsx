@@ -1,4 +1,5 @@
 import { SiteAssignmentWorkspace } from './SiteAssignmentWorkspace';
+import { ExportWorkspace } from './ExportWorkspace';
 import { DocumentWorkspace } from './DocumentWorkspace';
 import { ProjectWorkspace } from './ProjectWorkspace';
 import { WeeklyReviewWorkspace } from './WeeklyReviewWorkspace';
@@ -12,10 +13,12 @@ export function LocalWorkspace({
   projectAccess = false,
   teamAccess = false,
   central = false,
+  exportAccess = false,
 }: {
   projectAccess?: boolean;
   teamAccess?: boolean;
   central?: boolean;
+  exportAccess?: boolean;
 }) {
   const { pathname } = useLocation();
   return (
@@ -25,6 +28,7 @@ export function LocalWorkspace({
         component="nav"
         aria-label={central ? 'Pilotage central' : 'Pilotage local'}
         gap={2}
+        sx={{ flexWrap: 'wrap' }}
       >
         <Button component={Link} to="/administration/etudes/nouvelle">
           Créer une étude
@@ -37,9 +41,16 @@ export function LocalWorkspace({
         <Button component={Link} to="/administration/pilotage">
           Pilotage
         </Button>
-        <Button component={Link} to="/administration/planification">
-          Plan de charges
-        </Button>
+        {!central && (
+          <Button component={Link} to="/administration/planification">
+            Plan de charges
+          </Button>
+        )}
+        {exportAccess && (
+          <Button component={Link} to="/administration/exports">
+            Exports
+          </Button>
+        )}
         {!central && (
           <Button component={Link} to="/administration/controle-pointages">
             Contrôle hebdomadaire
@@ -66,7 +77,9 @@ export function LocalWorkspace({
           </Button>
         )}
       </Stack>
-      {pathname.endsWith('/simulation-sites') ? (
+      {pathname.endsWith('/exports') ? (
+        <ExportWorkspace />
+      ) : pathname.endsWith('/simulation-sites') ? (
         central ? (
           <SiteAssignmentWorkspace />
         ) : (
