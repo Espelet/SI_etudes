@@ -1,0 +1,141 @@
+.review-print {
+  display: none;
+}
+@media print {
+  @page clientReview {
+    size: A4 landscape;
+    margin: 14mm 12mm 17mm;
+    @bottom-left {
+      content: 'SI Études · Revue des études clients';
+      font-size: 8pt;
+      color: #666666;
+    }
+    @bottom-right {
+      content: 'Page ' counter(page) ' / ' counter(pages);
+      font-size: 8pt;
+      color: #666666;
+    }
+  }
+  html:has(.client-review-modal),
+  body:has(.client-review-modal) {
+    height: auto !important;
+    overflow: visible !important;
+  }
+  body:has(.client-review-modal) > * {
+    display: none !important;
+  }
+  body > .client-review-modal {
+    display: block !important;
+    position: static !important;
+    page: clientReview;
+  }
+  .client-review-modal > .MuiBackdrop-root,
+  .review-screen {
+    display: none !important;
+  }
+  .client-review-modal .MuiDialog-container {
+    display: block;
+    height: auto;
+  }
+  .client-review-modal .MuiDialog-paper {
+    display: block;
+    position: static;
+    margin: 0;
+    width: 100%;
+    max-width: none;
+    max-height: none;
+    height: auto;
+    overflow: visible;
+    box-shadow: none;
+    border-radius: 0;
+  }
+  .client-review-modal .MuiDialogContent-root {
+    padding: 0;
+    overflow: visible;
+  }
+  .review-print {
+    display: block;
+    font-family: Marianne, Arial, sans-serif;
+    font-size: 9pt;
+    color: #161616;
+  }
+  .review-print h1 {
+    font-size: 26pt;
+    margin: 0 0 8mm;
+  }
+  .review-print h2 {
+    font-size: 15pt;
+    margin: 0 0 5mm;
+  }
+  .review-print h3 {
+    font-size: 11pt;
+  }
+  .review-print p {
+    line-height: 1.5;
+  }
+  .review-cover {
+    break-after: page;
+  }
+  .review-statistics {
+    display: flex;
+    gap: 4mm;
+    margin: 10mm 0;
+  }
+  .review-statistics > div {
+    flex: 1;
+    border: 1px solid #dddddd;
+    padding: 5mm;
+  }
+  .review-statistics strong {
+    display: block;
+    font-size: 23pt;
+  }
+  .review-print table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 8pt;
+  }
+  .review-print thead {
+    display: table-header-group;
+  }
+  .review-print th {
+    background: #ececfe;
+    text-align: left;
+  }
+  .review-print th,
+  .review-print td {
+    border: 1px solid #dddddd;
+    padding: 2mm;
+    overflow-wrap: anywhere;
+    vertical-align: top;
+  }
+  .review-print tr {
+    break-inside: avoid;
+  }
+  .review-print td small {
+    display: block;
+    margin-top: 1mm;
+  }
+  .review-print .study-column {
+    width: 17%;
+  }
+  .review-print .communication-column {
+    width: 15%;
+  }
+  .review-group + .review-group {
+    break-before: page;
+  }
+  .review-appendix {
+    break-before: page;
+  }
+  .review-appendix p {
+    white-space: pre-wrap;
+  }
+  .review-print .muted {
+    color: #666666;
+  }
+  .review-print .org-list {
+    columns: 2;
+  }
+}

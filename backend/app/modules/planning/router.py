@@ -1,5 +1,5 @@
 from datetime import date
-from typing import Annotated, Literal
+from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends
@@ -24,6 +24,7 @@ from app.modules.planning.workforce import (
     WorkforceService,
     WorkforceWrite,
 )
+from app.modules.studies.nature import StudyNature
 from app.modules.studies.options import StudyOptions, creation_options
 from app.modules.studies.schemas import StudyRead
 
@@ -122,10 +123,10 @@ def load(
     park: UUID | None = None,
     priority: UUID | None = None,
     skill: UUID | None = None,
-    kind: Literal["rac", "innovation", "standard"] | None = None,
+    nature: StudyNature | None = None,
 ) -> PlanningRead:
     return PlanningService(ctx.session, ctx.actor).load(
-        period_id, section, park, priority, skill, kind
+        period_id, section, park, priority, skill, nature
     )
 
 

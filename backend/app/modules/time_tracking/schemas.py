@@ -32,6 +32,8 @@ class TimeEntryPage(BaseModel):
 
 
 class DashboardStudy(BaseModel):
+    nature: str | None = None
+    park_priority: str | None = None
     site: str = ""
     skill_distribution: list[StudySkillShare] = []
     vehicle_park: str

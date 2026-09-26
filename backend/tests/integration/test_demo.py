@@ -14,7 +14,7 @@ def test_demo_is_repeatable_and_accessible_as_rp(api: ApiFixture) -> None:
     app = cast(FastAPI, api.client.app)
     with app.state.sessions() as session:
         settings = app.state.settings
-        assert provision(session, settings, "central-test") == 7
+        assert provision(session, settings, "central-test") == 8
         assert provision(session, settings, "central-test") == 0
     headers = {**api.headers(), "X-Test-Role": "RESPONSABLE_PROJET"}
     response = api.client.get("/api/v1/dashboard", headers=headers)
@@ -29,7 +29,7 @@ def test_admin_tests_local_planning_without_profile_changes(api: ApiFixture) -> 
     assert before["site_id"] is None and before["section_id"] is None
     response = api.client.post("/api/v1/users/me/test-data", headers=api.headers())
     assert response.status_code == 200, response.text
-    assert response.json() == {"created": 7}
+    assert response.json() == {"created": 8}
     assert api.client.post("/api/v1/users/me/test-data", headers=api.headers()).json() == {
         "created": 0
     }

@@ -106,6 +106,8 @@ def run(apply: bool) -> dict[str, object]:
         )
         unclassified = [s.reference for s in active if not s.required_skill_ids]
         for row in active:
+            if row.site_id is None:
+                continue
             if not row.required_skill_ids:
                 continue
             if (

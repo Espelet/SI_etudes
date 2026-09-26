@@ -1,5 +1,6 @@
 # Import all models so Alembic sees the complete metadata.
 from app.modules.administration.models import AuditLog
+from app.modules.clients.models import ClientCommunication, ClientOrganization
 from app.modules.documents.models import (
     DocumentDecision,
     DocumentNumber,
@@ -29,6 +30,8 @@ from app.modules.users.models import (
 from app.modules.vehicle_parks.models import VehiclePark
 
 __all__ = [
+    "ClientOrganization",
+    "ClientCommunication",
     "DocumentDecision",
     "DocumentType",
     "DocumentNumber",

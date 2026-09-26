@@ -114,8 +114,7 @@ Cette fiche comprend notamment :
 * responsable de projet ;
 * site / bureau d’études ;
 * spécialité(s) requise(s) ;
-* caractère RAC : oui / non ;
-* caractère innovation : oui / non ;
+* nature de l’étude (classement métier unique, obligatoire à la création) ;
 * imputation budgétaire ;
 * niveau de priorité ;
 * charge initialement estimée ;
@@ -289,7 +288,7 @@ Ils doivent notamment pouvoir définir :
 * les délais demandés ;
 * les spécialités nécessaires ;
 * la charge prévisionnelle ;
-* le caractère RAC ou innovation ;
+* la nature de l’étude ;
 * les données budgétaires associées.
 
 ---
@@ -438,8 +437,7 @@ Le pilote central doit notamment pouvoir filtrer et analyser les études selon :
 * le bénéficiaire ;
 * le niveau de priorité ;
 * le statut ;
-* le caractère RAC ;
-* le caractère innovation ;
+* la nature de l’étude ;
 * la période.
 
 Le parc constitue un axe majeur du pilotage central.
@@ -707,3 +705,32 @@ ADMIN est distinct de PILOTE_CENTRAL. L’administration des comptes, référent
 audit et tests de profils appartient à ADMIN. PILOTE_CENTRAL conserve le pilotage
 métier multisites. Cette correction remplace les mentions historiques fusionnant
 les deux fonctions. Le batch 08 est sauté ; le batch 09 est engagé directement.
+
+## Extension cible — profil Client (batch 12, non implémenté)
+
+Décision de planification du 25 septembre 2026 : introduire le Client dans un batch
+dédié, décrit dans [BATCH_12.md](BATCH_12.md), avant les intégrations externes.
+Le [CDCF Client](CDCF_PROFILS/07_CLIENT_CIBLE.md) détaille exigences et arbitrages.
+
+Le Client peut créer une étude et suivre **toutes les demandes de son organisme**.
+Le dépôt crée une étude Ouvert, avec référence automatique ; le pilote central
+conserve la validation d’entrée, puis le circuit interne de planification s’applique.
+L’accès externe expose le besoin et son suivi : statut, échéance communiquée et
+commentaires explicitement destinés au Client. Il exclut charges, pointages,
+capacités, affectations détaillées, historiques internes et documents non publiés.
+
+Le rôle ne confère aucun droit de pilote. L’appartenance à un organisme est
+administrée ; le champ descriptif client ne constitue jamais une habilitation.
+Le transfert de site ne change pas l’organisme propriétaire du portefeuille.
+Routage, champs de dépôt, publication et cas d’instruction restent à arbitrer
+avant les développements correspondants. Les options de la fiche Client ne sont
+pas automatiquement incluses par cette inscription à la roadmap.
+
+## Batch 12 — implémentation 0028
+
+Le profil Client est implémenté. Les paragraphes de cible ci-dessus sont
+précisés par l’[ADR 0008](adr/0008-client-portal.md) et la [fiche batch 12](BATCH_12.md).
+Dépôt sans site avec parc ; orientation centrale ; échéance et commentaire externe
+du RP publiés uniquement après validation finale locale. Organismes et rattachements
+sont administrés par ADMIN. Le choix du site et de la nature est confirmé avec la validation centrale depuis la fiche du portefeuille.
+Le [batch 13 Super Client](BATCH_13.md) ouvre le suivi externe transversal en lecture seule, sur les études non terminées des organismes actifs. Les huit fonctions ont été validées : portefeuille, synthèse, échéancier, alertes, fiche, filtres/tris, CSV externe et revue imprimable.

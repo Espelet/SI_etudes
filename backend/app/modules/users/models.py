@@ -55,6 +55,9 @@ class UserProfile(Base):
     role_code: Mapped[str] = mapped_column(ForeignKey("roles.code"))
     site_id: Mapped[UUID | None] = mapped_column(ForeignKey("sites.id", ondelete="RESTRICT"))
     section_id: Mapped[UUID | None] = mapped_column(ForeignKey("sections.id", ondelete="RESTRICT"))
+    organization_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("client_organizations.id", ondelete="RESTRICT"), index=True
+    )
     daily_hours: Mapped[Decimal] = mapped_column(
         Numeric(4, 2), default=Decimal("7.6"), server_default="7.6"
     )

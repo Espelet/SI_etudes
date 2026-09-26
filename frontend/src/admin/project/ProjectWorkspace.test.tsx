@@ -116,9 +116,12 @@ it('présente les trois vues et le portefeuille filtrable', async () => {
   fireEvent.click(screen.getByRole('tab', { name: 'Mes études' }));
   const table = await screen.findByRole('table', { name: 'Mes études' });
   expect(within(table).getByText('ETO-001 — Adaptation')).toBeVisible();
-  fireEvent.change(screen.getByLabelText('Rechercher une étude'), {
+  fireEvent.click(screen.getByRole('button', { name: 'Filtrer Étude' }));
+  fireEvent.change(screen.getByLabelText('Valeurs Étude'), {
     target: { value: 'absente' },
   });
+  fireEvent.keyDown(screen.getByLabelText('Valeurs Étude'), { key: 'Enter' });
+  fireEvent.click(screen.getByRole('button', { name: 'Fermer le filtre' }));
   expect(
     within(screen.getByRole('table', { name: 'Mes études' })).getByText(
       /Aucune étude ne correspond/,

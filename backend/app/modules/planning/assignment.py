@@ -257,8 +257,10 @@ class AssignmentService:
             )
             capacity_score = capacity_weight * coverage
             park_score = park_weight * min(Decimal(1), Decimal(history_count) / 5)
-            valid_section = section is not None and self.studies.responsible_is_valid(
-                person.id, target.site_id, section
+            valid_section = (
+                target.site_id is not None
+                and section is not None
+                and self.studies.responsible_is_valid(person.id, target.site_id, section)
             )
             reference = (
                 ReferenceRepository(self.session).get("sections", section) if section else None

@@ -1,3 +1,4 @@
+import { ClientOrganizationLink } from './ClientOrganizationLink';
 import { useState } from 'react';
 import {
   Alert,
@@ -29,6 +30,7 @@ const schema = z.object({
   email: z.email('Adresse électronique invalide').max(254),
   role_code: z.string().min(1, 'Profil obligatoire'),
   is_active: z.boolean(),
+  organization_id: z.string(),
   site_id: z.string(),
   section_id: z.string(),
   skill_ids: z.array(z.string()).max(2, 'Deux spécialités maximum'),
@@ -66,10 +68,15 @@ function UserForm({
       email: item?.email ?? '',
       role_code: item?.role_code ?? '',
       is_active: item?.is_active ?? true,
+      organization_id: item?.organization_id ?? '',
       site_id: item?.site_id ?? '',
       section_id: item?.section_id ?? '',
       skill_ids: item?.skill_ids ?? [],
     },
+  });
+  const organizations = useQuery({
+    queryKey: ['client-organizations'],
+    queryFn: () => allReferences(api, 'client-organizations'),
   });
   const site = form.watch('site_id');
   const save = useMutation({
@@ -78,8 +85,15 @@ function UserForm({
         method: item ? 'PUT' : 'POST',
         body: JSON.stringify({
           ...values,
-          site_id: values.site_id || null,
-          section_id: values.section_id || null,
+          organization_id:
+            values.role_code === 'CLIENT'
+              ? values.organization_id || null
+              : null,
+          site_id:
+            values.role_code === 'CLIENT' ? null : values.site_id || null,
+          skill_ids: values.role_code === 'CLIENT' ? [] : values.skill_ids,
+          section_id:
+            values.role_code === 'CLIENT' ? null : values.section_id || null,
         }),
       }),
     onSuccess: async () => {
@@ -143,6 +157,18 @@ function UserForm({
                   select
                   label="Profil"
                   {...field}
+                  onChange={(event) => {
+                    field.onChange(event);
+                    if (event.target.value !== 'CLIENT')
+                      form.setValue('organization_id', '');
+                    if (
+                      ['CLIENT', 'SUPER_CLIENT'].includes(event.target.value)
+                    ) {
+                      form.setValue('site_id', '');
+                      form.setValue('section_id', '');
+                      form.setValue('skill_ids', []);
+                    }
+                  }}
                   error={Boolean(form.formState.errors.role_code)}
                   helperText={form.formState.errors.role_code?.message}
                 >
@@ -155,77 +181,124 @@ function UserForm({
                 </TextField>
               )}
             />
-            <Controller
-              name="site_id"
-              control={form.control}
-              render={({ field }) => (
-                <TextField
-                  select
-                  label="Site"
-                  {...field}
-                  onChange={(event) => {
-                    field.onChange(event);
-                    form.setValue('section_id', '');
-                  }}
-                >
-                  <MenuItem value="">Non rattaché</MenuItem>
-                  {options.data?.sites
-                    .filter((v) => v.is_active || v.id === field.value)
-                    .map((v) => (
-                      <MenuItem key={v.id} value={v.id}>
-                        {v.label}
-                      </MenuItem>
-                    ))}
-                </TextField>
-              )}
-            />
-            <Controller
-              name="section_id"
-              control={form.control}
-              render={({ field }) => (
-                <TextField select label="Section" {...field}>
-                  <MenuItem value="">Non rattaché</MenuItem>
-                  {options.data?.sections
-                    .filter(
-                      (v) =>
-                        v.site_id === site &&
-                        (v.is_active || v.id === field.value),
-                    )
-                    .map((v) => (
-                      <MenuItem key={v.id} value={v.id}>
-                        {v.label}
-                      </MenuItem>
-                    ))}
-                </TextField>
-              )}
-            />
-            <Controller
-              name="skill_ids"
-              control={form.control}
-              render={({ field }) => (
-                <TextField
-                  select
-                  label="Compétences"
-                  value={field.value}
-                  slotProps={{ select: { multiple: true } }}
-                  onChange={(event) =>
-                    field.onChange(
-                      typeof event.target.value === 'string'
-                        ? event.target.value.split(',')
-                        : event.target.value,
-                    )
-                  }
-                >
-                  {options.data?.skills
-                    .filter((v) => v.is_active || field.value.includes(v.id))
-                    .map((v) => (
-                      <MenuItem key={v.id} value={v.id}>
-                        {v.label}
-                      </MenuItem>
-                    ))}
-                </TextField>
-              )}
-            />
+            {form.watch('role_code') === 'CLIENT' && (
+              <>
+                {organizations.error && (
+                  <Alert severity="error">{organizations.error.message}</Alert>
+                )}
+                <Controller
+                  name="organization_id"
+                  control={form.control}
+                  render={({ field }) => (
+                    <TextField
+                      required
+                      select
+                      label="Organisme Client"
+                      {...field}
+                    >
+                      <MenuItem value="">Choisir un organisme</MenuItem>
+                      {organizations.data
+                        ?.filter((o) => o.is_active || o.id === field.value)
+                        .map((o) => (
+                          <MenuItem key={o.id} value={o.id}>
+                            {o.label}
+                            {o.is_active ? '' : ' (désactivé)'}
+                          </MenuItem>
+                        ))}
+                    </TextField>
+                  )}
+                />
+                <Alert severity="info">
+                  Le Client verra toutes les études de cet organisme. Les
+                  rattachements à une équipe et les compétences ne s’appliquent
+                  pas à ce profil.
+                </Alert>
+              </>
+            )}
+            {form.watch('role_code') === 'SUPER_CLIENT' && (
+              <Alert severity="info">
+                Accès transverse en lecture seule aux études externes actives de
+                tous les organismes, sans création ni accès aux données
+                internes.
+              </Alert>
+            )}
+            {!['CLIENT', 'SUPER_CLIENT'].includes(form.watch('role_code')) && (
+              <>
+                <Controller
+                  name="site_id"
+                  control={form.control}
+                  render={({ field }) => (
+                    <TextField
+                      select
+                      label="Site"
+                      {...field}
+                      onChange={(event) => {
+                        field.onChange(event);
+                        form.setValue('section_id', '');
+                      }}
+                    >
+                      <MenuItem value="">Non rattaché</MenuItem>
+                      {options.data?.sites
+                        .filter((v) => v.is_active || v.id === field.value)
+                        .map((v) => (
+                          <MenuItem key={v.id} value={v.id}>
+                            {v.label}
+                          </MenuItem>
+                        ))}
+                    </TextField>
+                  )}
+                />
+                <Controller
+                  name="section_id"
+                  control={form.control}
+                  render={({ field }) => (
+                    <TextField select label="Section" {...field}>
+                      <MenuItem value="">Non rattaché</MenuItem>
+                      {options.data?.sections
+                        .filter(
+                          (v) =>
+                            v.site_id === site &&
+                            (v.is_active || v.id === field.value),
+                        )
+                        .map((v) => (
+                          <MenuItem key={v.id} value={v.id}>
+                            {v.label}
+                          </MenuItem>
+                        ))}
+                    </TextField>
+                  )}
+                />
+                <Controller
+                  name="skill_ids"
+                  control={form.control}
+                  render={({ field }) => (
+                    <TextField
+                      select
+                      label="Compétences"
+                      value={field.value}
+                      slotProps={{ select: { multiple: true } }}
+                      onChange={(event) =>
+                        field.onChange(
+                          typeof event.target.value === 'string'
+                            ? event.target.value.split(',')
+                            : event.target.value,
+                        )
+                      }
+                    >
+                      {options.data?.skills
+                        .filter(
+                          (v) => v.is_active || field.value.includes(v.id),
+                        )
+                        .map((v) => (
+                          <MenuItem key={v.id} value={v.id}>
+                            {v.label}
+                          </MenuItem>
+                        ))}
+                    </TextField>
+                  )}
+                />
+              </>
+            )}
             <Controller
               name="is_active"
               control={form.control}
@@ -337,6 +410,7 @@ export function UserPage() {
           onPage={setPage}
         />
       )}
+      <ClientOrganizationLink />
       {editing !== undefined && (
         <UserForm
           key={editing?.id ?? 'new'}

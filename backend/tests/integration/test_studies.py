@@ -53,8 +53,7 @@ def payload(context: dict[str, Any], **overrides: Any) -> dict[str, Any]:
         "beneficiary": "Bénéficiaire",
         "technical_contact": "Contact",
         "prescriber": "Prescripteur",
-        "is_rac": False,
-        "is_innovation": True,
+        "nature": "ETO",
         "budget_code": "BUDGET-01",
         "priority_id": context["priority"]["id"],
         "planned_hours": None,
@@ -83,14 +82,13 @@ def test_create_consult_modify_assign_and_audit(api: ApiFixture) -> None:
         ).status_code
         == 200
     )
-    updated_payload = payload(
-        context, planned_hours="48.50", planned_end_date="2026-10-10", title="Étude modifiée"
-    )
+    updated_payload = payload(context, reference=study["reference"], title="Étude modifiée")
     updated = api.client.put(
         f"/api/v1/studies/{study['id']}", headers=api.headers(), json=updated_payload
     )
     assert updated.status_code == 200
-    assert updated.json()["remaining_hours"] == "48.50"
+    assert updated.json()["remaining_hours"] is None
+    assert updated.json()["title"] == "Étude modifiée"
     audit = api.client.get(
         f"/api/v1/audit-logs?resource=studies&resource_id={study['id']}", headers=api.headers()
     ).json()
@@ -139,7 +137,7 @@ def test_business_nature_is_classified_and_preserved_by_legacy_updates(api: ApiF
     context = create_study_context(api)
     study = api.client.post("/api/v1/studies", headers=api.headers(), json=payload(context)).json()
     route = f"/api/v1/studies/{study['id']}/nature"
-    assert study["nature"] is None
+    assert study["nature"] == "ETO"
     assert (
         api.client.patch(
             route, headers=api.headers("rp-studies"), json={"nature": "ETO"}
@@ -154,7 +152,74 @@ def test_business_nature_is_classified_and_preserved_by_legacy_updates(api: ApiF
     assert classified.status_code == 200, classified.text
     assert classified.json()["nature"] == "ETO"
     updated = api.client.put(
-        f"/api/v1/studies/{study['id']}", headers=api.headers(), json=payload(context)
+        f"/api/v1/studies/{study['id']}",
+        headers=api.headers(),
+        json=payload(context, reference=study["reference"]),
     )
     assert updated.status_code == 200, updated.text
     assert updated.json()["nature"] == "ETO"
+
+
+def test_creation_requires_nature_and_rejects_retired_flags(api: ApiFixture) -> None:
+    context = create_study_context(api)
+    data = payload(context)
+    for invalid in (
+        {key: value for key, value in data.items() if key != "nature"},
+        {**data, "nature": None},
+        {**data, "nature": "Inconnue"},
+        {**data, "is_rac": True},
+        {**data, "is_innovation": False},
+    ):
+        response = api.client.post("/api/v1/studies", headers=api.headers(), json=invalid)
+        assert response.status_code == 422, response.text
+    created = api.create("studies", data)
+    assert created["nature"] == "ETO"
+    assert "is_rac" not in created and "is_innovation" not in created
+
+
+def test_retired_classification_is_archived_and_reversible(api: ApiFixture) -> None:
+    from runpy import run_path
+    from uuid import UUID
+
+    from alembic.migration import MigrationContext
+    from alembic.operations import Operations
+    from fastapi import FastAPI
+    from sqlalchemy import inspect, text
+
+    study = api.create("studies", payload(create_study_context(api)))
+    assert isinstance(api.client.app, FastAPI)
+    migration = run_path("alembic/versions/0029_study_nature_only.py")
+    with api.client.app.state.sessions() as session:
+        connection = session.connection()
+        # Restore the two legacy columns inside the test transaction only.
+        connection.execute(
+            text("ALTER TABLE studies ADD COLUMN is_rac boolean NOT NULL DEFAULT false")
+        )
+        connection.execute(
+            text("ALTER TABLE studies ADD COLUMN is_innovation boolean NOT NULL DEFAULT false")
+        )
+        connection.execute(text("UPDATE studies SET is_rac=true, is_innovation=true"))
+        with Operations.context(MigrationContext.configure(connection)):
+            migration["upgrade"]()
+        assert not {"is_rac", "is_innovation"} & {
+            column["name"] for column in inspect(connection).get_columns("studies")
+        }
+        assert (
+            connection.scalar(
+                text("SELECT nature FROM studies WHERE id=:id"), {"id": UUID(study["id"])}
+            )
+            == "ETO"
+        )
+        assert connection.scalar(
+            text(
+                "SELECT before FROM audit_logs WHERE action='study_classification_retired' "
+                "AND resource_id=:id"
+            ),
+            {"id": UUID(study["id"])},
+        ) == {"is_rac": True, "is_innovation": True}
+        with Operations.context(MigrationContext.configure(connection)):
+            migration["downgrade"]()
+        assert connection.execute(
+            text("SELECT is_rac, is_innovation FROM studies WHERE id=:id"),
+            {"id": UUID(study["id"])},
+        ).one() == (True, True)

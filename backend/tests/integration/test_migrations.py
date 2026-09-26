@@ -18,11 +18,11 @@ def test_migration_roundtrip(database_settings: Settings) -> None:
     try:
         command.upgrade(config, "head")
         with engine.connect() as connection:
-            assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0027"
+            assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0030"
             assert set(inspect(connection).get_table_names()) == set(Base.metadata.tables) | {
                 "alembic_version"
             }
-            assert connection.scalar(text("SELECT count(*) FROM roles")) == 6
+            assert connection.scalar(text("SELECT count(*) FROM roles")) == 8
             assert "vehicle_park_priorities" not in inspect(connection).get_table_names()
         command.downgrade(config, "0009")
         legacy_ids = [uuid4(), uuid4()]
@@ -70,8 +70,8 @@ def test_migration_roundtrip(database_settings: Settings) -> None:
         command.upgrade(config, "head")
         command.check(config)
         with engine.connect() as connection:
-            assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0027"
-            assert connection.scalar(text("SELECT count(*) FROM role_permissions")) == 54
+            assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0030"
+            assert connection.scalar(text("SELECT count(*) FROM role_permissions")) == 62
             assert connection.scalar(text("SELECT count(*) FROM study_priorities")) == 3
     finally:
         engine.dispose()

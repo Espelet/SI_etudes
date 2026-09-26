@@ -1,0 +1,50 @@
+/* DSFR is imported first, unmodified. These rules concern application layout only. */
+#root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+.si-main {
+  flex: 1;
+  min-width: 0;
+}
+.si-main:focus {
+  outline: none;
+}
+.si-workspace-navigation {
+  border-bottom: 1px solid var(--border-default-grey);
+  margin-bottom: 1.5rem;
+}
+.si-navigation .fr-nav__list {
+  flex-wrap: wrap;
+}
+.si-navigation-toggle {
+  display: none;
+}
+.si-navigation .fr-nav__link {
+  font-size: 0.875rem;
+}
+@media (max-width: 61.99em) {
+  .si-navigation-toggle {
+    display: inline-flex;
+    margin-bottom: 0.5rem;
+  }
+  .si-navigation:not(.si-navigation--expanded) {
+    display: none;
+  }
+  .si-navigation .fr-nav__list {
+    flex-direction: column;
+  }
+}
+/* DSFR's universal link decoration must not decorate MUI button links. */
+a.MuiButtonBase-root {
+  background-image: none;
+}
+@media print {
+  .fr-header,
+  .fr-footer,
+  .fr-skiplinks,
+  .si-workspace-navigation {
+    display: none;
+  }
+}

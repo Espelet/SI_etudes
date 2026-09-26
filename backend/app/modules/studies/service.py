@@ -44,6 +44,8 @@ def study_read(repository: StudyRepository, study: Study) -> StudyRead:
         study.replan_required,
     )
     return StudyRead(
+        organization_id=study.organization_id,
+        communicated_end_date=study.communicated_end_date,
         planning_index=revision_label(study.planning_index or 0),
         workflow_stage=(
             study.workflow_history[-1]["stage"]
@@ -61,8 +63,6 @@ def study_read(repository: StudyRepository, study: Study) -> StudyRead:
         technical_contact=study.technical_contact,
         prescriber=study.prescriber,
         nature=study.nature,
-        is_rac=study.is_rac,
-        is_innovation=study.is_innovation,
         budget_code=study.budget_code,
         priority_id=study.priority_id,
         planned_hours=study.planned_hours,
@@ -97,6 +97,8 @@ class StudyService:
         return "studies.manage" in self.actor.permissions
 
     def transition(self, study_id: UUID, payload: StudyLifecycleWrite) -> StudyRead:
+        if payload.action != "validate" and (payload.site_id or payload.nature):
+            raise DomainError(422, "Le site et la nature concernent uniquement la validation")
         if payload.action in ("block", "complete"):
             from app.modules.studies.workflow import WorkflowService, WorkflowWrite
 
@@ -121,6 +123,19 @@ class StudyService:
         if payload.action == "validate":
             if study.validated_at is not None:
                 raise DomainError(422, "L’étude est déjà validée")
+            site_id = payload.site_id or study.site_id
+            site = self.references.get("sites", site_id) if site_id else None
+            if site is None or not site.is_active:
+                raise DomainError(422, "Choisissez un site actif")
+            if study.section_id and site_id != study.site_id:
+                raise DomainError(422, "Une section est déjà affectée : conservez son site")
+            nature = payload.nature or study.nature
+            if payload.site_id is not None and nature is None:
+                raise DomainError(422, "Choisissez la nature de l’étude")
+            study.site_id = site_id
+            study.nature = nature
+            if study.site_id is None or study.priority_id is None:
+                raise DomainError(422, "Orientez et qualifiez la demande avant validation")
             study.validated_at = datetime.now(UTC)
         elif payload.action == "block":
             if not payload.reason:
@@ -194,7 +209,7 @@ class StudyService:
 
         return PlanningService(self.session, self.actor).scope()[0]
 
-    def check_site(self, site_id: UUID) -> None:
+    def check_site(self, site_id: UUID | None) -> None:
         site = self.management_site()
         if site is not None and site != site_id:
             raise DomainError(403, "Étude hors de votre bureau d’études")
@@ -270,6 +285,8 @@ class StudyService:
         return result
 
     def get(self, study_id: UUID) -> StudyRead:
+        if not self.can_manage():
+            self.actor.require("studies.read.assigned")
         study = self.studies.get(study_id)
         if study is None:
             raise DomainError(404, "Étude introuvable")

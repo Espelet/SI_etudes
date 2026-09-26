@@ -146,6 +146,10 @@ it('simule sans créer puis transmet le besoin et le RP au formulaire complet', 
       target: { value: 'Valeur test' },
     });
   }
+  fireEvent.mouseDown(
+    screen.getByRole('combobox', { name: /Nature de l’étude/ }),
+  );
+  fireEvent.click(await screen.findByRole('option', { name: 'ETO' }));
   expect(screen.queryByLabelText('Statut')).toBeNull();
   fireEvent.click(
     screen.getByRole('button', { name: 'Créer et affecter l’étude' }),

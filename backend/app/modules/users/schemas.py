@@ -12,6 +12,7 @@ class UserWrite(BaseModel):
     role_code: str = Field(min_length=1, max_length=40)
     site_id: UUID | None = None
     section_id: UUID | None = None
+    organization_id: UUID | None = None
     skill_ids: list[UUID] = Field(default_factory=list, max_length=2)
 
     @field_validator("skill_ids")

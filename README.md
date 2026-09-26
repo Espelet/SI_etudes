@@ -159,7 +159,7 @@ Dans un second terminal :
 
 ```bash
 cd frontend
-npm ci
+DSFR_ACCEPT_LICENSE=1 npm ci
 npm run dev
 ```
 
@@ -298,3 +298,49 @@ conserve l’exclusion documentaire. Migrations 0022/0023 : droits d’export et
 de la ventilation (déploiement coordonné). Voir [la recette](docs/BATCH_11.md).
 `make audit-db` produit l’inventaire PostgreSQL en lecture seule via Docker ; le rapport
 statique figure dans [l’audit de rationalisation](docs/audit/RATIONALISATION.md).
+
+## Profil Client — batch 12
+
+Le [batch 12](docs/BATCH_12.md) prévoit le dépôt d’études par un Client et le suivi
+externe de toutes les demandes de son organisme. Il est implémenté ; la recette et ses limites figurent dans la fiche de batch.
+La [roadmap](docs/ROADMAP.md) place le Super Client en batch 13, les intégrations
+en batch 14 et le durcissement en batch 15. Le [CDCF Client](docs/CDCF_PROFILS/07_CLIENT_CIBLE.md)
+distingue les décisions confirmées des arbitrages restant à mener.
+
+Pour essayer le Client en développement : appliquer la migration 0028, se connecter
+en ADMIN, cliquer « Préparer les données de test », puis choisir le profil Client.
+L’organisme fictif et une demande à orienter sont préparés sans modifier le compte
+ADMIN. Revenir au profil pilote central et ouvrir la fiche depuis le portefeuille d’études. Les organismes
+réels se gèrent dans Référentiels, les appartenances dans Utilisateurs. Le rattachement
+explicite d’études existantes est proposé en bas de la page Utilisateurs.
+
+
+## Super Client — batch 13
+
+Après migration 0030, ADMIN peut choisir **Super Client** dans « Tester le profil ».
+Le rôle consulte toutes les études externes non terminées, dispose d’un échéancier,
+d’alertes, d’un export CSV et d’une revue imprimable. Il ne crée ni ne modifie les études.
+
+Pour préparer les cinq organismes clients fictifs et redistribuer le jeu de travail :
+
+```sh
+docker compose -f docker-compose.yml -f docker-compose.identity.yml exec backend /app/.venv/bin/python -m app.seed_clients --attach-existing
+```
+
+Commande réservée au mode de test ; elle conserve planifications et charges. Les
+comptes fictifs en base n’ajoutent pas d’identifiants de connexion Keycloak. Le test
+ADMIN suffit pour parcourir le portail Client du premier organisme et la vue globale
+Super Client. Voir [BATCH_13.md](docs/BATCH_13.md).
+
+## Interface DSFR
+
+L’[audit des composants frontend](docs/AUDIT_DSFR.md) recense les éléments
+existants, leur équivalent DSFR, les règles applicables et les écarts à corriger.
+L’[inventaire détaillé](docs/audit-dsfr/INVENTAIRE.md) couvre tous les fichiers TSX
+et fournit un export CSV/JSON par occurrence.
+
+Le frontend utilise les ressources officielles du Système de Design de l’État
+(version 1.15.3), embarquées dans l’image Docker : aucune police ni feuille de style
+ne dépend d’un CDN. Le thème commun couvre tous les profils et la revue imprimable.
+Voir [l’intégration et la recette DSFR](docs/DESIGN_SYSTEM.md) pour le périmètre,
+les composants et les limites de cette intégration.

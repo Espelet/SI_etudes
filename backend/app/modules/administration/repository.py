@@ -6,14 +6,18 @@ from sqlalchemy.orm import Session
 from sqlalchemy.sql.elements import ColumnElement
 
 from app.modules.administration.models import AuditLog
+from app.modules.clients.models import ClientOrganization
 from app.modules.documents.models import DocumentType, StudyDocument
 from app.modules.sites.models import Section, Site
 from app.modules.time_tracking.models import ActivityCategory
 from app.modules.users.models import Skill, UserProfile, UserSkill
 from app.modules.vehicle_parks.models import VehiclePark
 
-Reference = DocumentType | Site | Section | Skill | VehiclePark | ActivityCategory
+Reference = (
+    ClientOrganization | DocumentType | Site | Section | Skill | VehiclePark | ActivityCategory
+)
 REFERENCE_MODELS: dict[str, type[Reference]] = {
+    "client-organizations": ClientOrganization,
     "document-types": DocumentType,
     "sites": Site,
     "activity-categories": ActivityCategory,
@@ -47,6 +51,7 @@ class ReferenceRepository:
 
     def in_use(self, resource: str, item_id: UUID) -> bool:
         checks = {
+            "client-organizations": [],
             "document-types": [select(StudyDocument.id).where(StudyDocument.type_id == item_id)],
             "activity-categories": [],
             "sites": [

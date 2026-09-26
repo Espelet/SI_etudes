@@ -11,6 +11,8 @@ from app.core.errors import DomainError
 from app.core.security import TokenVerifier
 from app.db.session import build_engine
 from app.modules.administration.router import router as administration_router
+from app.modules.clients.router import router as clients_router
+from app.modules.clients.transverse_router import router as transverse_router
 from app.modules.documents.router import router as documents_router
 from app.modules.exports.router import router as exports_router
 from app.modules.health.repository import HealthRepository
@@ -47,6 +49,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.include_router(router)
     app.include_router(auth_router)
+    app.include_router(clients_router)
+    app.include_router(transverse_router)
     app.include_router(users_router)
     app.include_router(administration_router)
     app.include_router(studies_router)

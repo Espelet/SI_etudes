@@ -43,8 +43,7 @@ def paragraphs(document: DocumentRead, version: VersionRead) -> list[str]:
         "start_date": "Début",
         "requested_end_date": "Fin souhaitée",
         "planned_end_date": "Fin planifiée",
-        "is_rac": "RAC",
-        "is_innovation": "Innovation",
+        "nature": "Nature de l’étude",
     }
     for key, label in labels.items():
         value = version.study_snapshot.get(key)

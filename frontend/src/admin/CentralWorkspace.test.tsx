@@ -140,9 +140,15 @@ it('affiche les regroupements multisites sans navigation documentaire', async ()
       url.includes('/planning/central/load-plan'),
     ),
   ).toBe(true);
-  fireEvent.change(screen.getByLabelText('Client'), {
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Filtrer Autres critères' }),
+  );
+  fireEvent.mouseDown(screen.getByLabelText('Critère'));
+  fireEvent.click(await screen.findByRole('option', { name: 'Client' }));
+  fireEvent.change(screen.getByRole('textbox', { name: 'Client' }), {
     target: { value: 'Client test' },
   });
+  fireEvent.click(screen.getByRole('button', { name: 'Fermer le filtre' }));
   await screen.findByRole('table', { name: 'Carte de chaleur mensuelle' });
 });
 

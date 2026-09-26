@@ -267,7 +267,7 @@ function SitePreviewForm() {
                 <Box
                   sx={{
                     width: `${Number(draft.first_percentage) || 0}%`,
-                    bgcolor: '#1976d2',
+                    bgcolor: 'primary.main',
                   }}
                 />
                 <Box

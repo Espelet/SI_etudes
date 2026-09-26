@@ -23,6 +23,7 @@ def user_read(users: UserRepository, user: User) -> UserRead:
         email=user.email,
         is_active=user.is_active,
         role_code=profile.role_code,
+        organization_id=profile.organization_id,
         site_id=profile.site_id,
         section_id=profile.section_id,
         skill_ids=users.skills(user.id),
@@ -78,6 +79,20 @@ class UserService:
         return [RoleRead(code=role.code, label=role.label) for role in self.users.roles()]
 
     def validate_profile(self, payload: UserWrite) -> None:
+        from app.modules.clients.repository import ClientRepository
+
+        if payload.role_code == "SUPER_CLIENT" and (
+            payload.organization_id or payload.site_id or payload.section_id or payload.skill_ids
+        ):
+            raise DomainError(422, "Le Super Client est transverse, sans rattachement interne")
+        if payload.role_code == "CLIENT":
+            org = ClientRepository(self.session).organization(payload.organization_id)
+            if org is None or not org.is_active:
+                raise DomainError(422, "Un organisme Client actif est obligatoire")
+            if payload.site_id or payload.section_id or payload.skill_ids:
+                raise DomainError(422, "Le Client est rattaché à un organisme, pas à une équipe")
+        elif payload.organization_id is not None:
+            raise DomainError(422, "Le rattachement organisme est réservé au profil Client")
         if payload.role_code not in {role.code for role in self.users.roles()}:
             raise DomainError(422, "Profil inconnu")
         for resource, value in [
@@ -136,6 +151,7 @@ class UserService:
                     payload.email,
                     payload.is_active,
                 )
+            profile.organization_id = payload.organization_id
             profile.role_code = payload.role_code
             profile.site_id, profile.section_id = (
                 payload.site_id,

@@ -22,7 +22,7 @@ services:
       TEST_IDENTITY_ENABLED: "1"
       POSTGRES_DB: si_etudes_test
       TEST_OIDC_ISSUER: http://identity-test:8081
-      TEST_FRONTEND_ORIGIN: http://frontend:5173
+      TEST_FRONTEND_ORIGIN: http://localhost:5173
     command: ["uv", "run", "--frozen", "uvicorn", "tests.oidc_provider:app", "--host", "0.0.0.0", "--port", "8081"]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8081/.well-known/openid-configuration')"]
@@ -30,13 +30,14 @@ services:
       timeout: 3s
       retries: 20
   e2e:
+    # Chromium requires a secure context for OIDC PKCE; loopback provides it.
+    network_mode: "service:frontend"
     build:
       context: .
       dockerfile: frontend/Dockerfile
       target: e2e
     environment:
-      E2E_BASE_URL: http://frontend:5173
-      E2E_TRUSTED_ORIGIN: http://frontend:5173
+      E2E_BASE_URL: http://localhost:5173
     depends_on:
       frontend:
         condition: service_healthy

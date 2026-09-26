@@ -116,7 +116,7 @@ def test_live_overview_filters_scope_and_no_saved_period(api: ApiFixture) -> Non
     assert len(api.client.get(url, headers=local).json()["studies"]) == 1
     assert api.client.get("/api/v1/planning/periods", headers=local).json() == []
     assert api.client.get(url + "&client=absent", headers=local).json()["studies"] == []
-    assert api.client.get(url + "&is_innovation=false", headers=local).json()["studies"] == []
+    assert api.client.get(url + "&nature=RAC", headers=local).json()["studies"] == []
     assert (
         len(
             api.client.get(

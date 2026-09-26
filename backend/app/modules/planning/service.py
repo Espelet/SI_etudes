@@ -18,6 +18,7 @@ from app.modules.planning.schemas import (
     PlanningRead,
     StudyLoad,
 )
+from app.modules.studies.nature import StudyNature
 from app.modules.studies.repository import StudyRepository
 from app.modules.users.repository import UserRepository
 
@@ -129,12 +130,12 @@ class PlanningService:
         park: UUID | None,
         priority: UUID | None,
         skill: UUID | None,
-        kind: str | None,
+        nature: StudyNature | None,
     ) -> PlanningRead:
         period = self.repo.period(period_id)
         if period is None:
             raise DomainError(404, "Période introuvable")
-        return self.calculate(period, section, park, priority, skill, kind, period_id)
+        return self.calculate(period, section, park, priority, skill, nature, period_id)
 
     def window(
         self,
@@ -144,7 +145,7 @@ class PlanningService:
         park: UUID | None,
         priority: UUID | None,
         skill: UUID | None,
-        kind: str | None,
+        nature: StudyNature | None,
     ) -> PlanningRead:
         site, scoped_section = self.scope(section)
         if start_date is None:
@@ -161,7 +162,7 @@ class PlanningService:
             raise DomainError(422, "La fin doit suivre le début")
         # A transient object only: consultation never persists a planning period.
         period = PlanningPeriod(label="Consultation", start_date=start_date, end_date=end_date)
-        return self.calculate(period, section, park, priority, skill, kind)
+        return self.calculate(period, section, park, priority, skill, nature)
 
     def calculate(
         self,
@@ -170,7 +171,7 @@ class PlanningService:
         park: UUID | None,
         priority: UUID | None,
         skill: UUID | None,
-        kind: str | None,
+        nature: StudyNature | None,
         saved_period_id: UUID | None = None,
     ) -> PlanningRead:
         site, section = self.scope(section)
@@ -200,14 +201,7 @@ class PlanningService:
                 continue
             if skill and skill not in StudyRepository(self.session).skills(study.id):
                 continue
-            if (
-                kind == "rac"
-                and not study.is_rac
-                or kind == "innovation"
-                and not study.is_innovation
-            ):
-                continue
-            if kind == "standard" and (study.is_rac or study.is_innovation):
+            if nature and study.nature != nature:
                 continue
             end = study.planned_end_date or study.requested_end_date
             if study.start_date > period.end_date:

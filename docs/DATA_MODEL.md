@@ -146,7 +146,7 @@ mémoire ; aucune table ni révision de scénario n’est utilisée.
 Complément batch 10 (0019) : studies.nature, nature principale nullable contrainte à
 RAC, ETO, Ingénierie de production, Innovation/MCO-T, Innovation/Hors MCO-T ou
 Expertise technique. NULL signifie À qualifier. Pas de reprise automatique des
-anciens indicateurs RAC/innovation ; ceux-ci conservent leur signification historique.
+anciens indicateurs RAC/innovation à cette étape ; leur retrait ultérieur est décrit en migration 0029.
 
 Migration 0020 : studies.skill_distribution (JSONB, liste vide par défaut) conserve
 les deux couples skill_id/percentage de la ventilation. L’API impose deux spécialités
@@ -162,3 +162,38 @@ La réponse API conserve ce champ reconstruit ; aucun changement de référence/
 FK existantes, bornes 0–100 et trigger différé study_distribution_complete garantissent
 le total 100 et deux lignes si ventilée. Le downgrade reconstruit le JSON.
 Voir audit/RATIONALISATION.md et audit/schema-declare.json pour l’inventaire complet.
+
+## Batch 12 — migration 0028
+
+`client_organizations` reprend les colonnes de référentiel (id, code unique, label,
+is_active). `user_profiles.organization_id` rattache un compte CLIENT à un organisme ;
+`studies.organization_id` identifie le portefeuille. Les deux liens sont indexés.
+`studies.communicated_end_date` conserve la dernière fin approuvée communiquée.
+`client_communications` conserve study_id, author_id, comment et published_at.
+Les auteurs restent internes ; le Client reçoit seulement texte et date de publication.
+
+Le site reste nullable avant orientation centrale ; aucun site fictif. La priorité est nullable pour les données historiques, mais obligatoire pour tout nouveau dépôt Client, comme le code budgétaire.
+Le champ texte client ne détermine aucun droit. La migration ne rattache pas les
+études existantes et ne publie pas leurs anciennes échéances. Le transfert de site
+ne change pas l’organisme. Voir [ADR 0008](adr/0008-client-portal.md).
+
+
+## Classification unique — migration 0029
+
+`studies.nature` est la seule classification métier. Toute création interne ou
+Client impose l’une des six natures existantes. Les lectures historiques peuvent
+rester à qualifier ; aucune nature ni sous-catégorie Innovation n’est inventée.
+Les colonnes `is_rac` et `is_innovation` sont supprimées après archivage de leurs
+valeurs dans `audit_logs` (action `study_classification_retired`). Les API,
+exports courants, formulaires, filtres et restitutions ne les utilisent plus.
+Les anciens instantanés documentaires et journaux sont conservés sans réécriture.
+Le downgrade restaure les valeurs archivées ; pour les nouvelles études il les
+dérive de la nature. Le pilote central peut confirmer ou corriger la nature au
+moment de la validation, sans nouvelle saisie obligatoire si elle est déjà connue.
+
+## Batch 13 — migration 0030
+
+Ajout du rôle SUPER_CLIENT et de deux permissions (client.transverse, client.export),
+sans table métier ni doublon de donnée. La revue est calculée à la demande, datée
+et non persistée. L’export externe est audité. Un downgrade refuse de supprimer
+le rôle tant que des profils lui sont rattachés : réaffectation explicite requise.

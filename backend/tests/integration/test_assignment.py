@@ -231,6 +231,7 @@ def test_local_scope_and_retired_roles(api: ApiFixture) -> None:
         "ADMIN",
         "RESPONSABLE_PROJET",
         "OPERATEUR_ATELIER",
+        "CLIENT",
     }
 
 

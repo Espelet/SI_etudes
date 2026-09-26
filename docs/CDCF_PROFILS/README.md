@@ -17,6 +17,7 @@ engagement de réalisation, ni d’une validation de production.
 | [Pilote central](04_PILOTE_CENTRAL.md) | Portefeuille multisite, capacité, simulation, priorisation et transfert |
 | [Administrateur](05_ADMINISTRATEUR.md) | Accès, référentiels, audit et recette ; distinct du pilote central |
 | [Opérateur atelier — cible non réalisée](06_OPERATEUR_ATELIER_CIBLE.md) | Exécution de gamme et résultats de contrôle, à instruire avant développement |
+| [Client — socle batch 12](07_CLIENT_CIBLE.md) | Dépôt d’études et suivi d’un portefeuille Client ; portefeuille organisme et suivi externe confirmés |
 
 Chaque fiche comprend mission, périmètre, exigences identifiées, critères de recette,
 données produites, échanges, questions et tableau de décisions. Les exigences sont
@@ -78,4 +79,11 @@ Les corrections récentes priment sur les descriptions historiques devenues cadu
 Les écarts structurants sont listés dans le socle commun plutôt que tranchés implicitement.
 
 Ce dossier ne remplace pas `docs/CDCF.md` avant validation des ateliers. Il ne modifie
-ni le code, ni les droits, ni les données, ni l’ordre des batches.
+ni le code, ni les droits, ni les données. L’introduction du Client est désormais
+programmée au [batch 12](../BATCH_12.md), suivant la mise à jour de la
+[roadmap](../ROADMAP.md) du 25 septembre 2026 ; les options restent à arbitrer.
+
+Les exports Word du dossier et du profil Client sont des instantanés antérieurs
+à cette programmation ; les fichiers Markdown portent les mises à jour courantes.
+
+Le socle Client est désormais implémenté au batch 12 ; voir [ADR 0008](../adr/0008-client-portal.md). Le [batch 13 Super Client](../BATCH_13.md) implémente les huit fonctions de suivi externe transversal validées. Intégrations : batch 14 ; durcissement : batch 15.

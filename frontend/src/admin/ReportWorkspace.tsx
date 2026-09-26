@@ -1,3 +1,11 @@
+import { MonthWindow } from './studyViews/MonthWindow';
+import { PlanFilters } from './studyViews/PlanFilters';
+import { defaultMonthRange, inMonthRange } from './studyViews/monthRange';
+import {
+  dateBounds,
+  emptyDateFilter,
+  type DateFilter,
+} from './studyViews/temporal';
 import { StudyReviewWorkflow } from './StudyReviewWorkflow';
 import { StudyOverview } from './StudyOverview';
 import { StudyAssignment, StudyLifecycle } from './StudyWorkflow';
@@ -17,7 +25,6 @@ import {
 } from '@mui/material';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApi } from './api';
-import { ActiveFilters } from './ActiveFilters';
 import { StudyList } from './StudyList';
 import { CentralSummary } from './CentralSummary';
 import type { CapacityMonth } from './CapacityMonths';
@@ -48,8 +55,6 @@ interface Study {
   prescriber: string;
   budget_code: string;
   nature?: string | null;
-  is_rac: boolean;
-  is_innovation: boolean;
   skill_distribution?: StudyShare[];
   required_skill_ids: string[];
   start_date: string;
@@ -125,71 +130,6 @@ export interface Report {
     available: string;
   }[];
 }
-const selectors = {
-  site: 'Site / BE',
-  section: 'Section',
-  responsible: 'Responsable de projet',
-  park: 'Parc',
-  priority: 'Priorité étude',
-  status: 'Statut',
-  skill: 'Spécialité requise',
-  park_priority: 'Priorité parc',
-  nature: 'Nature de l’étude',
-  is_rac: 'RAC',
-  is_innovation: 'Innovation',
-};
-const texts = {
-  q: 'Recherche',
-  reference: 'Référence',
-  title: 'Intitulé',
-  client: 'Client',
-  beneficiary: 'Bénéficiaire',
-  prescriber: 'Prescripteur',
-  technical_contact: 'Correspondant technique',
-  budget_code: 'Imputation budgétaire',
-};
-const numbers = {
-  planned_min: 'Prévu minimum (h)',
-  planned_max: 'Prévu maximum (h)',
-  consumed_min: 'Consommé minimum (h)',
-  consumed_max: 'Consommé maximum (h)',
-  remaining_min: 'Reste minimum (h)',
-  remaining_max: 'Reste maximum (h)',
-};
-const dateFilters = {
-  starts_after: 'Début étude à partir du',
-  starts_before: 'Début étude jusqu’au',
-  due_after: 'Échéance à partir du',
-  due_before: 'Échéance jusqu’au',
-};
-const sorting = {
-  reference: 'Référence',
-  title: 'Intitulé',
-  responsible: 'Responsable',
-  section: 'Section',
-  site: 'Site',
-  speciality: 'Spécialité',
-  park: 'Parc',
-  park_priority: 'Priorité parc',
-  priority: 'Priorité étude',
-  status: 'Statut',
-  client: 'Client',
-  beneficiary: 'Bénéficiaire',
-  technical_contact: 'Correspondant',
-  prescriber: 'Prescripteur',
-  budget_code: 'Budget',
-  nature: 'Nature de l’étude',
-  is_rac: 'RAC',
-  is_innovation: 'Innovation',
-  start_date: 'Début',
-  requested_end_date: 'Fin souhaitée',
-  planned_end_date: 'Fin planifiée',
-  planned_hours: 'Charge prévue',
-  consumed_hours: 'Consommé',
-  remaining_hours: 'Reste',
-  progress: 'Avancement',
-};
-
 function ReportContent({
   mode = 'plan',
   central = false,
@@ -197,7 +137,9 @@ function ReportContent({
   mode?: 'plan' | 'overview';
   central?: boolean;
 }) {
-  const [view, setView] = useState(central ? 1 : 0);
+  const view = central ? 1 : 0;
+  const [dateFilter, setDateFilter] = useState<DateFilter>(emptyDateFilter);
+  const [monthRange, setMonthRange] = useState(defaultMonthRange);
   const [selected, setSelected] = useState<string | null>(null);
   const api = useApi();
   const me = useQuery({
@@ -262,8 +204,6 @@ function ReportContent({
           label: `P${i}`,
         })),
         nature: studyNatures.map((n) => ({ id: n, label: n })),
-        is_rac: yesNo,
-        is_innovation: yesNo,
         late: yesNo,
         replanning: yesNo,
         finished: [
@@ -281,11 +221,18 @@ function ReportContent({
       >;
     },
   });
+  const bounds = dateBounds(dateFilter);
   const params = {
-    ...filters,
-    ...(central && view === 1 && mode === 'overview'
-      ? { portfolio: 'true' }
+    ...(mode === 'plan'
+      ? {
+          ...filters,
+          deadline_basis: dateFilter.basis,
+          ...(bounds.after ? { due_after: bounds.after } : {}),
+          ...(bounds.before ? { due_before: bounds.before } : {}),
+          ...(dateFilter.mode === 'missing' ? { due_missing: 'true' } : {}),
+        }
       : {}),
+    ...(mode === 'overview' ? { portfolio: 'true' } : {}),
     ...(mode === 'overview'
       ? {
           start_date: central && view === 1 ? localDate(today) : start,
@@ -295,6 +242,7 @@ function ReportContent({
   };
   const data = useQuery({
     queryKey: ['planning-report', central, mode, params],
+    placeholderData: (previous) => previous,
     queryFn: () =>
       api<Report>(
         `/planning/${central ? 'central/' : ''}${mode === 'plan' ? 'load-plan' : 'overview'}?${new URLSearchParams(Object.entries(params).filter(([, v]) => v))}`,
@@ -304,24 +252,15 @@ function ReportContent({
       (central && view === 1) ||
       Boolean(start && end && start <= end),
   });
-  const primary = central
-    ? ['site', 'park', 'nature', 'priority']
-    : ['site', 'section', 'responsible', 'park', 'status', 'priority', 'skill'];
-  const field = (key: string, label: string, type = 'text') => (
-    <TextField
-      key={key}
-      label={label}
-      type={type}
-      value={filters[key] ?? ''}
-      onChange={(e) => updateFilter(key, e.target.value)}
-      slotProps={type === 'date' ? { inputLabel: { shrink: true } } : undefined}
-    />
-  );
   const label = (kind: string, id: string | null) =>
     id === null
       ? 'À affecter'
       : (options.data?.[kind]?.find((o) => o.id === id)?.label ?? id);
   const updateFilter = (key: string, value: string) => {
+    if (key === '*') {
+      setFilters({});
+      return;
+    }
     const next = { ...filters, [key]: value };
     if (!value) delete next[key];
     if (key === 'site') {
@@ -366,136 +305,6 @@ function ReportContent({
           renseignés valent 100 %.
         </Typography>
       )}
-      <Stack gap={2}>
-        <Stack direction="row" gap={2} flexWrap="wrap">
-          {!central && field('q', 'Recherche')}
-          {primary
-            .map((key) => [
-              key,
-              key === 'site'
-                ? 'Site / BE'
-                : selectors[key as keyof typeof selectors],
-            ])
-            .map(([key, name]) => (
-              <TextField
-                key={key}
-                select
-                label={name}
-                sx={{ minWidth: 180 }}
-                value={filters[key] ?? ''}
-                onChange={(e) => updateFilter(key, e.target.value)}
-              >
-                <MenuItem value="">Tous</MenuItem>
-                {options.data?.[key]
-                  ?.filter(
-                    (o) =>
-                      (!['section', 'responsible'].includes(key) ||
-                        !filters.site ||
-                        o.site_id === filters.site) &&
-                      (key !== 'responsible' ||
-                        !filters.section ||
-                        o.section_id === filters.section),
-                  )
-                  .map((o) => (
-                    <MenuItem key={o.id} value={o.id}>
-                      {o.label}
-                    </MenuItem>
-                  ))}
-              </TextField>
-            ))}
-
-          <TextField
-            select
-            label="Trier par"
-            value={filters.sort ?? 'reference'}
-            onChange={(e) => setFilters({ ...filters, sort: e.target.value })}
-          >
-            {Object.entries(sorting).map(([key, name]) => (
-              <MenuItem key={key} value={key}>
-                {name}
-              </MenuItem>
-            ))}
-          </TextField>
-          <TextField
-            select
-            label="Ordre"
-            value={filters.descending ?? 'false'}
-            onChange={(e) =>
-              setFilters({ ...filters, descending: e.target.value })
-            }
-          >
-            <MenuItem value="false">Croissant</MenuItem>
-            <MenuItem value="true">Décroissant</MenuItem>
-          </TextField>
-        </Stack>
-        {!(central && mode === 'plan') && (
-          <Stack direction="row" gap={1} flexWrap="wrap">
-            {options.data?.status.map((s) => (
-              <Button
-                key={s.id}
-                variant={filters.status === s.id ? 'contained' : 'outlined'}
-                onClick={() =>
-                  updateFilter('status', filters.status === s.id ? '' : s.id)
-                }
-              >
-                {s.label}
-              </Button>
-            ))}
-          </Stack>
-        )}
-        <ActiveFilters
-          values={filters}
-          label={(key, value) =>
-            `${({ ...selectors, ...texts, ...numbers, ...dateFilters } as Record<string, string>)[key] ?? key} : ${label(key, value)}`
-          }
-          remove={(key) => updateFilter(key, '')}
-          reset={() => setFilters({})}
-        />
-        <Box component="details">
-          <summary>Filtres avancés</summary>
-          <Stack direction="row" gap={2} flexWrap="wrap" sx={{ mt: 2 }}>
-            {Object.entries(selectors)
-              .filter(([key]) => !primary.includes(key))
-              .map(([key, name]) => (
-                <TextField
-                  key={key}
-                  select
-                  label={name}
-                  sx={{ minWidth: 180 }}
-                  value={filters[key] ?? ''}
-                  onChange={(e) => updateFilter(key, e.target.value)}
-                >
-                  <MenuItem value="">Tous</MenuItem>
-                  {options.data?.[key]
-                    ?.filter(
-                      (o) =>
-                        (!['section', 'responsible'].includes(key) ||
-                          !filters.site ||
-                          o.site_id === filters.site) &&
-                        (key !== 'responsible' ||
-                          !filters.section ||
-                          o.section_id === filters.section),
-                    )
-                    .map((o) => (
-                      <MenuItem key={o.id} value={o.id}>
-                        {o.label}
-                      </MenuItem>
-                    ))}
-                </TextField>
-              ))}
-
-            {Object.entries(texts)
-              .filter(([key]) => key !== 'q')
-              .map(([key, name]) => field(key, name))}
-            {Object.entries(numbers).map(([key, name]) =>
-              field(key, name, 'number'),
-            )}
-            {Object.entries(dateFilters).map(([key, name]) =>
-              field(key, name, 'date'),
-            )}
-          </Stack>
-        </Box>
-      </Stack>
       {[options.error, data.error].filter(Boolean).map((e, i) => (
         <Alert key={i} severity="error">
           {e?.message}
@@ -503,241 +312,230 @@ function ReportContent({
       ))}
       {data.isFetching && <Typography role="status">Chargement…</Typography>}
       {data.data && (
-        <>
-          {!central && (
-            <Typography>
-              Période : {data.data.start_date} — {data.data.end_date}
-            </Typography>
-          )}
-          {!central && (
+        <Paper variant="outlined" sx={{ p: mode === 'plan' ? 0 : 2 }}>
+          {mode === 'plan' && (
             <>
-              <Stack direction="row" gap={2} flexWrap="wrap">
-                {Object.entries(data.data.indicators).map(([key, value]) => (
-                  <Button
-                    key={key}
-                    variant="outlined"
-                    disabled={
-                      ![
-                        'ouvertes',
-                        'à planifier',
-                        'en cours',
-                        'à replanifier',
-                        'bloquées',
-                        'terminées',
-                        'non terminées',
-                      ].includes(key)
-                    }
-                    onClick={() => {
-                      const names: Record<string, string> = {
-                        ouvertes: 'Ouvert',
-                        'à planifier': 'À planifier',
-                        'en cours': 'En cours',
-                        'à replanifier': 'À replanifier',
-                        bloquées: 'Bloquée',
-                        terminées: 'Terminée',
-                        'non terminées': 'En cours',
-                      };
-                      const criterion = 'status';
-                      const selectedValue =
-                        options.data?.status.find((s) => s.label === names[key])
-                          ?.id ?? '';
-                      updateFilter(
-                        criterion,
-                        filters[criterion] === selectedValue
-                          ? ''
-                          : selectedValue,
-                      );
-                      if (central && mode === 'overview') setView(1);
-                    }}
-                  >
-                    {key === 'non terminées' ? 'En cours' : key} : {value}
-                  </Button>
-                ))}
-              </Stack>
-              <Typography>
-                Consommé total : {data.data.consumed} h · Pointé sur la période
-                : {data.data.consumed_in_period} h · Reste positif connu :{' '}
-                {data.data.remaining} h
-              </Typography>
+              <PlanFilters
+                central={central}
+                values={filters}
+                options={options.data ?? {}}
+                onChange={updateFilter}
+                date={dateFilter}
+                onDate={setDateFilter}
+              />
+              <MonthWindow value={monthRange} onChange={setMonthRange} />
             </>
           )}
-          {central && (mode === 'plan' || view === 0) && (
-            <CentralSummary report={data.data} plan={mode === 'plan'} />
-          )}
-          {classify.error && (
-            <Alert severity="error">{classify.error.message}</Alert>
-          )}
-          {!central &&
-            data.data.parks?.map((park) => (
-              <Paper key={park.id} sx={{ p: 2 }}>
-                <Typography variant="h6">Parc : {park.label}</Typography>
-                {central && (
-                  <Typography>
-                    Priorité : {park.priority} · Retards : {park.late} · À
-                    replanifier : {park.replanning}
-                  </Typography>
-                )}
-                <Typography>
-                  Consommé : {park.consumed} h · Reste positif connu :{' '}
-                  {park.remaining} h
-                  {mode === 'plan' ? ` · Charge projetée : ${park.load} h` : ''}{' '}
-                  · Études terminées : {park.progress} %
-                </Typography>
-              </Paper>
-            ))}
-          {!central && mode === 'plan' && (
-            <>
+          <Stack gap={2} sx={{ p: mode === 'plan' ? 2 : 0 }}>
+            {!central && (
               <Typography>
-                Le reste à charge est réparti entre les mois couverts par les
-                études. Les filtres limitent la charge ; le filtre de spécialité
-                pondère la capacité par le pourcentage associé. Les dépassements
-                comparent les totaux mensuels, sans diagnostic à la journée.
+                Période : {data.data.start_date} — {data.data.end_date}
               </Typography>
-              <Box component="details">
-                <summary>Données mensuelles du plan de charges</summary>
-                <Box sx={{ maxHeight: 360, overflow: 'auto' }}>
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Mois</th>
-                        <th>Charge (h)</th>
-                        <th>Capacité (h)</th>
-                        <th>Disponible (h)</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {data.data.timeline.map((d) => (
-                        <tr key={d.month}>
-                          <td>{d.month.slice(0, 7)}</td>
-                          <td>{d.load}</td>
-                          <td>{d.capacity}</td>
-                          <td>{d.available}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </Box>
-              </Box>
-              {data.data.people.map((p) => (
-                <Paper key={p.user_id} sx={{ p: 2 }}>
-                  <Typography variant="h6">{p.name}</Typography>
-                  <Typography>
-                    Charge : {p.load} h · Capacité : {p.capacity} h · Disponible
-                    : {p.available} h · Taux : {p.rate ?? 'Non calculable'} %
-                  </Typography>
-                  {Number(p.available) < 0 && (
-                    <Alert severity="warning">Surcharge</Alert>
+            )}
+            {!central && (
+              <>
+                <Typography>
+                  Consommé total : {data.data.consumed} h · Pointé sur la
+                  période : {data.data.consumed_in_period} h · Reste positif
+                  connu : {data.data.remaining} h
+                </Typography>
+              </>
+            )}
+            {central && (mode === 'plan' || view === 0) && (
+              <CentralSummary
+                report={data.data}
+                plan={mode === 'plan'}
+                monthRange={monthRange}
+              />
+            )}
+            {classify.error && (
+              <Alert severity="error">{classify.error.message}</Alert>
+            )}
+            {!central &&
+              data.data.parks?.map((park) => (
+                <Paper key={park.id} sx={{ p: 2 }}>
+                  <Typography variant="h6">Parc : {park.label}</Typography>
+                  {central && (
+                    <Typography>
+                      Priorité : {park.priority} · Retards : {park.late} · À
+                      replanifier : {park.replanning}
+                    </Typography>
                   )}
+                  <Typography>
+                    Consommé : {park.consumed} h · Reste positif connu :{' '}
+                    {park.remaining} h
+                    {mode === 'plan'
+                      ? ` · Charge projetée : ${park.load} h`
+                      : ''}{' '}
+                    · Études terminées : {park.progress} %
+                  </Typography>
                 </Paper>
               ))}
-            </>
-          )}
-          {(!central || (mode === 'overview' && view === 1)) && (
-            <StudyList
-              skills={options.data?.skill ?? []}
-              key={JSON.stringify(params)}
-              rows={data.data.studies.map((s) => ({
-                ...s,
-                site: label('site', s.site_id),
-                section: label('section', s.section_id),
-              }))}
-              onSelect={setSelected}
-            />
-          )}
-          {(!central || (mode === 'overview' && view === 1)) &&
-            data.data.studies
-              .filter((s) => s.id === selected)
-              .map((s) => (
-                <Drawer
-                  key={s.id}
-                  anchor="right"
-                  open
-                  onClose={() => setSelected(null)}
-                  PaperProps={{ sx: { width: { xs: '95vw', sm: 820 }, p: 2 } }}
-                >
-                  <Button onClick={() => setSelected(null)}>
-                    Fermer la fiche
-                  </Button>
-                  <Paper key={s.id} sx={{ p: 2 }} variant="outlined">
-                    <StudyReviewWorkflow id={s.id} />
-                    {central && (
-                      <StudyLifecycle
-                        key={`${s.id}:${s.status}`}
-                        id={s.id}
-                        central={central}
-                        status={s.status}
-                        reason={s.block_reason}
-                      />
+            {!central && mode === 'plan' && (
+              <>
+                <Typography>
+                  Le reste à charge est réparti entre les mois couverts par les
+                  études. Les filtres limitent la charge ; le filtre de
+                  spécialité pondère la capacité par le pourcentage associé. Les
+                  dépassements comparent les totaux mensuels, sans diagnostic à
+                  la journée.
+                </Typography>
+                <Box component="details">
+                  <summary>Données mensuelles du plan de charges</summary>
+                  <Box sx={{ maxHeight: 360, overflow: 'auto' }}>
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Mois</th>
+                          <th>Charge (h)</th>
+                          <th>Capacité (h)</th>
+                          <th>Disponible (h)</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {data.data.timeline
+                          .filter((d) => inMonthRange(d.month, monthRange))
+                          .map((d) => (
+                            <tr key={d.month}>
+                              <td>{d.month.slice(0, 7)}</td>
+                              <td>{d.load}</td>
+                              <td>{d.capacity}</td>
+                              <td>{d.available}</td>
+                            </tr>
+                          ))}
+                      </tbody>
+                    </table>
+                  </Box>
+                </Box>
+                <Typography variant="caption">
+                  Capacités des personnes sur l’horizon complet de
+                  planification.
+                </Typography>
+                {data.data.people.map((p) => (
+                  <Paper key={p.user_id} sx={{ p: 2 }}>
+                    <Typography variant="h6">{p.name}</Typography>
+                    <Typography>
+                      Charge : {p.load} h · Capacité : {p.capacity} h ·
+                      Disponible : {p.available} h · Taux :{' '}
+                      {p.rate ?? 'Non calculable'} %
+                    </Typography>
+                    {Number(p.available) < 0 && (
+                      <Alert severity="warning">Surcharge</Alert>
                     )}
-                    {!central &&
-                      me.data?.permissions.includes('assignments.manage') && (
-                        <StudyAssignment
-                          key={`${s.id}:${s.responsible_id}`}
+                  </Paper>
+                ))}
+              </>
+            )}
+            {mode === 'overview' && (
+              <StudyList
+                skills={options.data?.skill ?? []}
+                profile={central ? 'central' : 'local'}
+                rows={data.data.studies.map((s) => ({
+                  ...s,
+                  site: label('site', s.site_id),
+                  section: label('section', s.section_id),
+                }))}
+                onSelect={setSelected}
+              />
+            )}
+            {mode === 'overview' &&
+              data.data.studies
+                .filter((s) => s.id === selected)
+                .map((s) => (
+                  <Drawer
+                    key={s.id}
+                    anchor="right"
+                    open
+                    onClose={() => setSelected(null)}
+                    PaperProps={{
+                      sx: { width: { xs: '95vw', sm: 820 }, p: 2 },
+                    }}
+                  >
+                    <Button onClick={() => setSelected(null)}>
+                      Fermer la fiche
+                    </Button>
+                    <Paper key={s.id} sx={{ p: 2 }} variant="outlined">
+                      <StudyReviewWorkflow id={s.id} />
+                      {central && (
+                        <StudyLifecycle
+                          key={`${s.id}:${s.status}`}
                           id={s.id}
-                          site={s.site_id}
-                          section={s.section_id}
-                          responsible={s.responsible_id}
-                          required={s.required_skill_ids}
+                          central={central}
+                          status={s.status}
+                          reason={s.block_reason}
                         />
                       )}
-                    <StudyOverview
-                      study={{ ...s }}
-                      labels={{
-                        site: label('site', s.site_id),
-                        section: label('section', s.section_id),
-                      }}
-                      skills={options.data?.skill ?? []}
-                    />
-                    <Box component="details">
-                      <summary>
-                        Modifier la classification et la ventilation
-                      </summary>
-                      <StudyDistribution
-                        key={`${s.id}:${JSON.stringify(s.skill_distribution)}`}
-                        id={s.id}
-                        shares={s.skill_distribution ?? []}
-                        required={s.required_skill_ids}
-                        remaining={s.remaining_hours}
+                      {!central &&
+                        me.data?.permissions.includes('assignments.manage') && (
+                          <StudyAssignment
+                            key={`${s.id}:${s.responsible_id}`}
+                            id={s.id}
+                            site={s.site_id}
+                            section={s.section_id}
+                            responsible={s.responsible_id}
+                            required={s.required_skill_ids}
+                          />
+                        )}
+                      <StudyOverview
+                        study={{ ...s }}
+                        labels={{
+                          site: label('site', s.site_id),
+                          section: label('section', s.section_id),
+                        }}
                         skills={options.data?.skill ?? []}
-                        editable={
-                          me.data?.permissions?.includes(
-                            'studies.distribute',
-                          ) ?? false
-                        }
                       />
-                      {central && (
-                        <TextField
-                          select
-                          label={`Nature de ${s.reference}`}
-                          value={s.nature ?? ''}
-                          disabled={classify.isPending}
-                          onChange={(e) =>
-                            classify.mutate({
-                              id: s.id,
-                              nature: e.target.value,
-                            })
+                      <Box component="details">
+                        <summary>
+                          Modifier la classification et la ventilation
+                        </summary>
+                        <StudyDistribution
+                          key={`${s.id}:${JSON.stringify(s.skill_distribution)}`}
+                          id={s.id}
+                          shares={s.skill_distribution ?? []}
+                          required={s.required_skill_ids}
+                          remaining={s.remaining_hours}
+                          skills={options.data?.skill ?? []}
+                          editable={
+                            me.data?.permissions?.includes(
+                              'studies.distribute',
+                            ) ?? false
                           }
-                        >
-                          <MenuItem value="">À qualifier</MenuItem>
-                          {studyNatures.map((n) => (
-                            <MenuItem key={n} value={n}>
-                              {n}
-                            </MenuItem>
-                          ))}
-                        </TextField>
+                        />
+                        {central && (
+                          <TextField
+                            select
+                            label={`Nature de ${s.reference}`}
+                            value={s.nature ?? ''}
+                            disabled={classify.isPending}
+                            onChange={(e) =>
+                              classify.mutate({
+                                id: s.id,
+                                nature: e.target.value,
+                              })
+                            }
+                          >
+                            <MenuItem value="">À qualifier</MenuItem>
+                            {studyNatures.map((n) => (
+                              <MenuItem key={n} value={n}>
+                                {n}
+                              </MenuItem>
+                            ))}
+                          </TextField>
+                        )}
+                      </Box>
+                      {central && (
+                        <StudyReviewWorkflow id={s.id} transferOnly />
                       )}
-                    </Box>
-                    {central && <StudyReviewWorkflow id={s.id} transferOnly />}
-                  </Paper>
-                </Drawer>
-              ))}
-          {(!central || (mode === 'overview' && view === 1)) &&
-            data.data.studies.length === 0 && (
+                    </Paper>
+                  </Drawer>
+                ))}
+            {mode === 'overview' && data.data.studies.length === 0 && (
               <Alert severity="info">
                 Aucune étude dans ce périmètre et ces filtres.
               </Alert>
             )}
-        </>
+          </Stack>
+        </Paper>
       )}
     </Stack>
   );

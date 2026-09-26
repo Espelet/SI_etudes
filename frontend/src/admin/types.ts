@@ -20,6 +20,7 @@ export interface UserRecord {
   role_code: string;
   site_id: string | null;
   section_id: string | null;
+  organization_id?: string | null;
   skill_ids: string[];
 }
 export interface Me extends UserRecord {
@@ -45,6 +46,7 @@ export interface AuditEntry {
   created_at: string;
 }
 export const resources = [
+  { key: 'client-organizations', label: 'Organismes clients' },
   { key: 'document-types', label: 'Types documentaires' },
   { key: 'activity-categories', label: 'Activités hors étude' },
   { key: 'sites', label: 'Sites' },

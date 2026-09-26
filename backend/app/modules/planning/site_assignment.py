@@ -128,6 +128,8 @@ class SiteAssignmentService:
         eligible_cells = {}
         priorities = {}
         for study in report.studies:
+            if study.priority_id is None:
+                continue
             rank = (park_rank(study.park_priority), ranks.get(study.priority_id, -999999))
             if rank <= demand_rank or study.remaining_hours is None or not study.planned_end_date:
                 continue

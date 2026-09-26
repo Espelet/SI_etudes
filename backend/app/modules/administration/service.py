@@ -38,7 +38,9 @@ class ReferenceService:
         self.audit = AuditRepository(session)
 
     def page(self, resource: str, offset: int, limit: int) -> ReferencePage:
-        self.actor.require("references.read")
+        self.actor.require(
+            "users.manage" if resource == "client-organizations" else "references.read"
+        )
         if self.actor.role_code == "CHEF_SECTION" and resource in ("sites", "sections"):
             from app.modules.planning.service import PlanningService
 

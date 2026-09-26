@@ -1,8 +1,9 @@
+import { SiteFrame } from '../design-system/SiteFrame';
 import { DocumentWorkspace } from '../admin/DocumentWorkspace';
 import { ExportWorkspace } from '../admin/ExportWorkspace';
 import { ProjectWorkspace } from '../admin/ProjectWorkspace';
 import { WeeklyReviewWorkspace } from '../admin/WeeklyReviewWorkspace';
-import { createBrowserRouter, Outlet } from 'react-router-dom';
+import { createBrowserRouter, Outlet, Navigate } from 'react-router-dom';
 import { HomePage } from '../pages/HomePage';
 import { NotFoundPage } from '../pages/NotFoundPage';
 import { AuthProvider } from '../auth/AuthProvider';
@@ -21,7 +22,9 @@ export const router = createBrowserRouter([
   {
     element: (
       <AuthProvider>
-        <Outlet />
+        <SiteFrame>
+          <Outlet />
+        </SiteFrame>
       </AuthProvider>
     ),
     children: [
@@ -32,6 +35,10 @@ export const router = createBrowserRouter([
         element: <AdminLayout />,
         children: [
           { index: true, element: <UserPage /> },
+          {
+            path: 'demandes-clients',
+            element: <Navigate to="/administration/pilotage" replace />,
+          },
           { path: 'referentiels', element: <ReferencePage /> },
           { path: 'historique', element: <AuditPage /> },
           { path: 'exports', element: <ExportWorkspace /> },

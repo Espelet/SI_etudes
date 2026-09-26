@@ -77,3 +77,37 @@ la cohérence de l’extraction, qui reste en mémoire et doit être dimensionn�
 massif. La ventilation est normalisée dans la liaison étude/spécialité ; les réponses API
 restent compatibles. L’audit technique des catalogues est une commande en lecture seule,
 indépendante des endpoints métier et du périmètre des exports utilisateurs.
+
+## Batch 12 — portail Client
+
+Le domaine clients respecte router → service → repository. L’authentification
+OIDC est commune, les réponses externes sont dédiées et ne sérialisent pas les
+champs internes. Le serveur détermine l’organisme depuis le profil et vérifie son
+activation à chaque accès. Les écritures utilisent le verrou commun des mutations.
+Le circuit d’étude est réutilisé ; la validation finale du plan publie l’échéance
+et le commentaire externe dans la même transaction. Voir [ADR 0008](adr/0008-client-portal.md).
+
+## Composants de consultation configurables
+
+Les portefeuilles utilisent une configuration commune par profil et des menus
+partagés pour les filtres. La période affichée d’un plan est indépendante des
+critères d’étude envoyés au backend. Voir [FRONT_FILTRES.md](FRONT_FILTRES.md).
+
+## Batch 13 — lecture externe transverse
+
+TransverseService utilise ClientRepository et la projection explicite ClientStudy.
+Il filtre les statuts actifs et enrichit seulement avec l’organisme et les alertes
+externes. TransverseStudy ne sérialise aucun attribut ORM interne. Les routes CSV
+et revue valident les identifiants sur le périmètre recalculé. L’interface réutilise
+StudyList et ClientStudyDetails, avec configuration superClient ; filtres, sélection
+et export restent distincts. Aucun calcul de MACAP ni flux d’écriture métier.
+
+## Présentation commune DSFR
+
+Le socle visuel utilise `@gouvfr/dsfr` 1.15.3. `SiteFrame` encadre les routes
+avec les éléments DSFR et un contenu principal unique. `WorkspaceNavigation`
+centralise les navigations des profils. Les widgets métier MUI conservent leurs
+interactions et partagent le thème `app/theme.ts`, aux couleurs et à la typographie
+DSFR. React contrôle les interactions ; aucun script DSFR ne modifie son DOM.
+Polices, logo et favicon sont empaquetés par Vite et servis localement.
+Voir [ADR 0011](adr/0011-dsfr.md) et [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).

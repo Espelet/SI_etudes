@@ -84,7 +84,7 @@ export function SimulationResults({ result }: { result: Comparison }) {
         sx={{
           height: '100%',
           width: `${(Number(load) / scale) * 100}%`,
-          bgcolor: after ? '#1976d2' : 'grey.500',
+          bgcolor: after ? 'primary.main' : 'grey.500',
         }}
       />
       <Box

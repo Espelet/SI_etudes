@@ -25,7 +25,7 @@ Le développement est organisé par **batches fonctionnels successifs**. Chaque 
 
 Le principe directeur est le suivant :
 
-> **Le responsable de projet produit la donnée ; le niveau local pilote la production ; le niveau central pilote le processus et administre fonctionnellement l’outil.**
+> **Le Client exprime le besoin ; le responsable de projet produit la donnée opérationnelle ; le niveau local pilote la production ; le niveau central pilote le processus ; ADMIN administre l’outil.**
 
 Une donnée ne doit être saisie qu’une seule fois. Les niveaux supérieurs exploitent et agrègent les données déjà produites au niveau opérationnel.
 
@@ -86,13 +86,13 @@ Profils fonctionnels minimum :
 
 - `RESPONSABLE_PROJET` ;
 - `OPERATEUR_ATELIER` ;
-- `CHEF_SECTION` ;
-- `CHEF_BE` ;
 - `CHEF_SECTION` (RP et pilotage limité à sa section) ;
 - `PILOTE_LOCAL` ;
-- `PILOTE_CENTRAL`.
+- `PILOTE_CENTRAL` ;
+- `ADMIN` (administration distincte du pilotage central) ;
+- `CLIENT` (batch 12).
 
-Le `PILOTE_CENTRAL` agit également comme **administrateur fonctionnel du SI Études**.
+Le rôle Client est limité à son organisme, sans héritage des permissions de pilote.
 
 ## 2.5. Documents
 
@@ -226,8 +226,10 @@ Cursor ne doit pas commencer à coder avant d’avoir présenté ce plan.
 | **09** | Pilotage central | Vision consolidée multi-sites |
 | **10** | Simulation / aide à la décision centrale | Arbitrage capacitaire et priorisation |
 | **11** | Export CSV complet | Réversibilité et maîtrise des données |
-| **12** | Intégrations externes | Connexion à l’écosystème SI |
-| **13** | Durcissement et recette | Préparation au déploiement et à l’homologation |
+| **12** | Profil Client | Dépôt d’études et suivi externe du portefeuille de son organisme |
+| **13** | Super Client | Vision externe transversale des études actives |
+| **14** | Intégrations externes | Connexion à l’écosystème SI |
+| **15** | Durcissement et recette | Préparation au déploiement et à l’homologation |
 
 ---
 
@@ -395,8 +397,7 @@ Permettre la création, la consultation, la modification et l’affectation des 
 - bénéficiaire ;
 - correspondant technique ;
 - prescripteur ;
-- RAC oui/non ;
-- innovation oui/non ;
+- nature de l’étude (classement unique, obligatoire à la création) ;
 - imputation budgétaire ;
 - priorité P0/P1/P2 ;
 - Heures planifiées ;
@@ -529,7 +530,7 @@ Batch 02.
 Le formulaire couvre tous les champs du modèle d’étude : référence, intitulé,
 description, client, bénéficiaire, contact technique, prescripteur, budget, parc,
 priorité d’étude, compétences, charge estimée, dates de début/souhaitée/planifiée,
-statut, site, section, responsable, RAC et innovation. La priorité du parc reste
+statut, site, section, responsable et nature de l’étude. La priorité du parc reste
 une donnée du référentiel, affichée sans double saisie. Les champs calculés
 (consommé et reste) proviennent des pointages. Le pilote local crée dans son site.
 
@@ -1093,12 +1094,77 @@ Batch 09.
 
 ---
 
-# 17. BATCH 12 – Intégrations externes
+# 17. BATCH 12 – Profil Client et portefeuille organisme
+
+**Statut : implémenté, recette et limites consignées dans la fiche de batch.** Périmètre détaillé : [BATCH_12.md](BATCH_12.md).
+Source métier : [CDCF Client](CDCF_PROFILS/07_CLIENT_CIBLE.md).
 
 ## Branche
 
 ```bash
-git checkout -b feat/12-integrations
+git checkout -b feat/12-client-portal
+```
+
+## Objectif
+
+Permettre au Client de créer une étude puis de suivre toutes les demandes de son
+organisme, avec un suivi externe limité au statut, à l’échéance communiquée et
+aux commentaires explicitement destinés au Client.
+
+## Périmètre
+
+- Rôle CLIENT distinct, organismes et rattachements administrés, droits backend.
+- Dépôt adapté au Client : référence automatique, étude Ouvert, sans droits de
+  planification, d’affectation ni de validation interne.
+- Portefeuille organisme et fiche externe, filtres/tris sur les données autorisées.
+- Validation centrale puis circuit RP → chef de section → pilote local conservés.
+- Publication contrôlée des échéances/commentaires ; aucune exposition automatique
+  des historiques, charges, pointages ou documents internes.
+- Reprise contrôlée des liens organisme/étude, audit et recette interorganismes.
+
+## Décisions appliquées
+
+Dépôt sans site avec choix du parc ; orientation et qualification centrales, puis
+validation d’entrée. L’échéance proposée par le RP est communiquée automatiquement
+après validation chef de section puis pilote local. Le commentaire Client facultatif
+suit ce circuit, distinct des commentaires internes. Voir [ADR 0008](adr/0008-client-portal.md).
+Refus/retrait, compléments et livraison documentaire restent hors lot.
+
+## Critères de sortie
+
+- Deux membres d’un organisme voient son portefeuille ; un autre organisme n’y accède pas.
+- Dépôt → Ouvert → validation centrale → planification validée → suivi externe vérifiés.
+- Accès direct, filtres, compteurs et réponses API ne divulguent aucune donnée interdite.
+- Transfert de site et clôture conservent le périmètre Client ; révocation effective des accès.
+- Migrations, tests backend/frontend, typage, lint et E2E utiles validés.
+
+## Dépendances et exclusions
+
+Socles 01/02, cycle d’étude actuel (ADR 0005 à 0007), interfaces de pilotage 04/09
+et compatibilité avec les exports du batch 11. Pas de dépendance à l’atelier 08.
+Documents Client, export Client, notifications, pièces jointes, brouillons,
+réception contractuelle et messagerie restent hors périmètre ferme sans arbitrage.
+
+---
+
+# 18. BATCH 13 – Super Client
+
+**Périmètre validé : SC-01 à SC-08.** Voir [BATCH_13.md](BATCH_13.md).
+
+Vision externe en lecture seule des études non terminées de tous les organismes
+actifs : portefeuille, synthèse cliquable, échéancier mensuel, alertes, fiche,
+filtres/tris, export CSV externe et revue imprimable. ADMIN attribue le rôle ;
+aucun dépôt, droit de pilote ou accès aux données internes.
+Dépendance : batch 12.
+
+---
+
+# 19. BATCH 14 – Intégrations externes
+
+## Branche
+
+```bash
+git checkout -b feat/14-integrations
 ```
 
 ## Objectif
@@ -1142,12 +1208,12 @@ Batches métier stabilisés.
 
 ---
 
-# 18. BATCH 13 – Durcissement, recette et préparation au déploiement
+# 20. BATCH 15 – Durcissement, recette et préparation au déploiement
 
 ## Branche
 
 ```bash
-git checkout -b feat/13-hardening
+git checkout -b feat/15-hardening
 ```
 
 ## Objectif
@@ -1176,8 +1242,12 @@ Préparer le SI à la recette, à l’homologation, au déploiement et à la mai
 
 ## Parcours E2E de référence
 
+Inclure le parcours Client du [batch 12](BATCH_12.md), notamment l’isolation
+entre organismes et la publication contrôlée. Le parcours atelier ci-dessous
+est conditionné à la réalisation du batch 08 ; ne pas le déclarer recetté sinon.
+
 ```text
-Pilote central
+Administrateur
   -> crée un utilisateur
   -> lui attribue un profil
 
@@ -1223,9 +1293,15 @@ Tous les batches précédents.
 
 ---
 
-# 19. Ordre recommandé de réalisation
+# 21. Ordre recommandé de réalisation
 
-L’ordre recommandé est :
+Le batch 12 Client est ajouté le 25 septembre 2026, avant les intégrations et le
+durcissement. Le Super Client est ajouté en batch 13, autorisé ; intégrations
+et durcissement deviennent les batches 14 et 15. Les batches 00 à 11 conservent leur
+numérotation. Le batch 08 reste reporté par décision utilisateur ; son lancement
+exige une demande distincte et ne conditionne pas le batch Client.
+
+L’ordre nominal est présenté ci-dessous (08 demeure reporté) :
 
 ```text
 00
@@ -1252,9 +1328,13 @@ L’ordre recommandé est :
 ↓
 11
 ↓
-12
+12 (Client)
 ↓
-13
+13 (Super Client)
+↓
+14 (Intégrations)
+↓
+15 (Durcissement)
 ```
 
 Certaines branches peuvent être engagées en parallèle après stabilisation de leurs dépendances :
@@ -1272,14 +1352,14 @@ L’intégration externe doit rester tardive :
 ```text
 métier stabilisé
       ↓
-     12
+     14
       ↓
-     13
+     15
 ```
 
 ---
 
-# 20. Jalons fonctionnels majeurs
+# 22. Jalons fonctionnels majeurs
 
 ## Jalon A – Socle technique opérationnel
 
@@ -1363,12 +1443,23 @@ Résultat :
 - simulation ;
 - export complet des données.
 
-## Jalon F – Intégration et préparation au déploiement
+## Jalon F – Ouverture au Client
+
+Batch : 12.
+
+Résultat : dépôt d’une étude, portefeuille de l’organisme et suivi externe
+cloisonné ; validation centrale et circuit de production conservés.
+
+## Jalon G – Super Client
+
+Batch : 13. Suivi externe transversal des besoins et engagements.
+
+## Jalon H – Intégration et préparation au déploiement
 
 Batches :
 
-- 12 ;
-- 13.
+- 14 ;
+- 15.
 
 Résultat :
 
@@ -1381,7 +1472,7 @@ Résultat :
 
 ---
 
-# 21. Prompt standard à utiliser au début de chaque batch
+# 23. Prompt standard à utiliser au début de chaque batch
 
 ```text
 Tu vas travailler exclusivement sur le BATCH XX.
@@ -1548,3 +1639,33 @@ Trois vues Mon pointage / Mes études / Mon activité ; grille hebdomadaire lund
 avec totaux, sauvegarde atomique et état du contrôle, portefeuille compact et historique
 mensuel. Aucun nouveau batch ni changement de permission. Détails et recette :
 [FRONT_RESPONSABLE_PROJET.md](FRONT_RESPONSABLE_PROJET.md).
+
+
+## Correction transversale — nature et menus des portefeuilles
+
+La nature de l’étude est obligatoire dès sa création, y compris par le Client.
+Les anciens booléens RAC/Innovation sont retirés du SI courant (migration 0029),
+sans retirer les natures RAC et Innovation/MCO-T ou Innovation/Hors MCO-T.
+Cette correction remplace les mentions historiques de ces deux cases à cocher.
+
+Un clic sur l’en-tête ouvre un menu commun de filtre et de tri ; les tris restent
+cumulables. Ordre interne : Statut, Étude, Parc, Nature, Priorité, Échéance, Charge,
+Site, Spécialités. Le Client conserve seulement ses colonnes externes autorisées.
+Les commandes du plan n’affichent plus deux libellés, et la liste d’études d’une
+cellule de la carte de chaleur réutilise le tableau commun.
+Voir [FRONT_FILTRES.md](FRONT_FILTRES.md).
+
+
+## Batch 13 — périmètre validé
+
+Les huit propositions SC-01 à SC-08 sont retenues ; lecture seule des études
+externes actives de tous les organismes actifs, sans données internes. Voir
+[BATCH_13.md](BATCH_13.md) pour les fonctions, permissions, fixtures et recette.
+
+## Correction transversale — présentation DSFR
+
+Intégration demandée après le batch 13 : ressources officielles locales 1.15.3,
+en-tête et pied de page communs, navigation responsive, thème métier partagé
+pour tous les profils et impression des revues harmonisée. Les fonctionnalités
+et habilitations des batches restent inchangées. Ce travail n’ouvre pas de nouveau
+batch métier. Voir [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) pour la recette et les limites.

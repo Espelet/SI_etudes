@@ -74,35 +74,43 @@ it('filtre avant pagination, trie les heures numériquement et affiche la ventil
   );
   expect(screen.getByText('Mécanique')).toBeVisible();
   expect(screen.queryByText('Responsable / site / section')).toBeNull();
-  fireEvent.click(screen.getByText('Charge (h)'));
+  fireEvent.click(screen.getByRole('button', { name: 'Filtrer Charge (h)' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Tri croissant' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Fermer le filtre' }));
   expect(
     within(screen.getByRole('table')).getAllByRole('row')[1],
   ).toHaveTextContent('B — Étude');
-  fireEvent.change(screen.getByRole('combobox', { name: 'Filtrer Site' }), {
+  fireEvent.click(screen.getByRole('button', { name: 'Filtrer Site' }));
+  fireEvent.change(screen.getByRole('combobox', { name: 'Valeurs Site' }), {
     target: { value: 'lyon' },
   });
-  fireEvent.keyDown(screen.getByRole('combobox', { name: 'Filtrer Site' }), {
+  fireEvent.keyDown(screen.getByRole('combobox', { name: 'Valeurs Site' }), {
     key: 'Enter',
   });
+  fireEvent.click(screen.getByRole('button', { name: 'Fermer le filtre' }));
   expect(screen.queryByRole('button', { name: 'B — Étude' })).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'A — Étude' }));
   expect(select).toHaveBeenCalledWith('a');
-  fireEvent.change(screen.getByRole('combobox', { name: 'Filtrer Site' }), {
+  fireEvent.click(screen.getByRole('button', { name: 'Filtrer Site' }));
+  fireEvent.change(screen.getByRole('combobox', { name: 'Valeurs Site' }), {
     target: { value: 'Paris' },
   });
-  fireEvent.keyDown(screen.getByRole('combobox', { name: 'Filtrer Site' }), {
+  fireEvent.keyDown(screen.getByRole('combobox', { name: 'Valeurs Site' }), {
     key: 'Enter',
   });
+  fireEvent.click(screen.getByRole('button', { name: 'Fermer le filtre' }));
   expect(screen.getByRole('button', { name: 'B — Étude' })).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Filtrer Spécialités' }));
   fireEvent.change(
-    screen.getByRole('combobox', { name: 'Filtrer Spécialités' }),
+    screen.getByRole('combobox', { name: 'Valeurs Spécialités' }),
     { target: { value: 'Mécanique' } },
   );
   fireEvent.keyDown(
-    screen.getByRole('combobox', { name: 'Filtrer Spécialités' }),
+    screen.getByRole('combobox', { name: 'Valeurs Spécialités' }),
     { key: 'Enter' },
   );
   expect(screen.queryByRole('button', { name: 'B — Étude' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Fermer le filtre' }));
   expect(screen.getByRole('button', { name: 'A — Étude' })).toBeVisible();
 });
 
@@ -146,14 +154,70 @@ it('cumule les tris dans l’ordre des colonnes choisies', () => {
       ]}
     />,
   );
-  fireEvent.click(screen.getByText('Site'));
-  fireEvent.click(screen.getByText('Charge (h)'));
+  fireEvent.click(screen.getByRole('button', { name: 'Filtrer Site' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Tri croissant' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Fermer le filtre' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Filtrer Charge (h)' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Tri croissant' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Fermer le filtre' }));
   const first = () => within(screen.getByRole('table')).getAllByRole('row')[1];
   expect(first()).toHaveTextContent('C — Test');
-  fireEvent.click(screen.getByText('Charge (h)'));
+  fireEvent.click(screen.getByRole('button', { name: 'Filtrer Charge (h)' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Tri décroissant' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Fermer le filtre' }));
   expect(first()).toHaveTextContent('B — Test');
   expect(screen.getByText('1. Site ↑')).toBeVisible();
   expect(screen.getByText('2. Charge (h) ↓')).toBeVisible();
-  fireEvent.click(screen.getByText('Charge (h)'));
+  fireEvent.click(screen.getByRole('button', { name: 'Filtrer Charge (h)' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Retirer ce tri' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Fermer le filtre' }));
   expect(screen.queryByText('2. Charge (h) ↓')).toBeNull();
+});
+
+it('sépare priorité et statut, supprime les alertes et filtre une année avant pagination', async () => {
+  const base = {
+    title: 'Étude',
+    park: 'Clio',
+    priority: 'P0',
+    status: 'Ouvert',
+    planned_end_date: null,
+    planned_hours: null,
+    remaining_hours: null,
+    consumed_hours: '0',
+    replanning: false,
+  };
+  render(
+    <StudyList
+      rows={[
+        {
+          ...base,
+          id: 'a',
+          reference: '2028-A',
+          requested_end_date: '2028-02-29',
+        },
+        {
+          ...base,
+          id: 'b',
+          reference: '2029-B',
+          requested_end_date: '2029-01-01',
+        },
+      ]}
+      onSelect={vi.fn()}
+    />,
+  );
+  expect(
+    screen.getByRole('button', { name: 'Filtrer Priorité' }),
+  ).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Filtrer Statut' })).toBeVisible();
+  expect(screen.queryByRole('columnheader', { name: /Alertes/ })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Filtrer Échéance' }));
+  fireEvent.mouseDown(screen.getByLabelText('Condition temporelle'));
+  fireEvent.click(await screen.findByRole('option', { name: 'Une année' }));
+  fireEvent.change(screen.getByLabelText('Année'), {
+    target: { value: '2028' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Appliquer' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Fermer le filtre' }));
+  expect(screen.getByRole('button', { name: '2028-A — Étude' })).toBeVisible();
+  expect(screen.queryByRole('button', { name: '2029-B — Étude' })).toBeNull();
 });

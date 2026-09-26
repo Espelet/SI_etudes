@@ -186,3 +186,38 @@ l’identité connectée, y compris en mode test de rôle. Le chef de section re
 à sa section. Le commentaire et l’état du contrôle affichés sont ceux de cette identité ;
 aucune permission de contrôle d’équipe supplémentaire n’est accordée. Affectation,
 plafond quotidien et absence de dates futures sont contrôlés par le backend.
+
+## Batch 12 — CLIENT
+
+| Action | Droit et périmètre |
+|---|---|
+| Déposer et lire le portefeuille externe | client.portal et rôle CLIENT ; organisme actif rattaché au compte |
+| Lire sa propre identité | users.self |
+| Orienter une demande Client | studies.manage ; PILOTE_CENTRAL ou ADMIN |
+| Administrer organismes et comptes | ADMIN, permissions administratives existantes |
+| Rattacher une étude historique | users.manage ; confirmation explicite, étude sans organisme |
+| Proposer échéance et commentaire externe | RP affecté, circuit de proposition existant |
+| Publier date et commentaire | Automatiquement lors de l’accord final du pilote local, après chef de section |
+| Lire données internes, documents ou exports | Aucun droit Client |
+
+Le Client ne reçoit pas studies.manage, studies.read.assigned, exports.read ou
+une permission documentaire. Les options et réponses du portail excluent les
+données internes. Désactivation du compte ou de l’organisme retire l’accès.
+En test de rôle ADMIN, seul DEMO_CLIENT est utilisé, sans héritage des droits ADMIN.
+Voir [ADR 0008](adr/0008-client-portal.md) et [BATCH_12.md](BATCH_12.md).
+
+## Complément — dépôt et jeu de travail Client
+
+Le dépôt Client exige le parc actif concerné, la priorité de l’étude et le code budgétaire. Ces valeurs sont conservées et préremplies pour l’orientation centrale ; le Client ne choisit pas le site.
+
+## Batch 13 — SUPER_CLIENT
+
+SUPER_CLIENT dispose de users.self, client.transverse et client.export uniquement.
+Le rôle est attribué par ADMIN, sans rattachement interne ni organisme unique.
+Il consulte les études externes actives de tous les organismes actifs. Les études
+terminées ou sans organisme sont absentes, y compris par identifiant direct.
+Les routes d’export et de revue recontrôlent la sélection complète côté serveur.
+Aucune fonction de dépôt ou de pilotage n’est héritée. La projection est celle du
+Client, augmentée de l’organisme et des alertes calculées sur les seules données
+externes. ADMIN peut tester ce rôle en développement ; les autres profils ne
+peuvent pas demander cette identité via un en-tête. Voir BATCH_13.md.

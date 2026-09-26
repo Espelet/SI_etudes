@@ -52,7 +52,7 @@ export function CapacityMonths({
                 <td>{hours(r.capacity)}</td>
                 <td
                   style={{
-                    color: Number(r.excess_hours) > 0 ? '#b71c1c' : undefined,
+                    color: Number(r.excess_hours) > 0 ? 'error.main' : undefined,
                   }}
                 >
                   {hours(r.excess_hours)}

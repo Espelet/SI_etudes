@@ -59,6 +59,16 @@ class ExportRepository:
             user_ids = {r["id"] for r in data["users"]}
         for name in ("study_assignments", "study_required_skills"):
             data[name] = self.rows(name, "study_id", study_ids)
+        data["client_communications"] = self.rows("client_communications", "study_id", study_ids)
+        organization_ids = {r["organization_id"] for r in data["studies"] if r["organization_id"]}
+        organization_ids.update(
+            r["organization_id"] for r in data["user_profiles"] if r["organization_id"]
+        )
+        data["client_organizations"] = (
+            self.rows("client_organizations")
+            if site is None and section is None
+            else self.rows("client_organizations", "id", organization_ids)
+        )
         entries = Base.metadata.tables["time_entries"]
         query = select(entries).where(
             or_(

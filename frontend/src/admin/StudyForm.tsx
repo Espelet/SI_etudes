@@ -6,8 +6,6 @@ import {
   Step,
   StepLabel,
   Button,
-  Checkbox,
-  FormControlLabel,
   MenuItem,
   Stack,
   TextField,
@@ -25,30 +23,34 @@ export function DemandFields({
   options,
   simulation = false,
   planning = true,
+  external = false,
 }: {
   value: Demand;
   onChange: (value: Demand) => void;
   options: StudyOptions;
   simulation?: boolean;
   planning?: boolean;
+  external?: boolean;
 }) {
   const set = (key: keyof Demand, next: string | string[]) =>
     onChange({ ...value, [key]: next });
   return (
     <>
-      <TextField
-        select
-        required
-        label="Site / bureau d’études"
-        value={value.site_id}
-        onChange={(e) => set('site_id', e.target.value)}
-      >
-        {options.sites.map((s) => (
-          <MenuItem key={s.id} value={s.id}>
-            {s.label}
-          </MenuItem>
-        ))}
-      </TextField>
+      {!external && (
+        <TextField
+          select
+          required
+          label="Site / bureau d’études"
+          value={value.site_id}
+          onChange={(e) => set('site_id', e.target.value)}
+        >
+          {options.sites.map((s) => (
+            <MenuItem key={s.id} value={s.id}>
+              {s.label}
+            </MenuItem>
+          ))}
+        </TextField>
+      )}
       <TextField
         select
         required
@@ -83,48 +85,51 @@ export function DemandFields({
           </MenuItem>
         ))}
       </TextField>
-      {simulation ? (
+      {!external &&
+        (simulation ? (
+          <TextField
+            select
+            required
+            label="Priorité du parc pour la simulation"
+            helperText="Ce scénario ne modifie pas le référentiel du parc."
+            value={value.park_priority}
+            onChange={(e) => set('park_priority', e.target.value)}
+          >
+            {['P0', 'P1', 'P2', 'P3', 'P4', 'P5', 'P6'].map((p) => (
+              <MenuItem key={p} value={p}>
+                {p}
+              </MenuItem>
+            ))}
+          </TextField>
+        ) : (
+          <Typography>
+            Priorité du parc (référentiel) :{' '}
+            {options.parks.find((p) => p.id === value.vehicle_park_id)
+              ?.priority ?? 'Choisir un parc'}
+          </Typography>
+        ))}
+      {!external && (
         <TextField
           select
-          required
-          label="Priorité du parc pour la simulation"
-          helperText="Ce scénario ne modifie pas le référentiel du parc."
-          value={value.park_priority}
-          onChange={(e) => set('park_priority', e.target.value)}
+          label="Compétences nécessaires"
+          value={value.required_skill_ids}
+          slotProps={{ select: { multiple: true } }}
+          onChange={(e) =>
+            set(
+              'required_skill_ids',
+              typeof e.target.value === 'string'
+                ? e.target.value.split(',')
+                : e.target.value,
+            )
+          }
         >
-          {['P0', 'P1', 'P2', 'P3', 'P4', 'P5', 'P6'].map((p) => (
-            <MenuItem key={p} value={p}>
-              {p}
+          {options.skills.map((s) => (
+            <MenuItem key={s.id} value={s.id}>
+              {s.label}
             </MenuItem>
           ))}
         </TextField>
-      ) : (
-        <Typography>
-          Priorité du parc (référentiel) :{' '}
-          {options.parks.find((p) => p.id === value.vehicle_park_id)
-            ?.priority ?? 'Choisir un parc'}
-        </Typography>
       )}
-      <TextField
-        select
-        label="Compétences nécessaires"
-        value={value.required_skill_ids}
-        slotProps={{ select: { multiple: true } }}
-        onChange={(e) =>
-          set(
-            'required_skill_ids',
-            typeof e.target.value === 'string'
-              ? e.target.value.split(',')
-              : e.target.value,
-          )
-        }
-      >
-        {options.skills.map((s) => (
-          <MenuItem key={s.id} value={s.id}>
-            {s.label}
-          </MenuItem>
-        ))}
-      </TextField>
       {planning && (
         <TextField
           type="number"
@@ -136,18 +141,22 @@ export function DemandFields({
         />
       )}
       {(['start_date', 'requested_end_date', 'planned_end_date'] as const)
-        .filter((key) => planning || key !== 'planned_end_date')
-        .map((key, i) => (
+        .filter((key) =>
+          external
+            ? key === 'requested_end_date'
+            : planning || key !== 'planned_end_date',
+        )
+        .map((key) => (
           <TextField
             key={key}
             type="date"
             required={key !== 'planned_end_date'}
             label={
-              [
-                'Date de début',
-                'Date de fin souhaitée',
-                'Date de fin planifiée',
-              ][i]
+              {
+                start_date: 'Date de début',
+                requested_end_date: 'Date de fin souhaitée',
+                planned_end_date: 'Date de fin planifiée',
+              }[key]
             }
             value={value[key]}
             onChange={(e) => set(key, e.target.value)}
@@ -162,7 +171,13 @@ export function DemandFields({
     </>
   );
 }
-export function StudyForm() {
+export function StudyForm({
+  external = false,
+  onCreated,
+}: {
+  external?: boolean;
+  onCreated?: (study: { id: string; reference: string }) => void;
+}) {
   const location = useLocation();
   const initial = location.state as {
     demand?: Demand;
@@ -184,9 +199,7 @@ export function StudyForm() {
     responsible_id: initial?.responsible_id ?? '',
   });
   const [nature, setNature] = useState('');
-  const [rac, setRac] = useState(false),
-    [innovation, setInnovation] = useState(false);
-  const options = useStudyOptions(),
+  const internalOptions = useStudyOptions(!external),
     api = useApi(),
     cache = useQueryClient();
   const me = useQuery({
@@ -194,8 +207,45 @@ export function StudyForm() {
     queryFn: () =>
       api<{ role_code: string; permissions: string[] }>('/users/me'),
   });
+  const clientOptions = useQuery({
+    queryKey: ['client-options'],
+    enabled: external,
+    queryFn: () =>
+      api<{
+        organization: string;
+        parks: { id: string; label: string }[];
+        priorities: { id: string; label: string; code: string }[];
+      }>('/client/options'),
+  });
+  const options = external
+    ? {
+        error: clientOptions.error,
+        data: clientOptions.data
+          ? ({
+              sites: [],
+              sections: [],
+              people: [],
+              skills: [],
+              statuses: [],
+              parks: clientOptions.data.parks.map((p) => ({
+                ...p,
+                code: '',
+                site_id: null,
+                priority: null,
+                is_active: true,
+              })),
+              priorities: clientOptions.data.priorities.map((p) => ({
+                ...p,
+                site_id: null,
+                priority: null,
+                is_active: true,
+              })),
+            } as StudyOptions)
+          : undefined,
+      }
+    : internalOptions;
   const canAssign =
-    me.data?.permissions.includes('assignments.manage') ?? false;
+    !external && (me.data?.permissions.includes('assignments.manage') ?? false);
   const save = useMutation({
     mutationFn: async () => {
       const payload = {
@@ -211,19 +261,39 @@ export function StudyForm() {
         requested_end_date: demand.requested_end_date,
         planned_end_date: null,
         nature: nature || null,
-        is_rac: rac,
-        is_innovation: innovation,
       };
-      return api<{ reference: string }>('/studies', {
-        method: 'POST',
-        body: JSON.stringify(payload),
-      });
+      return api<{ id: string; reference: string }>(
+        external ? '/client/studies' : '/studies',
+        {
+          method: 'POST',
+          body: JSON.stringify(
+            external
+              ? {
+                  title: fields.title,
+                  description: fields.description,
+                  beneficiary: fields.beneficiary,
+                  technical_contact: fields.technical_contact,
+                  budget_code: fields.budget_code,
+                  vehicle_park_id: demand.vehicle_park_id,
+                  nature,
+                  priority_id: demand.priority_id,
+                  requested_end_date: demand.requested_end_date,
+                }
+              : payload,
+          ),
+        },
+      );
     },
-    onSuccess: async () => {
+    onSuccess: async (study) => {
+      onCreated?.(study);
       await Promise.all(
-        ['studies', 'planning-report', 'assignment', 'audit'].map((key) =>
-          cache.invalidateQueries({ queryKey: [key] }),
-        ),
+        [
+          'studies',
+          'planning-report',
+          'assignment',
+          'audit',
+          'client-studies',
+        ].map((key) => cache.invalidateQueries({ queryKey: [key] })),
       );
     },
   });
@@ -251,16 +321,18 @@ export function StudyForm() {
       {save.isSuccess ? (
         <Alert severity="success">
           Étude {save.data.reference} créée.{' '}
-          {canAssign
-            ? 'En attente de validation centrale avant planification par le RP.'
-            : 'En attente d’affectation locale.'}
+          {external
+            ? 'Son dépôt ne vaut pas encore acceptation.'
+            : canAssign
+              ? 'En attente de validation centrale avant planification par le RP.'
+              : 'En attente d’affectation locale.'}
         </Alert>
       ) : (
         options.data && (
           <>
             <Stepper alternativeLabel activeStep={0}>
               {[
-                'Création et affectation',
+                external ? 'Création' : 'Création et affectation',
                 'Validation centrale',
                 'Planification RP',
               ].map((label) => (
@@ -285,47 +357,56 @@ export function StudyForm() {
                 1. Besoin et interlocuteurs
               </Typography>
               <TextField
+                required
                 select
                 label="Nature de l’étude"
                 value={nature}
                 onChange={(e) => setNature(e.target.value)}
               >
-                <MenuItem value="">À qualifier</MenuItem>
+                <MenuItem value="" disabled>
+                  Choisir une nature
+                </MenuItem>
                 {studyNatures.map((n) => (
                   <MenuItem key={n} value={n}>
                     {n}
                   </MenuItem>
                 ))}
               </TextField>
-              {Object.entries(labels).map(([key, label]) => (
-                <TextField
-                  key={key}
-                  required
-                  label={label}
-                  multiline={key === 'description'}
-                  value={fields[key as keyof typeof labels]}
-                  onChange={(e) =>
-                    setFields({ ...fields, [key]: e.target.value })
-                  }
-                  slotProps={{
-                    htmlInput: {
-                      maxLength:
-                        key === 'description'
-                          ? 10000
-                          : key === 'title'
-                            ? 240
-                            : key === 'budget_code'
-                              ? 80
-                              : 160,
-                    },
-                  }}
-                />
-              ))}
+              {Object.entries(labels)
+                .filter(
+                  ([key]) =>
+                    !external || !['client', 'prescriber'].includes(key),
+                )
+                .map(([key, label]) => (
+                  <TextField
+                    key={key}
+                    required
+                    label={label}
+                    multiline={key === 'description'}
+                    value={fields[key as keyof typeof labels]}
+                    onChange={(e) =>
+                      setFields({ ...fields, [key]: e.target.value })
+                    }
+                    slotProps={{
+                      htmlInput: {
+                        maxLength:
+                          key === 'description'
+                            ? 10000
+                            : key === 'title'
+                              ? 240
+                              : key === 'budget_code'
+                                ? 80
+                                : 160,
+                      },
+                    }}
+                  />
+                ))}
               <Typography variant="h6" sx={{ gridColumn: '1 / -1' }}>
                 2. Périmètre et échéance souhaitée
               </Typography>
               <DemandFields
                 planning={false}
+                external={external}
                 value={demand}
                 options={options.data}
                 onChange={(next) => {
@@ -390,31 +471,17 @@ export function StudyForm() {
                   </TextField>
                 </>
               )}
-
-              <FormControlLabel
-                label="RAC"
-                control={
-                  <Checkbox checked={rac} onChange={(_, v) => setRac(v)} />
-                }
-              />
-              <FormControlLabel
-                label="Innovation"
-                control={
-                  <Checkbox
-                    checked={innovation}
-                    onChange={(_, v) => setInnovation(v)}
-                  />
-                }
-              />
             </Box>
             <Button
               type="submit"
               variant="contained"
               disabled={save.isPending || !me.data}
             >
-              {canAssign
-                ? 'Créer et affecter l’étude'
-                : 'Créer l’étude à affecter'}
+              {external
+                ? 'Créer l’étude'
+                : canAssign
+                  ? 'Créer et affecter l’étude'
+                  : 'Créer l’étude à affecter'}
             </Button>
           </>
         )

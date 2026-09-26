@@ -68,3 +68,25 @@ Les données structurantes doivent être datées, attribuées à leur auteur et 
 - [Permissions et évolutions](../PERMISSIONS.md)
 - [Cycle des propositions et validations](../adr/0007-study-review-workflow.md)
 - [Retour au dossier d’ateliers](README.md)
+
+## Extension cible — organismes et comptes Client (batch 12)
+
+Le [batch Client](../BATCH_12.md), non implémenté, prévoit l’administration des
+organismes et appartenances, l’attribution du rôle CLIENT et la révocation des
+accès. Le rattachement doit être contrôlé et historisé, sans déduction du champ
+libre client des études. La recette doit couvrir deux membres du même organisme,
+un organisme tiers et un membre désactivé. Les modalités d’habilitation et le
+rattachement du portefeuille historique restent à préciser (CL-Q01/CL-Q05).
+Le rôle ADMIN reste distinct du pilote central et ne reçoit pas implicitement
+une responsabilité de publication métier. Voir le [CDCF Client](07_CLIENT_CIBLE.md).
+
+## Mise en œuvre du batch 12 — décisions appliquées
+
+Le [batch 12](../BATCH_12.md) implémente le dépôt sans site et le suivi organisme.
+Le pilote central choisit le site ; le RP propose l’échéance, transmise au Client
+après validation chef de section puis pilote local. Le formulaire inclut le parc.
+ADMIN gère organismes, comptes et reprise explicite des études. Les commentaires
+externes suivent le plan approuvé ; les commentaires internes restent confidentiels.
+Voir [ADR 0008](../adr/0008-client-portal.md), qui précise les questions antérieures.
+Les autres options d’atelier restent à arbitrer. Le Super Client est une proposition
+du [batch 13](../BATCH_13.md), non une extension déjà active des droits Client.

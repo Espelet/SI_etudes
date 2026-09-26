@@ -6,7 +6,9 @@ export function StudyOverview({
   study,
   labels = {},
   skills = [],
+  external = false,
 }: {
+  external?: boolean;
   study: Record<string, unknown>;
   labels?: Record<string, string | undefined>;
   skills?: { id: string; label: string }[];
@@ -36,7 +38,9 @@ export function StudyOverview({
       ? new Date(
           String(study[key]).slice(0, 10) + 'T12:00:00',
         ).toLocaleDateString('fr-FR')
-      : 'Non renseignée';
+      : external && key === 'communicated_end_date'
+        ? 'Non communiquée'
+        : 'Non renseignée';
   const group = (title: string, fields: Record<string, string>) => (
     <Paper variant="outlined" sx={{ p: 2 }}>
       <Typography variant="h6" gutterBottom>
@@ -66,13 +70,13 @@ export function StudyOverview({
   );
   return (
     <Stack gap={2}>
-      {study.status_code === 'BLOQUEE' && (
+      {!external && study.status_code === 'BLOQUEE' && (
         <Alert severity="warning">Blocage : {value('block_reason')}</Alert>
       )}
       <Typography variant="overline">{value('reference')}</Typography>
       <Typography variant="h5">{value('title')}</Typography>
       <Stack direction="row" gap={1} flexWrap="wrap">
-        {Boolean(study.workflow_stage) && (
+        {!external && Boolean(study.workflow_stage) && (
           <Chip
             color="warning"
             label={
@@ -89,95 +93,111 @@ export function StudyOverview({
           />
         ))}
       </Stack>
-      {group('Affectation et véhicule', {
-        responsible: 'Responsable de projet',
-        site: 'Site',
-        section: 'Section',
-        park: 'Parc de véhicules',
-        park_priority: 'Priorité du parc',
-      })}
-      <Paper variant="outlined" sx={{ p: 2 }}>
-        <Typography variant="h6" gutterBottom>
-          Charge de travail
-        </Typography>
-        <Box
-          sx={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(3, 1fr)',
-            gap: 2,
-          }}
-        >
-          {(
-            [
-              ['Estimée', planned],
-              ['Consommée', consumed],
-              ['Reste à charge', remaining],
-            ] as const
-          ).map(([label, n]) => (
-            <Box key={label}>
-              <Typography variant="caption">{label}</Typography>
-              <Typography variant="h6">
-                {n === null ? 'Non estimée' : `${formatHours(String(n))} h`}
-              </Typography>
-            </Box>
-          ))}
-        </Box>
-        <Box
-          aria-hidden
-          sx={{
-            display: 'flex',
-            height: 18,
-            my: 2,
-            bgcolor: 'action.hover',
-            borderRadius: 1,
-            overflow: 'hidden',
-          }}
-        >
+      {group(
+        'Affectation et véhicule',
+        external
+          ? { park: 'Parc de véhicules' }
+          : {
+              responsible: 'Responsable de projet',
+              site: 'Site',
+              section: 'Section',
+              park: 'Parc de véhicules',
+              park_priority: 'Priorité du parc',
+            },
+      )}
+      {!external && (
+        <Paper variant="outlined" sx={{ p: 2 }}>
+          <Typography variant="h6" gutterBottom>
+            Charge de travail
+          </Typography>
           <Box
             sx={{
-              width: `${((consumed ?? 0) / scale) * 100}%`,
-              bgcolor: 'primary.main',
+              display: 'grid',
+              gridTemplateColumns: 'repeat(3, 1fr)',
+              gap: 2,
             }}
-          />
+          >
+            {(
+              [
+                ['Estimée', planned],
+                ['Consommée', consumed],
+                ['Reste à charge', remaining],
+              ] as const
+            ).map(([label, n]) => (
+              <Box key={label}>
+                <Typography variant="caption">{label}</Typography>
+                <Typography variant="h6">
+                  {n === null ? 'Non estimée' : `${formatHours(String(n))} h`}
+                </Typography>
+              </Box>
+            ))}
+          </Box>
           <Box
+            aria-hidden
             sx={{
-              width: `${(Math.max(0, remaining ?? 0) / scale) * 100}%`,
-              bgcolor: 'secondary.light',
+              display: 'flex',
+              height: 18,
+              my: 2,
+              bgcolor: 'action.hover',
+              borderRadius: 1,
+              overflow: 'hidden',
             }}
-          />
-        </Box>
-        <Typography variant="caption">
-          Bleu : consommé · Violet : reste à charge. Ces heures ne mesurent pas
-          l’avancement technique.
-        </Typography>
-        {planned !== null && consumed !== null && consumed > planned && (
-          <Alert severity="warning">
-            Estimation dépassée de {formatHours(String(consumed - planned))} h.
-          </Alert>
-        )}
-        {planned === null && (
-          <Alert severity="info">
-            Sans estimation : la projection de charge est incomplète.
-          </Alert>
-        )}
-      </Paper>
+          >
+            <Box
+              sx={{
+                width: `${((consumed ?? 0) / scale) * 100}%`,
+                bgcolor: 'primary.main',
+              }}
+            />
+            <Box
+              sx={{
+                width: `${(Math.max(0, remaining ?? 0) / scale) * 100}%`,
+                bgcolor: 'secondary.light',
+              }}
+            />
+          </Box>
+          <Typography variant="caption">
+            Bleu : consommé · Violet : reste à charge. Ces heures ne mesurent
+            pas l’avancement technique.
+          </Typography>
+          {planned !== null && consumed !== null && consumed > planned && (
+            <Alert severity="warning">
+              Estimation dépassée de {formatHours(String(consumed - planned))}{' '}
+              h.
+            </Alert>
+          )}
+          {planned === null && (
+            <Alert severity="info">
+              Sans estimation : la projection de charge est incomplète.
+            </Alert>
+          )}
+        </Paper>
+      )}
       <Paper variant="outlined" sx={{ p: 2 }}>
         <Typography variant="h6" gutterBottom>
           Calendrier
         </Typography>
         <Stack direction={{ xs: 'column', sm: 'row' }} gap={2}>
-          {Object.entries({
-            start_date: 'Début',
-            requested_end_date: 'Fin souhaitée',
-            planned_end_date: 'Fin planifiée',
-          }).map(([key, label]) => (
+          {Object.entries(
+            external
+              ? {
+                  created_at: 'Dépôt',
+                  requested_end_date: 'Fin souhaitée',
+                  communicated_end_date: 'Échéance communiquée',
+                }
+              : {
+                  start_date: 'Début',
+                  requested_end_date: 'Fin souhaitée',
+                  planned_end_date: 'Fin planifiée',
+                },
+          ).map(([key, label]) => (
             <Box
               key={key}
               sx={{
                 flex: 1,
                 borderTop: '3px solid',
                 borderColor:
-                  key === 'planned_end_date'
+                  key === 'planned_end_date' || key === 'communicated_end_date'
                     ? 'secondary.main'
                     : 'primary.main',
                 pt: 1,
@@ -188,7 +208,8 @@ export function StudyOverview({
             </Box>
           ))}
         </Stack>
-        {typeof study.planned_end_date === 'string' &&
+        {!external &&
+          typeof study.planned_end_date === 'string' &&
           typeof study.requested_end_date === 'string' &&
           study.planned_end_date > study.requested_end_date && (
             <Alert severity="warning" sx={{ mt: 2 }}>
@@ -196,44 +217,48 @@ export function StudyOverview({
             </Alert>
           )}
       </Paper>
-      {typeof study.id === 'string' && <StudyPlanningHistory id={study.id} />}
-      <Paper variant="outlined" sx={{ p: 2 }}>
-        <Typography variant="h6" gutterBottom>
-          Spécialités et ventilation du reste à charge
-        </Typography>
-        {!required.length && (
-          <Typography>Aucune spécialité renseignée.</Typography>
-        )}
-        {required.map((id, index) => {
-          const share = shares.find((s) => s.skill_id === id);
-          return (
-            <Box key={id} sx={{ mb: 2 }}>
-              <Typography>
-                {skills.find((s) => s.id === id)?.label ??
-                  'Spécialité non résolue'}{' '}
-                · {share ? `${share.percentage} %` : 'Non ventilée'}
-                {share && remaining !== null
-                  ? ` · ${formatHours(String((remaining * Number(share.percentage)) / 100))} h`
-                  : ''}
-              </Typography>
-              {share && (
-                <Box
-                  aria-hidden
-                  sx={{ height: 10, bgcolor: 'action.hover', mt: 1 }}
-                >
+      {!external && typeof study.id === 'string' && (
+        <StudyPlanningHistory id={study.id} />
+      )}
+      {!external && (
+        <Paper variant="outlined" sx={{ p: 2 }}>
+          <Typography variant="h6" gutterBottom>
+            Spécialités et ventilation du reste à charge
+          </Typography>
+          {!required.length && (
+            <Typography>Aucune spécialité renseignée.</Typography>
+          )}
+          {required.map((id, index) => {
+            const share = shares.find((s) => s.skill_id === id);
+            return (
+              <Box key={id} sx={{ mb: 2 }}>
+                <Typography>
+                  {skills.find((s) => s.id === id)?.label ??
+                    'Spécialité non résolue'}{' '}
+                  · {share ? `${share.percentage} %` : 'Non ventilée'}
+                  {share && remaining !== null
+                    ? ` · ${formatHours(String((remaining * Number(share.percentage)) / 100))} h`
+                    : ''}
+                </Typography>
+                {share && (
                   <Box
-                    sx={{
-                      height: '100%',
-                      width: `${share.percentage}%`,
-                      bgcolor: index % 2 ? 'secondary.main' : 'primary.main',
-                    }}
-                  />
-                </Box>
-              )}
-            </Box>
-          );
-        })}
-      </Paper>
+                    aria-hidden
+                    sx={{ height: 10, bgcolor: 'action.hover', mt: 1 }}
+                  >
+                    <Box
+                      sx={{
+                        height: '100%',
+                        width: `${share.percentage}%`,
+                        bgcolor: index % 2 ? 'secondary.main' : 'primary.main',
+                      }}
+                    />
+                  </Box>
+                )}
+              </Box>
+            );
+          })}
+        </Paper>
+      )}
       <Paper variant="outlined" sx={{ p: 2 }}>
         <Typography variant="h6" gutterBottom>
           Besoin et description
@@ -242,38 +267,63 @@ export function StudyOverview({
           {value('description')}
         </Typography>
       </Paper>
-      {group('Interlocuteurs et financement', {
-        client: 'Client',
-        beneficiary: 'Bénéficiaire',
-        prescriber: 'Prescripteur',
-        technical_contact: 'Correspondant technique',
-        budget_code: 'Code budget',
-      })}
-      <Typography variant="body2">
-        RAC :{' '}
-        {typeof study.is_rac === 'boolean'
-          ? study.is_rac
-            ? 'Oui'
-            : 'Non'
-          : 'Non renseigné'}{' '}
-        · Innovation :{' '}
-        {typeof study.is_innovation === 'boolean'
-          ? study.is_innovation
-            ? 'Oui'
-            : 'Non'
-          : 'Non renseigné'}
-      </Typography>
-      {study.created_at || study.updated_at ? (
+      {group(
+        'Interlocuteurs et financement',
+        external
+          ? {
+              beneficiary: 'Bénéficiaire',
+              technical_contact: 'Correspondant technique',
+              budget_code: 'Code budget',
+            }
+          : {
+              client: 'Client',
+              beneficiary: 'Bénéficiaire',
+              prescriber: 'Prescripteur',
+              technical_contact: 'Correspondant technique',
+              budget_code: 'Code budget',
+            },
+      )}
+      {!external && (study.created_at || study.updated_at) ? (
         <Typography variant="caption">
           Création : {date('created_at')} · Dernière modification :{' '}
           {date('updated_at')}
         </Typography>
       ) : null}
-      {study.projected_hours !== undefined && (
+      {!external && study.projected_hours !== undefined && (
         <Typography variant="body2">
           Projection sur la période : {value('projected_hours')} h ·{' '}
           {date('projection_start')} → {date('projection_end')}
         </Typography>
+      )}
+      {external && (
+        <>
+          {['A_REPLANIFIER', 'A_PLANIFIER', 'BLOQUEE'].includes(
+            String(study.status_code),
+          ) &&
+            !!study.communicated_end_date && (
+              <Alert severity="info">
+                Dernière échéance validée ; le suivi de l’étude est en réexamen.
+              </Alert>
+            )}
+          <Typography variant="h6">Communications</Typography>
+          {!(
+            study.messages as
+              { comment: string; published_at: string }[] | undefined
+          )?.length && <Typography>Aucun commentaire communiqué.</Typography>}
+          {(
+            study.messages as
+              { comment: string; published_at: string }[] | undefined
+          )?.map((m, i) => (
+            <Paper key={i} variant="outlined" sx={{ p: 2 }}>
+              <Typography variant="caption">
+                {new Date(m.published_at).toLocaleDateString('fr-FR')}
+              </Typography>
+              <Typography sx={{ whiteSpace: 'pre-wrap' }}>
+                {m.comment}
+              </Typography>
+            </Paper>
+          ))}
+        </>
       )}
     </Stack>
   );

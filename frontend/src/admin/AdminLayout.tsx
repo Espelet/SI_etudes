@@ -1,3 +1,6 @@
+import { WorkspaceNavigation } from '../design-system/WorkspaceNavigation';
+import { SuperClientWorkspace } from './SuperClientWorkspace';
+import { ClientWorkspace } from './ClientWorkspace';
 import { DocumentWorkspace } from './DocumentWorkspace';
 import {
   Alert,
@@ -10,7 +13,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { Outlet, Link, useLocation } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../auth/context';
 import { useApi } from './api';
@@ -67,15 +70,18 @@ export function AdminLayout() {
       </Container>
     );
   return (
-    <Container maxWidth="lg" sx={{ py: 4 }}>
+    <div className="fr-container fr-py-4w">
       <Stack
-        direction="row"
+        direction={{ xs: 'column', sm: 'row' }}
+        gap={2}
         justifyContent="space-between"
         alignItems="center"
         sx={{ mb: 3 }}
       >
         <Box>
-          <Typography variant="overline">SMITer · SI Études</Typography>
+          <Typography variant="overline" color="text.secondary">
+            Mon espace
+          </Typography>
           <Typography variant="h4" component="h1">
             {me.data?.effective_role_code === 'PILOTE_CENTRAL'
               ? 'Pilotage central'
@@ -94,7 +100,12 @@ export function AdminLayout() {
             Connecté : {me.data.display_name}
           </Typography>
           {me.data.role_testing_enabled && (
-            <Stack direction="row" alignItems="center" gap={2} sx={{ mb: 3 }}>
+            <Stack
+              direction={{ xs: 'column', md: 'row' }}
+              alignItems={{ xs: 'stretch', md: 'center' }}
+              gap={2}
+              sx={{ mb: 3, p: 2, bgcolor: 'action.hover' }}
+            >
               <TextField
                 select
                 size="small"
@@ -130,53 +141,49 @@ export function AdminLayout() {
               sans modifier votre compte.
             </Alert>
           )}
-          {me.data.permissions.includes('users.manage') ? (
+          {me.data.effective_role_code === 'SUPER_CLIENT' ? (
+            <SuperClientWorkspace />
+          ) : me.data.effective_role_code === 'CLIENT' ? (
+            <ClientWorkspace />
+          ) : me.data.permissions.includes('users.manage') ? (
             <>
-              <Stack
-                component="nav"
-                aria-label="Administration"
-                direction="row"
-                gap={1}
-                sx={{ mb: 4, flexWrap: 'wrap' }}
-              >
-                <Button component={Link} to="/administration">
-                  Utilisateurs
-                </Button>
-                <Button component={Link} to="/administration/referentiels">
-                  Référentiels et parcs
-                </Button>
-                <Button component={Link} to="/administration/historique">
-                  Historique
-                </Button>
-                <Button component={Link} to="/administration/exports">
-                  Exports
-                </Button>
-                <Button component={Link} to="/administration/planification">
-                  Plan de charges
-                </Button>
-                <Button component={Link} to="/administration/etudes/nouvelle">
-                  Créer une étude
-                </Button>
-                <Button component={Link} to="/administration/pilotage">
-                  Pilotage
-                </Button>
-                <Button
-                  component={Link}
-                  to="/administration/controle-pointages"
-                >
-                  Contrôle hebdomadaire
-                </Button>
-                <Button component={Link} to="/administration/equipe">
-                  Équipe et capacités
-                </Button>
-
-                <Button component={Link} to="/administration/simulation-sites">
-                  Simulation par site
-                </Button>
-                <Button component={Link} to="/administration/affectation">
-                  Aide à l’affectation
-                </Button>
-              </Stack>
+              <WorkspaceNavigation
+                label="Administration"
+                items={[
+                  { label: 'Utilisateurs', to: '/administration' },
+                  {
+                    label: 'Référentiels et parcs',
+                    to: '/administration/referentiels',
+                  },
+                  { label: 'Historique', to: '/administration/historique' },
+                  { label: 'Exports', to: '/administration/exports' },
+                  {
+                    label: 'Plan de charges',
+                    to: '/administration/planification',
+                  },
+                  {
+                    label: 'Créer une étude',
+                    to: '/administration/etudes/nouvelle',
+                  },
+                  { label: 'Pilotage', to: '/administration/pilotage' },
+                  {
+                    label: 'Contrôle hebdomadaire',
+                    to: '/administration/controle-pointages',
+                  },
+                  {
+                    label: 'Équipe et capacités',
+                    to: '/administration/equipe',
+                  },
+                  {
+                    label: 'Simulation par site',
+                    to: '/administration/simulation-sites',
+                  },
+                  {
+                    label: 'Aide à l’affectation',
+                    to: '/administration/affectation',
+                  },
+                ]}
+              />
               {pathname.endsWith('/documents') ? (
                 <Alert severity="error">Accès documentaire non autorisé</Alert>
               ) : (
@@ -195,14 +202,17 @@ export function AdminLayout() {
             />
           ) : me.data.permissions.includes('time_entries.manage') ? (
             <Stack gap={2}>
-              <Stack direction="row">
-                <Button component={Link} to="/administration/mes-etudes">
-                  Mes études et pointages
-                </Button>
-                <Button component={Link} to="/administration/documents">
-                  Documents
-                </Button>
-              </Stack>
+              <WorkspaceNavigation
+                label="Espace Responsable de projet"
+                items={[
+                  {
+                    label: 'Mes études et pointages',
+                    to: '/administration/mes-etudes',
+                    active: !pathname.endsWith('/documents'),
+                  },
+                  { label: 'Documents', to: '/administration/documents' },
+                ]}
+              />
               {pathname.endsWith('/documents') ? (
                 <DocumentWorkspace />
               ) : (
@@ -217,6 +227,6 @@ export function AdminLayout() {
           )}
         </>
       )}
-    </Container>
+    </div>
   );
 }

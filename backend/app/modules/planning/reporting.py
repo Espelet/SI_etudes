@@ -35,8 +35,6 @@ class StudyFilters(BaseModel):
     skill: UUID | None = None
     park_priority: str | None = None
     nature: StudyNature | None = None
-    is_rac: bool | None = None
-    is_innovation: bool | None = None
     q: str = Field(default="", max_length=240)
     client: str = Field(default="", max_length=160)
     beneficiary: str = Field(default="", max_length=160)
@@ -53,6 +51,8 @@ class StudyFilters(BaseModel):
     remaining_max: Decimal | None = None
     starts_after: date | None = None
     starts_before: date | None = None
+    deadline_basis: Literal["effective", "planned", "requested"] = "effective"
+    due_missing: bool | None = None
     due_after: date | None = None
     due_before: date | None = None
     late: bool | None = None
@@ -76,8 +76,6 @@ class StudyFilters(BaseModel):
         "technical_contact",
         "budget_code",
         "nature",
-        "is_rac",
-        "is_innovation",
         "start_date",
         "requested_end_date",
         "planned_end_date",
@@ -180,8 +178,6 @@ class ReportingService:
             "status": "status_id",
             "park_priority": "park_priority",
             "nature": "nature",
-            "is_rac": "is_rac",
-            "is_innovation": "is_innovation",
             "late": "late",
             "replanning": "replanning",
             "finished": "finished",
@@ -217,15 +213,27 @@ class ReportingService:
                 and (value is None or value > high)
             ):
                 return False
-        due = row.planned_end_date or row.requested_end_date
+        due = (
+            row.requested_end_date
+            if f.deadline_basis == "requested"
+            else row.planned_end_date
+            if f.deadline_basis == "planned"
+            else row.planned_end_date or row.requested_end_date
+        )
+        if f.due_missing is not None and (due is None) != f.due_missing:
+            return False
+        if (f.due_after or f.due_before) and due is None:
+            return False
         return not (
             f.starts_after
             and row.start_date < f.starts_after
             or f.starts_before
             and row.start_date > f.starts_before
             or f.due_after
+            and due is not None
             and due < f.due_after
             or f.due_before
+            and due is not None
             and due > f.due_before
         )
 
@@ -286,7 +294,7 @@ class ReportingService:
             late = status.code != "TERMINEE" and due < today
             row = ReportStudy(
                 section=labels.get(study.section_id, "") if study.section_id else "À affecter",
-                site=labels.get(study.site_id, ""),
+                site=labels.get(study.site_id, "") if study.site_id else "À orienter",
                 speciality=", ".join(sorted(labels.get(s, "") for s in base.required_skill_ids)),
                 **base.model_dump(),
                 responsible=user.display_name if user else "À affecter",

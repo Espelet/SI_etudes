@@ -55,7 +55,11 @@ class WorkflowService:
                     actions += ["plan", "block"]
                 if current.status_code in ("EN_COURS", "A_REPLANIFIER"):
                     actions += ["complete", "replan"]
-        if current.status_code != "TERMINEE" and role in ("PILOTE_CENTRAL", "ADMIN"):
+        if (
+            current.site_id is not None
+            and current.status_code != "TERMINEE"
+            and role in ("PILOTE_CENTRAL", "ADMIN")
+        ):
             actions.append("transfer")
         return {
             "study": current.model_dump(mode="json"),
@@ -118,6 +122,7 @@ class WorkflowService:
             "at": datetime.now(UTC).isoformat(),
             "author": str(self.actor.id),
             "comment": payload.comment.strip(),
+            "client_comment": payload.client_comment.strip(),
             "hours": str(payload.planned_hours),
             "end": payload.planned_end_date.isoformat(),
             "index": (study.planning_index or 0) + int(replanning),
@@ -184,6 +189,18 @@ class WorkflowService:
                         )
                     study.planned_hours = Decimal(pending["hours"])
                     study.planned_end_date = date.fromisoformat(pending["end"])
+                    if study.organization_id is not None:
+                        from app.modules.clients.models import ClientCommunication
+
+                        study.communicated_end_date = study.planned_end_date
+                        if pending.get("client_comment"):
+                            self.session.add(
+                                ClientCommunication(
+                                    study_id=study.id,
+                                    author_id=self.actor.id,
+                                    comment=pending["client_comment"],
+                                )
+                            )
                     study.planning_index = pending["index"]
                     study.replan_required = False
                     status("EN_COURS")
@@ -204,6 +221,7 @@ class WorkflowService:
             )
             if target is None or not target.is_active or payload.site_id == study.site_id:
                 raise DomainError(422, "Choisissez un autre site actif")
+            assert study.site_id is not None
             source = self.service.references.get("sites", study.site_id)
             event.update(
                 stage="approved",

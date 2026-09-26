@@ -42,10 +42,11 @@ export function blankDemand(): Demand {
     planned_end_date: '',
   };
 }
-export function useStudyOptions() {
+export function useStudyOptions(enabled = true) {
   const api = useApi();
   return useQuery({
     queryKey: ['study-options'],
+    enabled,
     queryFn: () => api<StudyOptions>('/studies/creation-options'),
   });
 }

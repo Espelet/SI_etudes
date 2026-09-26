@@ -57,8 +57,8 @@ it('affiche uniquement les études du site et du mois sélectionnés', async () 
   });
   expect(within(table).getByRole('button', { name: /AUTO-1/ })).toBeVisible();
   expect(within(table).queryByText('AUTO-2')).toBeNull();
-  expect(within(table).getAllByText('Clio (P0)')).toHaveLength(2);
-  expect(within(table).getAllByText('80 h')).toHaveLength(3);
+  expect(within(table).getAllByText('Clio')).toHaveLength(3);
+  expect(within(table).getAllByText('80 h restantes')).toHaveLength(3);
   const studyRows = within(table).getAllByRole('row');
   expect(studyRows[1]).toHaveTextContent('AUTO-4');
   expect(studyRows[2]).toHaveTextContent('AUTO-1');
@@ -161,4 +161,26 @@ it('limite la carte aux dix-huit mois à partir du mois courant', () => {
   expect(
     screen.getByLabelText('Gradient de charge de 0 à 100 %'),
   ).toBeVisible();
+});
+
+it('cadre les mois affichés sans changer les valeurs de charge des cellules', () => {
+  render(
+    <LoadHeatmap
+      monthRange={{ from: '2026-10', to: '2026-10' }}
+      rows={[
+        row,
+        { ...row, month: '2026-10-01', load: '42' },
+        { ...row, month: '2026-11-01' },
+      ]}
+    />,
+  );
+  expect(
+    screen.queryByRole('button', { name: /Site A · Mécanique · sept/ }),
+  ).toBeNull();
+  expect(
+    screen.queryByRole('button', { name: /Site A · Mécanique · nov/ }),
+  ).toBeNull();
+  expect(
+    screen.getByRole('button', { name: /Site A · Mécanique · oct/ }),
+  ).toHaveTextContent('42 %');
 });

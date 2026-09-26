@@ -25,6 +25,7 @@ type Event = {
   kind: string;
   stage: string;
   comment: string;
+  client_comment?: string;
   hours?: string;
   end?: string;
   index?: number;
@@ -34,6 +35,7 @@ type Event = {
     action: string;
     stage: string;
     comment: string;
+    client_comment?: string;
     at: string;
   }[];
 };
@@ -180,6 +182,18 @@ export function StudyReviewWorkflow({
               {names[data.pending.kind]} — {stages[data.pending.stage]}
             </strong>
             <Typography>{data.pending.comment}</Typography>
+            {data.pending.kind === 'plan' && (
+              <Alert severity="info">
+                Après validation finale du pilote local, l’échéance sera
+                communiquée au Client si l’étude est rattachée à son organisme.
+                {data.pending.client_comment && (
+                  <Typography>
+                    Commentaire destiné au Client :{' '}
+                    {data.pending.client_comment}
+                  </Typography>
+                )}
+              </Alert>
+            )}
             {data.pending.hours && (
               <Typography>
                 {data.pending.hours} h · Fin proposée : {data.pending.end}

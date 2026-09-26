@@ -162,6 +162,8 @@ class TimeTrackingService:
             site = self.session.get(Site, study.site_id)
             result.append(
                 DashboardStudy(
+                    nature=study.nature,
+                    park_priority=park.priority.value if park else None,
                     site=site.label if site else "",
                     skill_distribution=current.skill_distribution,
                     vehicle_park=park.label if park else "",

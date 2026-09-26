@@ -150,3 +150,62 @@ Validation de cette correction : 55 tests frontend, 62 tests unitaires backend,
 5 tests d’intégration PostgreSQL (workflow, création, compteur, migrations), build,
 lint et typage. Les E2E navigateur n’ont pas été relancés ; le parcours est vérifié
 par les tests API et les tests de composants. Sauvegarde locale avant migration.
+
+
+## Correction du 26 septembre 2026 — validation et écrans Client
+
+Le pilote central ouvre la fiche de la demande ou de l’étude, puis l’onglet
+« Validation de l’étude ». Le bouton « Valider l’étude » affiche le site et la
+nature (préremplis s’ils sont connus). La confirmation persiste l’orientation et
+la validation ensemble, avec audit et contrôle serveur du rôle et du site actif.
+Une section déjà affectée interdit de choisir un site différent à cette étape.
+Le changement ultérieur de site conserve son circuit de transfert dédié.
+
+L’espace Client reprend la présentation des pilotes : onglets portefeuille et
+création, filtres multivalués dans les en-têtes, tri des références et échéances,
+statuts cliquables, tableau avec parc/nature/priorité, fiche latérale responsive.
+La création comporte trois rubriques : besoin ; parc/priorité/budget ;
+interlocuteurs/échéance souhaitée. La fiche présente échéances, véhicule,
+imputation, interlocuteurs, besoin et communications. Seule la projection
+externe autorisée est chargée : aucune donnée interne de charge ou d’affectation.
+Aucune migration ni modification du jeu de données n’est nécessaire.
+
+
+## Présentation commune Client / pilote central
+
+L’onglet « Demandes Client » est supprimé. Le portefeuille central rassemble aussi
+les demandes sans site ; leur fiche donne accès à la validation centrale avec
+choix du site et de la nature. L’ancienne URL redirige vers le portefeuille.
+
+Les deux profils utilisent désormais les mêmes composants StudyList, StudyForm
+et StudyOverview : grille, espacements, rubriques, filtres multivalués, tris
+cumulés, pagination et fiche latérale identiques. Les champs/actions internes
+sont exclus de la variante Client. Le Client charge uniquement les API externes,
+y compris les options de dépôt ; aucune requête d’historique interne n’est émise.
+Les pages API du portefeuille Client sont chargées avant filtration et tri afin
+que ceux-ci s’appliquent à toutes les études de l’organisme (limite de volumétrie
+à réévaluer avant production). L’échéance du Client reste l’échéance communiquée,
+jamais une proposition de planification interne.
+
+## Filtres intégrés aux vues
+
+La configuration et les règles actuelles des filtres remplacent les anciennes
+barres de filtrage du portefeuille : voir [FRONT_FILTRES.md](FRONT_FILTRES.md).
+Priorité/statut séparés, colonne Alertes retirée, critères temporels par année,
+mois et bornes, commandes communes adaptées au profil. Le plan distingue échéance
+des études et mois affichés, conformément à la décision utilisateur.
+
+
+## Correction transversale — nature et menus des portefeuilles
+
+La nature de l’étude est obligatoire dès sa création, y compris par le Client.
+Les anciens booléens RAC/Innovation sont retirés du SI courant (migration 0029),
+sans retirer les natures RAC et Innovation/MCO-T ou Innovation/Hors MCO-T.
+Cette correction remplace les mentions historiques de ces deux cases à cocher.
+
+Un clic sur l’en-tête ouvre un menu commun de filtre et de tri ; les tris restent
+cumulables. Ordre interne : Statut, Étude, Parc, Nature, Priorité, Échéance, Charge,
+Site, Spécialités. Le Client conserve seulement ses colonnes externes autorisées.
+Les commandes du plan n’affichent plus deux libellés, et la liste d’études d’une
+cellule de la carte de chaleur réutilise le tableau commun.
+Voir [FRONT_FILTRES.md](FRONT_FILTRES.md).

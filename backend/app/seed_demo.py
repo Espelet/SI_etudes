@@ -13,6 +13,7 @@ from app.db.session import build_engine
 from app.modules.administration.repository import AuditRepository
 from app.modules.sites.models import Section, Site
 from app.modules.studies.models import Study, StudyAssignment, StudyPriority, StudyStatus
+from app.modules.studies.nature import StudyNature
 from app.modules.time_tracking.models import TimeEntry
 from app.modules.users.models import User, UserProfile
 from app.modules.users.repository import UserRepository
@@ -103,13 +104,12 @@ def provision(session: Session, settings: Settings, subject: str) -> int:
             reference=reference,
             title=f"[DÉMO] {title}",
             description="Besoin fictif pour la recette du SI Études.",
+            nature=StudyNature.ETO,
             vehicle_park_id=park.id,
             client="Client fictif",
             beneficiary="Bénéficiaire fictif",
             technical_contact="Contact fictif",
             prescriber="Prescripteur fictif",
-            is_rac=False,
-            is_innovation=True,
             budget_code="DEMO",
             priority_id=priority.id,
             planned_hours=planned,
@@ -146,7 +146,9 @@ def provision(session: Session, settings: Settings, subject: str) -> int:
         )
         count += 1
     session.commit()
-    return count
+    from app.seed_clients import provision_clients
+
+    return count + provision_clients(session, admin.id, settings.oidc_issuer)
 
 
 def main() -> None:

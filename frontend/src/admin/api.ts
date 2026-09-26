@@ -39,9 +39,13 @@ export function useDownloadApi() {
   const { user, testRole } = useAuth();
   const token = user?.access_token;
   return useCallback(
-    (path: string) =>
+    (path: string, init: RequestInit = {}) =>
       requestBlob(path, token, {
-        headers: testRole ? { 'X-Test-Role': testRole } : {},
+        ...init,
+        headers: {
+          ...init.headers,
+          ...(testRole ? { 'X-Test-Role': testRole } : {}),
+        },
       }),
     [testRole, token],
   );

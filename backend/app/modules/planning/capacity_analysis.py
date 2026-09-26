@@ -53,6 +53,8 @@ def capacity_cells(
                 cell = cells.setdefault((person.site_id, allocation.skill_id, day), CapacityCell())
                 cell.capacity += day_capacity(person, day, allocation.skill_id)
     for study in report.studies:
+        if study.site_id is None:
+            continue
         if study.finished or study.projection_start is None or study.projection_end is None:
             continue
         schedule = workdays(study.projection_start, study.projection_end)

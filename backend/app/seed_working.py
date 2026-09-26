@@ -303,8 +303,6 @@ def provision(
                 technical_contact=name,
                 prescriber="Bureau méthodes automobile fictif",
                 nature=nature,
-                is_rac=nature == StudyNature.RAC,
-                is_innovation=nature in (StudyNature.INNOVATION_MCO, StudyNature.INNOVATION_OTHER),
                 budget_code=f"TEST-AUTO-{today.year}-{site_index + 1:02}",
                 priority_id=priorities[number % len(priorities)].id,
                 planned_hours=estimate,

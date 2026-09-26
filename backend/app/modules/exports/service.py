@@ -15,7 +15,7 @@ from app.modules.exports.formatting import csv_bytes, json_text
 from app.modules.exports.repository import Bundle, ExportRepository, Row
 from app.modules.planning.reporting import ReportingService, ReportStudy, StudyFilters
 from app.modules.planning.service import PlanningService
-from app.modules.studies.lifecycle import LABELS, lifecycle_status
+from app.modules.studies.lifecycle import LABELS, lifecycle_status, revision_label
 from app.modules.users.repository import UserRepository
 
 
@@ -94,6 +94,7 @@ class ExportService:
             row = ReportStudy.model_validate(
                 {
                     **study,
+                    "planning_index": revision_label(study.get("planning_index", 0)),
                     "responsible_id": responsible,
                     "required_skill_ids": [r["skill_id"] for r in links],
                     "skill_distribution": [
@@ -108,7 +109,9 @@ class ExportService:
                     "speciality": ", ".join(skills[r["skill_id"]]["label"] for r in links),
                     "park": parks[study["vehicle_park_id"]]["label"],
                     "park_priority": parks[study["vehicle_park_id"]]["priority"],
-                    "priority": priorities[study["priority_id"]]["label"],
+                    "priority": priorities.get(study["priority_id"], {}).get(
+                        "label", "À qualifier"
+                    ),
                     "status_id": effective_id,
                     "status": LABELS[code],
                     "status_code": code,
@@ -126,6 +129,9 @@ class ExportService:
                 selected.append(study)
         ids = {r["id"] for r in selected}
         data["studies"] = selected
+        data["client_communications"] = [
+            r for r in data.get("client_communications", []) if r["study_id"] in ids
+        ]
         # Study filters select related users; scope-only filters preserve people with no study.
         study_filters = filters.model_dump(
             exclude_defaults=True, exclude={"site", "section", "responsible", "sort", "descending"}
@@ -268,7 +274,7 @@ class ExportService:
                     "site": sites.get(study["site_id"], {}).get("label"),
                     "section": sections.get(study["section_id"], {}).get("label"),
                     "parc_json": parks[study["vehicle_park_id"]],
-                    "priorite_json": priorities[study["priority_id"]],
+                    "priorite_json": priorities.get(study["priority_id"]),
                     "statut_json": statuses[study["status_id"]],
                     "statut_effectif": LABELS[
                         lifecycle_status(

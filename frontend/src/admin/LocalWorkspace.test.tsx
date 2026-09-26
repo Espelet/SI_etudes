@@ -150,12 +150,15 @@ it('enregistre séparément le plafond journalier et le taux mensuel', async () 
   );
 });
 it('charge les filtres du périmètre sans consulter les listes globales', async () => {
-  const fetchMock = mount('/administration/pilotage');
+  const fetchMock = mount('/administration/planification');
   await waitFor(() =>
     expect(fetchMock).toHaveBeenCalledWith(
       expect.stringContaining('/planning/filter-options'),
       expect.anything(),
     ),
+  );
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Filtrer Site / BE' }),
   );
   fireEvent.mouseDown(screen.getByLabelText('Site / BE'));
   expect(

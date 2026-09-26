@@ -51,6 +51,7 @@ it('enregistre uniquement l’estimation et la date par la route RP dédiée', a
       planned_hours: '120',
       planned_end_date: '2026-10-01',
       comment: '',
+      client_comment: '',
     }),
   });
 });

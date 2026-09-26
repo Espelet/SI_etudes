@@ -4,7 +4,6 @@ from typing import Any
 from uuid import UUID, uuid4
 
 from sqlalchemy import (
-    Boolean,
     CheckConstraint,
     Date,
     DateTime,
@@ -42,6 +41,10 @@ class StudyPriority(ReferenceColumns, Base):
 
 class Study(Base):
     __tablename__ = "studies"
+    organization_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("client_organizations.id", ondelete="RESTRICT"), index=True
+    )
+    communicated_end_date: Mapped[date | None] = mapped_column(Date)
     planning_index: Mapped[int] = mapped_column(default=0, server_default="0")
     replan_required: Mapped[bool] = mapped_column(default=False, server_default="false")
     workflow_history: Mapped[list[dict[str, Any]]] = mapped_column(
@@ -70,10 +73,8 @@ class Study(Base):
             values_callable=lambda enum: [item.value for item in enum],
         )
     )
-    is_rac: Mapped[bool] = mapped_column(Boolean)
-    is_innovation: Mapped[bool] = mapped_column(Boolean)
     budget_code: Mapped[str] = mapped_column(String(80))
-    priority_id: Mapped[UUID] = mapped_column(
+    priority_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("study_priorities.id", ondelete="RESTRICT")
     )
     planned_hours: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
@@ -82,7 +83,7 @@ class Study(Base):
     requested_end_date: Mapped[date] = mapped_column(Date)
     planned_end_date: Mapped[date | None] = mapped_column(Date)
     status_id: Mapped[UUID] = mapped_column(ForeignKey("study_statuses.id", ondelete="RESTRICT"))
-    site_id: Mapped[UUID] = mapped_column(ForeignKey("sites.id", ondelete="RESTRICT"))
+    site_id: Mapped[UUID | None] = mapped_column(ForeignKey("sites.id", ondelete="RESTRICT"))
     section_id: Mapped[UUID | None] = mapped_column(ForeignKey("sections.id", ondelete="RESTRICT"))
     created_by_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
     created_at: Mapped[datetime] = mapped_column(

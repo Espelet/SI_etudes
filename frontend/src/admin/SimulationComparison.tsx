@@ -130,7 +130,7 @@ export function SimulationComparison({
                             height: 10,
                             mt: 0.5,
                             width: `${(Number(after.load) / scale) * 100}%`,
-                            bgcolor: '#1976d2',
+                            bgcolor: 'primary.main',
                           }}
                         >
                           <Box

@@ -37,6 +37,7 @@ def reference_router(resource: str) -> APIRouter:
 
 
 for resource in (
+    "client-organizations",
     "document-types",
     "activity-categories",
     "sites",

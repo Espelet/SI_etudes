@@ -37,6 +37,7 @@ sans tenir compte de leurs corrections.
 | Pilote local | Son site/BE et ses sections | Affectation, validation finale plan/clôture/documents, capacité locale, contrôle hebdomadaire | Pas de transfert multisite ; pas de réservation documentaire |
 | Pilote central | Tous les sites | Entrée de la demande, priorisation et choix/changement de site | Ni administration des comptes, ni contrôle hebdomadaire, ni capacité individuelle éditable, ni accès documentaire détaillé |
 | Administrateur | Administration transverse | Comptes, rôles, référentiels et audit | À distinguer des responsabilités métier ; privilèges de test à revoir en production |
+| Client — nouveau profil cible | Toutes les demandes de son organisme | Création d’études et suivi externe | Statut, échéance communiquée et commentaires destinés au Client ; pas de données internes détaillées |
 | Opérateur atelier | À définir précisément | Saisie et suivi d’exécution envisagés | Cible non réalisée ; pas d’accès implicite à toutes les études |
 
 Le chef de bureau d’études n’est pas un profil distinct : il est assimilé au pilote
@@ -143,3 +144,25 @@ Sources : [CDCF historique](../CDCF.md), [roadmap](../ROADMAP.md),
 La [stack technique](../STACK_TECHNIQUE.md) décrit la solution expérimentée, sans
 remplacer les besoins fonctionnels exposés ici. Ce dossier n’est pas un audit
 exhaustif de conformité de toutes les routes et interfaces du POC.
+
+Le [CDCF Client](07_CLIENT_CIBLE.md) étend la cible : création également possible par un Client habilité, avec statut Ouvert et validation centrale inchangée. Cette évolution n’est pas encore implémentée dans le POC.
+
+### Programmation du profil Client — 25 septembre 2026
+
+Cette extension est inscrite au [batch 12](../BATCH_12.md), non implémenté.
+Les intégrations externes et le durcissement passent aux batches 13 et 14.
+L’organisme Client constitue un périmètre distinct du site de production ; un
+transfert de site conserve l’accès Client. Le suivi externe ne réutilise pas les
+données internes sans sélection explicite. Les décisions encore ouvertes dans
+la fiche Client doivent être arbitrées avant les développements concernés.
+
+## Mise en œuvre du batch 12 — décisions appliquées
+
+Le [batch 12](../BATCH_12.md) implémente le dépôt sans site et le suivi organisme.
+Le pilote central choisit le site ; le RP propose l’échéance, transmise au Client
+après validation chef de section puis pilote local. Le formulaire inclut le parc.
+ADMIN gère organismes, comptes et reprise explicite des études. Les commentaires
+externes suivent le plan approuvé ; les commentaires internes restent confidentiels.
+Voir [ADR 0008](../adr/0008-client-portal.md), qui précise les questions antérieures.
+Les autres options d’atelier restent à arbitrer. Le Super Client est une proposition
+du [batch 13](../BATCH_13.md), non une extension déjà active des droits Client.

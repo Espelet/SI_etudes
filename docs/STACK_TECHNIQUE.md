@@ -32,7 +32,8 @@ flowchart LR
 | React / React DOM | 19 | Composants et écrans : portefeuilles, fiches études, pointages, plans de charges… |
 | TypeScript | 5.9 | Typage strict et détection d’erreurs avant exécution. |
 | Vite | 7 | Serveur de développement, actualisation des modifications et compilation. |
-| Material UI | 7 | Tableaux, boutons, formulaires, fenêtres, onglets et composants visuels. |
+| DSFR officiel (`@gouvfr/dsfr`) | 1.15.3 | Structure, identité de l’État, navigation et ressources locales Marianne ; présentation commune aux profils. |
+| Material UI | 7 | Primitives interactives métier conservées (tableaux, formulaires, fenêtres, onglets), harmonisées par le thème DSFR du projet. |
 | Emotion | 11 | Styles des composants Material UI. |
 | React Router | 7 | Navigation entre pages et espaces des profils. |
 | TanStack Query | 5 | Chargement des données API, cache et actualisation après modification. |
@@ -161,3 +162,5 @@ Les tests d’intégration utilisent une base dédiée, distincte de la base de 
 La présence d’un outil de test ne signifie pas que toutes ses suites sont relancées
 à chaque modification : les comptes rendus de changements précisent les contrôles
 réellement exécutés.
+
+L’intégration DSFR et ses limites sont décrites dans [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).

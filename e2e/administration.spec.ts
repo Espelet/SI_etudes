@@ -8,7 +8,7 @@ async function select(page: Page, label: string, option: string) {
   await page.getByRole("option", { name: option, exact: true }).click();
 }
 
-test("le pilote central administre les utilisateurs, les parcs et consulte la trace", async ({
+test("l’administrateur gère les utilisateurs, les parcs et consulte la trace", async ({
   page,
 }) => {
   const suffix = Date.now().toString();
@@ -116,8 +116,16 @@ test("le pilote central administre les utilisateurs, les parcs et consulte la tr
   await page.getByRole("link", { name: "Pilotage", exact: true }).click();
   await page.getByLabel("Début de consultation").fill("2200-01-01");
   await page.getByLabel("Fin de consultation").fill("2200-01-31");
+  // La période de consultation ne filtre plus l’échéance des études :
+  // le portefeuille conserve ses propres filtres de colonnes.
+  await expect(page.getByLabel("Début de consultation")).toHaveValue(
+    "2200-01-01",
+  );
+  await expect(page.getByLabel("Fin de consultation")).toHaveValue(
+    "2200-01-31",
+  );
   await expect(
-    page.getByText("Aucune étude dans ce périmètre et ces filtres."),
+    page.getByRole("table", { name: "Portefeuille d’études" }),
   ).toBeVisible();
   await page.getByRole("link", { name: "Équipe et capacités" }).click();
   await page

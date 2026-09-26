@@ -2,7 +2,7 @@ FROM node:22-bookworm-slim AS dev
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY frontend/package.json ./frontend/package.json
-RUN npm ci
+RUN DSFR_ACCEPT_LICENSE=1 npm ci
 COPY frontend/ ./frontend/
 COPY e2e/ ./e2e/
 WORKDIR /app/frontend

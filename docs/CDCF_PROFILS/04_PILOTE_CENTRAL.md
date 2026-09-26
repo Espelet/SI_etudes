@@ -74,3 +74,24 @@ Les données structurantes doivent être datées, attribuées à leur auteur et 
 - [Permissions et évolutions](../PERMISSIONS.md)
 - [Cycle des propositions et validations](../adr/0007-study-review-workflow.md)
 - [Retour au dossier d’ateliers](README.md)
+
+## Extension cible — articulation avec le Client (batch 12)
+
+Le [batch Client](../BATCH_12.md), non implémenté, ajoute les études déposées par
+un Client à l’instruction centrale, sans ressaisie ni validation automatique.
+La validation d’entrée reste centrale ; le routage vers un site est à préciser
+avec CL-Q03. Un transfert de site conserve l’organisme de l’étude. La publication
+des commentaires et échéances externes doit être attribuée explicitement à un
+acteur : elle ne devient pas automatiquement un droit du pilote central.
+Voir le [CDCF Client](07_CLIENT_CIBLE.md).
+
+## Mise en œuvre du batch 12 — décisions appliquées
+
+Le [batch 12](../BATCH_12.md) implémente le dépôt sans site et le suivi organisme.
+Le pilote central choisit le site ; le RP propose l’échéance, transmise au Client
+après validation chef de section puis pilote local. Le formulaire inclut le parc.
+ADMIN gère organismes, comptes et reprise explicite des études. Les commentaires
+externes suivent le plan approuvé ; les commentaires internes restent confidentiels.
+Voir [ADR 0008](../adr/0008-client-portal.md), qui précise les questions antérieures.
+Les autres options d’atelier restent à arbitrer. Le Super Client est une proposition
+du [batch 13](../BATCH_13.md), non une extension déjà active des droits Client.

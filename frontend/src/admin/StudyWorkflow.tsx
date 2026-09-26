@@ -1,3 +1,4 @@
+import { CentralStudyValidation } from './CentralStudyValidation';
 import { useState } from 'react';
 import {
   Alert,
@@ -54,6 +55,8 @@ export function StudyLifecycle({
   const [reason, setReason] = useState(initialReason);
   const [pending, setPending] = useState<string | null>(null);
   const save = useSaveStudy(id, 'lifecycle');
+  if (central)
+    return status === 'Ouvert' ? <CentralStudyValidation id={id} /> : null;
   return (
     <Paper variant="outlined" sx={{ p: 2 }}>
       <Stack gap={2}>
@@ -130,6 +133,7 @@ export function StudyPlanning({
   const [planned, setPlanned] = useState(hours ?? ''),
     [date, setDate] = useState(end ?? '');
   const [comment, setComment] = useState('');
+  const [clientComment, setClientComment] = useState('');
   const save = useSaveStudy(id, 'planning');
   return (
     <Paper variant="outlined" sx={{ p: 2 }}>
@@ -142,6 +146,7 @@ export function StudyPlanning({
             planned_hours: planned,
             planned_end_date: date,
             comment,
+            client_comment: clientComment,
           });
         }}
       >
@@ -153,6 +158,15 @@ export function StudyPlanning({
           value={comment}
           onChange={(e) => setComment(e.target.value)}
           required={hours !== null}
+        />
+        <TextField
+          multiline
+          minRows={2}
+          label="Commentaire destiné au Client (facultatif)"
+          value={clientComment}
+          onChange={(e) => setClientComment(e.target.value)}
+          slotProps={{ htmlInput: { maxLength: 4000 } }}
+          helperText="Pour une étude rattachée à un organisme Client, ce texte et l’échéance seront transmis après validation finale du pilote local. Le commentaire interne ci-dessus reste confidentiel."
         />
         <Typography variant="body2">
           En tant que responsable affecté, renseignez votre estimation et

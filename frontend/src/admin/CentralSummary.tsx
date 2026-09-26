@@ -1,3 +1,4 @@
+import type { MonthRange } from './studyViews/monthRange';
 import { useState } from 'react';
 import {
   Alert,
@@ -150,7 +151,9 @@ function SiteMatrix({ rows, plan }: { rows: SiteAnalysis[]; plan: boolean }) {
 export function CentralSummary({
   report,
   plan,
+  monthRange,
 }: {
+  monthRange?: MonthRange;
   report: Report;
   plan: boolean;
 }) {
@@ -165,6 +168,7 @@ export function CentralSummary({
           <LoadHeatmap
             rows={report.capacity_months ?? []}
             studies={report.studies}
+            monthRange={monthRange}
           />
         </>
       )}
@@ -173,6 +177,10 @@ export function CentralSummary({
       )}
       <Box component="details">
         <summary>Répartition par parc et nature d’étude</summary>
+        <Typography variant="caption">
+          Totaux sur l’horizon complet des études retenues, indépendamment des
+          mois affichés sur la carte.
+        </Typography>
         <Stack gap={2} sx={{ mt: 2 }}>
           {(
             [
