@@ -1,4 +1,4 @@
-# Frontend du pilote central
+<!--  --># Frontend du pilote central
 
 ## Organisation actualisée
 
@@ -150,65 +150,3 @@ Validation de cette correction : 55 tests frontend, 62 tests unitaires backend,
 5 tests d’intégration PostgreSQL (workflow, création, compteur, migrations), build,
 lint et typage. Les E2E navigateur n’ont pas été relancés ; le parcours est vérifié
 par les tests API et les tests de composants. Sauvegarde locale avant migration.
-
-### Fiche RP — actions contextuelles
-
-Pour une étude en cours, « Demander une replanification » ouvre le formulaire sans
-modifier le statut ni écrire en base. La soumission de la proposition déclenche
-le circuit existant. Pour une étude à replanifier, le formulaire est ouvert en tête
-de fiche, avant les informations détaillées. La première planification reste ouverte
-pour une étude à planifier. Une proposition déjà en validation reste affichée en attente.
-
-« Signaler un blocage » ouvre sa propre justification et son bouton de confirmation.
-Le bouton initial n’exige plus un commentaire préalable dans un autre champ ; seule
-la confirmation exige le motif. Aucun changement de permissions ni de migration.
-
-Le changement de site central est désormais accessible en bas de fiche via
-« Affecter à un autre site », qui révèle le choix et sa confirmation. L’indice
-est regroupé après le calendrier dans « Planification validée », avec un historique
-dépliable des replanifications validées : indice, charge, fin et commentaire.
-Les propositions en attente ou refusées restent dans l’historique des décisions.
-
-Correction du transfert : le statut devient directement **À planifier**, sans
-nouvelle validation centrale préalable. L’historique affiche « Changement de site :
-site de départ ==> site d’arrivée ». Les noms des sites sont conservés à la date
-du transfert ; les événements plus anciens sont affichés à partir des sites référencés.
-
-### Jeu de travail recalé sur la MACAP — 8 septembre 2026
-
-Commande `python -m app.rebalance_working` : essai transactionnel sans enregistrement ;
-`--apply` applique et audite le résultat. Les études sont ordonnées par priorité de
-parc puis d’étude et placées dans des fenêtres mensuelles respectant les capacités
-existantes par site et spécialité. Charges, consommés, personnel et MACAP ne changent
-pas. Le début et la fin planifiée sont recalés ; la fin souhaitée est repoussée au
-nouveau début uniquement si nécessaire à la cohérence des dates.
-Les études DEMO sans spécialité sont ventilées sur les capacités existantes du site.
-Le moteur réel des plans contrôle l’absence de surcharge avant tout commit.
-Cette opération est un recalage de fixtures audité, pas une validation métier du RP.
-Les anciens indices et demandes du workflow restent historiques.
-
-La carte de chaleur est limitée au mois courant et aux 17 mois suivants. Le gradient
-continu va du vert (0 %) au jaune (50 %) puis au rouge (100 %) ; la couleur sature
-à 100 %, mais les taux et dépassements réels restent affichés. Capacité nulle et
-données incertaines conservent leurs indications distinctes. Le calcul backend et
-les données au-delà de cet horizon restent inchangés.
-
-### En-têtes des portefeuilles
-
-Chaque colonne de données dispose d’un filtre et d’un tri dans son en-tête.
-Les filtres se cumulent avec le périmètre et les filtres de la page, avant pagination.
-Les dates et restes à charge sont triés chronologiquement/numériquement ; les
-estimations inconnues restent en fin de tri. La réinitialisation du tableau conserve
-les filtres de page. « Site » remplace Responsable/site/section. « Spécialités »
-affiche chaque libellé avec sa part ; une ventilation absente indique À qualifier.
-Le dashboard RP expose désormais le site et la ventilation structurée existante.
-
-Les filtres d’en-tête acceptent plusieurs valeurs sélectionnées ou saisies (Entrée).
-Les valeurs d’une colonne se combinent en OU et les colonnes en ET. Les spécialités
-sont affichées sans pourcentage dans le portefeuille ; la ventilation reste conservée
-pour les calculs et dans la fiche étude.
-
-Les tris d’en-tête sont cumulables : priorité selon l’ordre des clics, affichée
-par un numéro et des pastilles supprimables. Chaque colonne suit le cycle croissant,
-décroissant, sans tri. Les critères suivants départagent les égalités ; les valeurs
-non estimées restent en dernier pour le critère de charge.
