@@ -1,16 +1,16 @@
-import { useState } from 'react';
+/**
+ * Shared study intake form configured by profile; planning and assignment retain
+ * separate workflows.
+ */
 import {
-  Alert,
-  Box,
-  Stepper,
-  Step,
-  StepLabel,
+  Select,
+  Input,
+  Textarea,
+  Message,
   Button,
-  MenuItem,
-  Stack,
-  TextField,
-  Typography,
-} from '@mui/material';
+} from '../design-system/components';
+import { useState } from 'react';
+import { Box, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocation } from 'react-router-dom';
 import { useApi } from './api';
@@ -37,22 +37,20 @@ export function DemandFields({
   return (
     <>
       {!external && (
-        <TextField
-          select
+        <Select
           required
           label="Site / bureau d’études"
           value={value.site_id}
           onChange={(e) => set('site_id', e.target.value)}
         >
           {options.sites.map((s) => (
-            <MenuItem key={s.id} value={s.id}>
+            <option key={s.id} value={s.id}>
               {s.label}
-            </MenuItem>
+            </option>
           ))}
-        </TextField>
+        </Select>
       )}
-      <TextField
-        select
+      <Select
         required
         label="Parc"
         value={value.vehicle_park_id}
@@ -67,40 +65,38 @@ export function DemandFields({
         }
       >
         {options.parks.map((p) => (
-          <MenuItem key={p.id} value={p.id}>
+          <option key={p.id} value={p.id}>
             {p.label}
-          </MenuItem>
+          </option>
         ))}
-      </TextField>
-      <TextField
-        select
+      </Select>
+      <Select
         required
         label="Priorité de l’étude"
         value={value.priority_id}
         onChange={(e) => set('priority_id', e.target.value)}
       >
         {options.priorities.map((p) => (
-          <MenuItem key={p.id} value={p.id}>
+          <option key={p.id} value={p.id}>
             {p.label}
-          </MenuItem>
+          </option>
         ))}
-      </TextField>
+      </Select>
       {!external &&
         (simulation ? (
-          <TextField
-            select
+          <Select
             required
             label="Priorité du parc pour la simulation"
-            helperText="Ce scénario ne modifie pas le référentiel du parc."
+            hint="Ce scénario ne modifie pas le référentiel du parc."
             value={value.park_priority}
             onChange={(e) => set('park_priority', e.target.value)}
           >
             {['P0', 'P1', 'P2', 'P3', 'P4', 'P5', 'P6'].map((p) => (
-              <MenuItem key={p} value={p}>
+              <option key={p} value={p}>
                 {p}
-              </MenuItem>
+              </option>
             ))}
-          </TextField>
+          </Select>
         ) : (
           <Typography>
             Priorité du parc (référentiel) :{' '}
@@ -131,13 +127,15 @@ export function DemandFields({
         </TextField>
       )}
       {planning && (
-        <TextField
+        <Input
           type="number"
           required={simulation}
           label="Charge estimée (h)"
           value={value.planned_hours}
           onChange={(e) => set('planned_hours', e.target.value)}
-          slotProps={{ htmlInput: { min: 0, step: 0.01, max: 99999999.99 } }}
+          min={0}
+          step={0.01}
+          max={99999999.99}
         />
       )}
       {(['start_date', 'requested_end_date', 'planned_end_date'] as const)
@@ -147,7 +145,7 @@ export function DemandFields({
             : planning || key !== 'planned_end_date',
         )
         .map((key) => (
-          <TextField
+          <Input
             key={key}
             type="date"
             required={key !== 'planned_end_date'}
@@ -160,12 +158,7 @@ export function DemandFields({
             }
             value={value[key]}
             onChange={(e) => set(key, e.target.value)}
-            slotProps={{
-              inputLabel: { shrink: true },
-              htmlInput: {
-                min: key === 'start_date' ? undefined : value.start_date,
-              },
-            }}
+            min={key === 'start_date' ? undefined : value.start_date}
           />
         ))}
     </>
@@ -316,36 +309,43 @@ export function StudyForm({
       }}
     >
       <Typography variant="h5">Créer une étude</Typography>
-      {options.error && <Alert severity="error">{options.error.message}</Alert>}
-      {save.error && <Alert severity="error">{save.error.message}</Alert>}
+      {options.error && (
+        <Message severity="error">{options.error.message}</Message>
+      )}
+      {save.error && <Message severity="error">{save.error.message}</Message>}
       {save.isSuccess ? (
-        <Alert severity="success">
+        <Message severity="success">
           Étude {save.data.reference} créée.{' '}
           {external
             ? 'Son dépôt ne vaut pas encore acceptation.'
             : canAssign
               ? 'En attente de validation centrale avant planification par le RP.'
               : 'En attente d’affectation locale.'}
-        </Alert>
+        </Message>
       ) : (
         options.data && (
           <>
-            <Stepper alternativeLabel activeStep={0}>
-              {[
-                external ? 'Création' : 'Création et affectation',
-                'Validation centrale',
-                'Planification RP',
-              ].map((label) => (
-                <Step key={label}>
-                  <StepLabel>{label}</StepLabel>
-                </Step>
-              ))}
-            </Stepper>
-            <Alert severity="info">
+            <section aria-label="Après la création de l’étude">
+              <h2 className="fr-h6">Après la création de l’étude</h2>
+              <ol className="fr-text--sm">
+                <li>
+                  Le pilote central valide le besoin et son site de réalisation.
+                </li>
+                <li>
+                  Le pilote local affecte l’étude à une section et à un
+                  responsable de projet.
+                </li>
+                <li>
+                  Le responsable de projet propose une planification, validée
+                  par le chef de section et le pilote local.
+                </li>
+              </ol>
+            </section>
+            <Message severity="info" announce={false}>
               Référence automatique AAAA-MM-XXXX à l’enregistrement. Le
               responsable affecté renseignera la charge estimée et la fin
               planifiée.
-            </Alert>
+            </Message>
             <Box
               sx={{
                 display: 'grid',
@@ -356,51 +356,51 @@ export function StudyForm({
               <Typography variant="h6" sx={{ gridColumn: '1 / -1' }}>
                 1. Besoin et interlocuteurs
               </Typography>
-              <TextField
+              <Select
                 required
-                select
+
                 label="Nature de l’étude"
+                placeholder={null}
                 value={nature}
                 onChange={(e) => setNature(e.target.value)}
               >
-                <MenuItem value="" disabled>
+                <option value="" disabled>
                   Choisir une nature
-                </MenuItem>
+                </option>
                 {studyNatures.map((n) => (
-                  <MenuItem key={n} value={n}>
+                  <option key={n} value={n}>
                     {n}
-                  </MenuItem>
+                  </option>
                 ))}
-              </TextField>
+              </Select>
               {Object.entries(labels)
                 .filter(
                   ([key]) =>
                     !external || !['client', 'prescriber'].includes(key),
                 )
-                .map(([key, label]) => (
-                  <TextField
-                    key={key}
-                    required
-                    label={label}
-                    multiline={key === 'description'}
-                    value={fields[key as keyof typeof labels]}
-                    onChange={(e) =>
-                      setFields({ ...fields, [key]: e.target.value })
-                    }
-                    slotProps={{
-                      htmlInput: {
-                        maxLength:
-                          key === 'description'
-                            ? 10000
-                            : key === 'title'
-                              ? 240
-                              : key === 'budget_code'
-                                ? 80
-                                : 160,
-                      },
-                    }}
-                  />
-                ))}
+                .map(([key, label]) => {
+                  const Field = key === 'description' ? Textarea : Input;
+                  return (
+                    <Field
+                      key={key}
+                      required
+                      label={label}
+                      value={fields[key as keyof typeof labels]}
+                      onChange={(e) =>
+                        setFields({ ...fields, [key]: e.target.value })
+                      }
+                      maxLength={
+                        key === 'description'
+                          ? 10000
+                          : key === 'title'
+                            ? 240
+                            : key === 'budget_code'
+                              ? 80
+                              : 160
+                      }
+                    />
+                  );
+                })}
               <Typography variant="h6" sx={{ gridColumn: '1 / -1' }}>
                 2. Périmètre et échéance souhaitée
               </Typography>
@@ -424,8 +424,7 @@ export function StudyForm({
                   <Typography variant="h6" sx={{ gridColumn: '1 / -1' }}>
                     3. Affectation locale
                   </Typography>
-                  <TextField
-                    select
+                  <Select
                     required
                     label="Section attribuée"
                     value={fields.section_id}
@@ -440,13 +439,12 @@ export function StudyForm({
                     {options.data.sections
                       .filter((s) => s.site_id === demand.site_id)
                       .map((s) => (
-                        <MenuItem key={s.id} value={s.id}>
+                        <option key={s.id} value={s.id}>
                           {s.label}
-                        </MenuItem>
+                        </option>
                       ))}
-                  </TextField>
-                  <TextField
-                    select
+                  </Select>
+                  <Select
                     required
                     label="Responsable de projet"
                     value={fields.responsible_id}
@@ -464,18 +462,19 @@ export function StudyForm({
                           ),
                       )
                       .map((p) => (
-                        <MenuItem key={p.id} value={p.id}>
+                        <option key={p.id} value={p.id}>
                           {p.name}
-                        </MenuItem>
+                        </option>
                       ))}
-                  </TextField>
+                  </Select>
                 </>
               )}
             </Box>
             <Button
               type="submit"
-              variant="contained"
-              disabled={save.isPending || !me.data}
+              priority="primary"
+              busy={save.isPending}
+              disabled={!me.data}
             >
               {external
                 ? 'Créer l’étude'

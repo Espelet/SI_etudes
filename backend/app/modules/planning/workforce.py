@@ -1,3 +1,5 @@
+"""Manage scoped monthly availability, daily limits and specialty shares for team members."""
+
 from datetime import date
 from decimal import Decimal
 from uuid import UUID

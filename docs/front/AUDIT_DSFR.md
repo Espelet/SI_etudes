@@ -81,7 +81,7 @@ Les « règles DSFR » résument les sources liées. Les « applications au SI �
 
 **Règles DSFR :** privilégier Marianne, avec Arial en substitution ; distinguer niveau sémantique du titre et taille visuelle ; un titre principal par page. Utiliser la palette officielle selon la fonction de la couleur, de préférence ses tokens de décision. Les illustrations et symboles ne remplacent pas les libellés nécessaires à la compréhension.
 
-**Constat :** [theme.ts](../frontend/src/app/theme.ts) centralise Marianne et des valeurs de palette, mais ne transforme pas MUI en composants DSFR. `Typography`, `Stack`, `Box`, `Container`, `Paper`, `CssBaseline` sont des primitives de mise en page. Des `h5`/`h6` par défaut sous un `h1` demandent une vérification de hiérarchie. Le gradient HSL de la carte de chaleur est personnalisé. Dans [CapacityMonths.tsx](../frontend/src/admin/CapacityMonths.tsx), `style.color = 'error.main'` sur un `td` natif n’est pas une couleur CSS valide : la coloration attendue du dépassement ne fonctionne pas.
+**Constat :** [theme.ts](../../frontend/src/app/theme.ts) centralise Marianne et des valeurs de palette, mais ne transforme pas MUI en composants DSFR. `Typography`, `Stack`, `Box`, `Container`, `Paper`, `CssBaseline` sont des primitives de mise en page. Des `h5`/`h6` par défaut sous un `h1` demandent une vérification de hiérarchie. Le gradient HSL de la carte de chaleur est personnalisé. Dans [CapacityMonths.tsx](../../frontend/src/admin/CapacityMonths.tsx), `style.color = 'error.main'` sur un `td` natif n’est pas une couleur CSS valide : la coloration attendue du dépassement ne fonctionne pas.
 
 **Application au SI :** employer les tokens CSS DSFR dans les éléments natifs, conserver les titres structurés indépendamment de leur taille, remplacer les symboles décoratifs improvisés par une iconographie cohérente. Recette : titres par écran, focus visible, zoom, contraste de chaque état et contrôle des styles calculés. Le thème sombre n’est pas développé ; son absence n’est pas ici qualifiée, à elle seule, de non-conformité.
 
@@ -92,7 +92,7 @@ Les « règles DSFR » résument les sources liées. Les « applications au SI �
 
 **Règles DSFR :** identifier le service en tête de toutes les pages, conserver la structure de marque, le nom du service et le retour à l’accueil. Intégrer les fonctions additionnelles dans les emplacements prévus et respecter la déclinaison mobile.
 
-**Constat :** [SiteFrame.tsx](../frontend/src/design-system/SiteFrame.tsx) utilise `fr-header`, `fr-logo`, `fr-header__service` et les ressources locales officielles. Le nom renvoie à l’accueil. Le compte et les menus métier sont placés dans le contenu, séparément de l’en-tête.
+**Constat :** [SiteFrame.tsx](../../frontend/src/design-system/SiteFrame.tsx) utilise `fr-header`, `fr-logo`, `fr-header__service` et les ressources locales officielles. Le nom renvoie à l’accueil. Le compte et les menus métier sont placés dans le contenu, séparément de l’en-tête.
 
 **Recette :** présence sur toutes les routes et états d’authentification ; identité non déformée ; comportement mobile et ordre de lecture. L’ajout de classes officielles ne suffit pas à valider une variante d’en-tête avec navigation.
 
@@ -103,7 +103,7 @@ Les « règles DSFR » résument les sources liées. Les « applications au SI �
 
 **Règles DSFR :** placer cet accès avant l’en-tête, accessible dès les premières tabulations ; proposer au minimum l’accès au contenu et rendre le lien visible au focus.
 
-**Constat :** `SiteFrame` contient `fr-skiplinks`, `href="#contenu"`, un `main` unique et `tabIndex={-1}`. Ce parcours est couvert par [dsfr.spec.ts](../e2e/dsfr.spec.ts). La règle `.si-main:focus` mérite une recette de visibilité lors du déplacement de focus ; ne pas supprimer globalement l’indication du focus des commandes.
+**Constat :** `SiteFrame` contient `fr-skiplinks`, `href="#contenu"`, un `main` unique et `tabIndex={-1}`. Ce parcours est couvert par [dsfr.spec.ts](../../e2e/dsfr.spec.ts). La règle `.si-main:focus` mérite une recette de visibilité lors du déplacement de focus ; ne pas supprimer globalement l’indication du focus des commandes.
 
 **Recette :** première tabulation, activation du lien, poursuite de la navigation dans le contenu, y compris après changement de page.
 
@@ -125,7 +125,7 @@ Les « règles DSFR » résument les sources liées. Les « applications au SI �
 
 **Règles DSFR :** placer la navigation directement sous l’en-tête ; limiter son premier niveau à huit entrées et conserver une hauteur maîtrisée. Identifier la destination active. Choisir une organisation cohérente des sous-niveaux et la déclinaison mobile adaptée.
 
-**Constat :** [WorkspaceNavigation.tsx](../frontend/src/design-system/WorkspaceNavigation.tsx) emploie `fr-nav`, `aria-current` et une commande mobile reliée par `aria-controls`. Dans [AdminLayout.tsx](../frontend/src/admin/AdminLayout.tsx), le menu ADMIN compte **onze entrées**. `LocalWorkspace` peut en construire neuf selon les droits cumulés. Les menus sont sous le titre et les informations du compte ; le CSS autorise leur retour à la ligne. L’ouverture mobile est spécifique, pas celle de l’en-tête officiel.
+**Constat :** [WorkspaceNavigation.tsx](../../frontend/src/design-system/WorkspaceNavigation.tsx) emploie `fr-nav`, `aria-current` et une commande mobile reliée par `aria-controls`. Dans [AdminLayout.tsx](../../frontend/src/admin/AdminLayout.tsx), le menu ADMIN compte **onze entrées**. `LocalWorkspace` peut en construire neuf selon les droits cumulés. Les menus sont sous le titre et les informations du compte ; le CSS autorise leur retour à la ligne. L’ouverture mobile est spécifique, pas celle de l’en-tête officiel.
 
 **Application au SI :** regrouper les destinations sans retirer de droit ; distinguer navigation entre pages et onglets internes. Recette : ADMIN, chaque profil métier, mobile, route active, accès clavier et absence de menus masqués hors écran.
 
@@ -156,7 +156,7 @@ Les « règles DSFR » résument les sources liées. Les « applications au SI �
 
 **Équivalent :** [champ de saisie](https://www.systeme-de-design.gouv.fr/version-courante/fr/composants/champ-de-saisie), composé avec R07 et R09. Aucun widget officiel unique ne représente le filtre temporel métier complet.
 
-**Constat :** [DateFilterFields.tsx](../frontend/src/admin/studyViews/DateFilterFields.tsx), [MonthWindow.tsx](../frontend/src/admin/studyViews/MonthWindow.tsx), capacités, distributions et planification combinent listes et champs `date`, `month`, `number`.
+**Constat :** [DateFilterFields.tsx](../../frontend/src/admin/studyViews/DateFilterFields.tsx), [MonthWindow.tsx](../../frontend/src/admin/studyViews/MonthWindow.tsx), capacités, distributions et planification combinent listes et champs `date`, `month`, `number`.
 
 **Application au SI :** expliciter l’unité (heures, pourcentage), les bornes et le format attendu ; relier les erreurs d’intervalle aux champs concernés. Garder deux ensembles nommés distincts : **échéance des études retenues** et **mois affichés**. Conserver année/mois, avant/après, intervalle et dates absentes. La fenêtre de 18 mois est une exigence du SI, pas une règle DSFR.
 
@@ -191,7 +191,7 @@ Les « règles DSFR » résument les sources liées. Les « applications au SI �
 
 **Règles DSFR :** les cases permettent plusieurs choix ou une valeur binaire dans un formulaire. L’interrupteur change immédiatement un état opposé à l’autre, sans validation supplémentaire ; ses libellés doivent permettre d’identifier cet état.
 
-**Écart établi :** [ReferencePage.tsx](../frontend/src/admin/ReferencePage.tsx) et [UserPage.tsx](../frontend/src/admin/UserPage.tsx) modifient avec `Switch` une valeur ensuite soumise par « Enregistrer ». Cet usage correspond à une **case à cocher**. Les cases de sélection de revue et de sites simulés restent appropriées dans leur principe.
+**Écart établi :** [ReferencePage.tsx](../../frontend/src/admin/ReferencePage.tsx) et [UserPage.tsx](../../frontend/src/admin/UserPage.tsx) modifient avec `Switch` une valeur ensuite soumise par « Enregistrer ». Cet usage correspond à une **case à cocher**. Les cases de sélection de revue et de sites simulés restent appropriées dans leur principe.
 
 **Application au SI :** changer le contrôle visuel des valeurs enregistrées en bloc sans modifier leur transaction. Recette : libellé, état coché, groupe nommé, focus et comportement au clic sur le libellé.
 
@@ -200,7 +200,7 @@ Les « règles DSFR » résument les sources liées. Les « applications au SI �
 
 **Équivalent :** composition [bouton](https://www.systeme-de-design.gouv.fr/version-courante/fr/composants/bouton), [formulaire](https://www.systeme-de-design.gouv.fr/version-courante/fr/composants/formulaire/code-du-formulaire), [modale](https://www.systeme-de-design.gouv.fr/version-courante/fr/composants/modale) et [tableau](https://www.systeme-de-design.gouv.fr/version-courante/fr/composants/tableau). Le [menu déroulant](https://www.systeme-de-design.gouv.fr/version-courante/fr/composants/menu-deroulant), bêta, est destiné aux actions contextuelles ; ce n’est pas un formulaire de filtres prêt à l’emploi.
 
-**Constat :** [FilterMenu.tsx](../frontend/src/admin/studyViews/FilterMenu.tsx) assemble `Button`, `Popover` et un bloc `role="dialog"`. La commande indique l’ouverture, mais n’est pas reliée au panneau par un identifiant `aria-controls`. Son nom accessible « Filtrer… » omet l’indicateur visuel d’ordre de tri. `StudyList` transmet déjà `sortDirection` à MUI : il serait inexact d’affirmer que toute sémantique de tri est absente.
+**Constat :** [FilterMenu.tsx](../../frontend/src/admin/studyViews/FilterMenu.tsx) assemble `Button`, `Popover` et un bloc `role="dialog"`. La commande indique l’ouverture, mais n’est pas reliée au panneau par un identifiant `aria-controls`. Son nom accessible « Filtrer… » omet l’indicateur visuel d’ordre de tri. `StudyList` transmet déjà `sortDirection` à MUI : il serait inexact d’affirmer que toute sémantique de tri est absente.
 
 **Application au SI :** garder l’entrée unique par en-tête, les filtres et tris cumulés. Relier commande/panneau, annoncer filtre actif et rang de tri, permettre fermeture par Échap et retour au déclencheur. Rendre lisible l’ordre des tris sans dépendre uniquement de plusieurs `aria-sort`. Réutiliser ce contrat pour `PlanFilters` ; aucune seconde barre dupliquée.
 
@@ -222,7 +222,7 @@ Les « règles DSFR » résument les sources liées. Les « applications au SI �
 
 **Équivalent :** [tableau](https://www.systeme-de-design.gouv.fr/version-courante/fr/composants/tableau) + champs R07/R08. Le DSFR ne définit pas le calcul des totaux ni le contrôle hebdomadaire métier.
 
-**Constat :** [WeeklyGrid.tsx](../frontend/src/admin/project/WeeklyGrid.tsx) comporte les jours, études/activités, saisies, pied de total et éléments figés. Les champs portent des noms comprenant la cible et le jour ; c’est une bonne base. La légende de tableau manque. Une confirmation `window.confirm` subsiste.
+**Constat :** [WeeklyGrid.tsx](../../frontend/src/admin/project/WeeklyGrid.tsx) comporte les jours, études/activités, saisies, pied de total et éléments figés. Les champs portent des noms comprenant la cible et le jour ; c’est une bonne base. La légende de tableau manque. Une confirmation `window.confirm` subsiste.
 
 **Application au SI :** conserver lundi–vendredi et les totaux ; rattacher chaque saisie à la ligne et à la colonne, annoncer les erreurs quotidiennes, distinguer valeur vide/zéro et lecture seule. Employer une confirmation cohérente pour les modifications non enregistrées.
 
@@ -301,7 +301,7 @@ Les « règles DSFR » résument les sources liées. Les « applications au SI �
 
 **Règles DSFR :** ce composant décrit un parcours linéaire de formulaire ou démarche, jusqu’à huit étapes ; il indique l’étape courante et n’est pas une navigation.
 
-**Écart établi :** [StudyForm.tsx](../frontend/src/admin/StudyForm.tsx) utilise un `Stepper activeStep={0}` pour exposer création, validation centrale et planification RP. Il décrit un cycle à plusieurs acteurs, pas les étapes successives du formulaire actuellement rempli.
+**Écart établi :** [StudyForm.tsx](../../frontend/src/admin/StudyForm.tsx) utilise un `Stepper activeStep={0}` pour exposer création, validation centrale et planification RP. Il décrit un cycle à plusieurs acteurs, pas les étapes successives du formulaire actuellement rempli.
 
 **Application au SI :** présenter le cycle métier comme une liste explicative ; réserver l’indicateur DSFR à un éventuel vrai formulaire séquencé. `StudyPlanningHistory` et `StudyReviewWorkflow` demandent une liste chronologique structurée, avec indice, date, auteur et commentaire ; aucun composant de frise métier natif n’a été identifié. Recette : ordre chronologique, indice actuel, changement de site explicite et visibilité des décisions attendues.
 
@@ -321,7 +321,7 @@ Les « règles DSFR » résument les sources liées. Les « applications au SI �
 
 **Équivalent :** composition du [tableau](https://www.systeme-de-design.gouv.fr/version-courante/fr/composants/tableau), des [couleurs](https://www.systeme-de-design.gouv.fr/version-courante/fr/fondamentaux/couleurs) et des règles de visualisation. Aucun composant heatmap prêt à intégrer n’a été identifié dans les références consultées. Une « carte » DSFR n’est pas cette matrice de données.
 
-**Constat :** [LoadHeatmap.tsx](../frontend/src/admin/LoadHeatmap.tsx) représente spécialité/site/mois par des cellules contenant des boutons nommés et des taux. La légende 0–100 % et les textes détaillés sont utiles. Son gradient vert–rouge HSL est personnalisé, donc ne provient pas de la palette DSFR. Le tableau n’a pas de `caption`.
+**Constat :** [LoadHeatmap.tsx](../../frontend/src/admin/LoadHeatmap.tsx) représente spécialité/site/mois par des cellules contenant des boutons nommés et des taux. La légende 0–100 % et les textes détaillés sont utiles. Son gradient vert–rouge HSL est personnalisé, donc ne provient pas de la palette DSFR. Le tableau n’a pas de `caption`.
 
 **Application au SI :** conserver l’échelle 0–100 %, la fenêtre de 18 mois et les détails au clic, mais définir une palette officielle appropriée. Différencier textuellement 0 %, capacité nulle, donnée absente, donnée incertaine et dépassement de 100 %. Une saturation à 100 % ne doit pas masquer le taux réel.
 
@@ -356,7 +356,7 @@ Les « règles DSFR » résument les sources liées. Les « applications au SI �
 
 **Équivalent :** assemblage des boutons, badges, champs, tableau, modale et alertes ci-dessus ; pas de composant DSFR « revue » unique.
 
-**Constat :** `SuperClientReview` utilise une grande modale, des compteurs filtrants, des options et `StudyList` ; `ReviewStudyPanel` ouvre le détail. `ReviewPrint` génère une table HTML et [reviewPrint.css](../frontend/src/admin/review/reviewPrint.css) organise l’A4 paysage, l’en-tête répété et les annexes. Cette feuille de style n’est pas une preuve de conformité DSFR d’un document imprimé.
+**Constat :** `SuperClientReview` utilise une grande modale, des compteurs filtrants, des options et `StudyList` ; `ReviewStudyPanel` ouvre le détail. `ReviewPrint` génère une table HTML et [reviewPrint.css](../../frontend/src/admin/review/reviewPrint.css) organise l’A4 paysage, l’en-tête répété et les annexes. Cette feuille de style n’est pas une preuve de conformité DSFR d’un document imprimé.
 
 **Application au SI :** réemployer les composants communs ; éviter une succession de modales complexes, conserver une sélection de revue explicite et son nombre d’études. À l’impression, titre, date, périmètre, unités et statut restent compréhensibles sans interaction ni couleur. Corriger également la légende du tableau imprimé.
 
@@ -417,7 +417,24 @@ Ces priorités sont celles de l’audit, pas les priorités P0/P1/P2 des études
 | 5 | Adapter heatmap/histogrammes/trajectoires aux palettes et contrats graphiques | Légendes, valeurs et alternatives cohérentes ; contraste mesuré ; fonctionnement hors ligne |
 | 6 | Compléter le pied de page avec les contenus du service et réaliser la recette transversale | Contenus validés, contrôle de chaque profil et production des preuves de recette |
 
-La modification s’appuiera sur les configurations existantes de [studyViews/config.ts](../frontend/src/admin/studyViews/config.ts) et les formulaires partagés. Les paramètres par profil doivent porter sur les colonnes, champs, libellés et actions autorisés, pas créer une seconde implémentation graphique. Un choix de migration MUI vers wrappers DSFR doit expliciter le comportement React ; ne pas démarrer en parallèle deux moteurs contrôlant les mêmes composants DOM.
+La modification s’appuiera sur les configurations existantes de [studyViews/config.ts](../../frontend/src/admin/studyViews/config.ts) et les formulaires partagés. Les paramètres par profil doivent porter sur les colonnes, champs, libellés et actions autorisés, pas créer une seconde implémentation graphique. Un choix de migration MUI vers wrappers DSFR doit expliciter le comportement React ; ne pas démarrer en parallèle deux moteurs contrôlant les mêmes composants DOM.
+
+### Suivi — correction n°1
+
+Le socle de [contrats communs](DSFR_COMPOSANTS.md) est implémenté : champs natifs,
+boutons, badges/tags distincts, messages, tableaux, modales et onglets contrôlés.
+Il est utilisé dans les composants partagés de création, de portefeuille, de
+filtres temporels, de ventilation, d’administration et de pilotage. Les variantes,
+les consommateurs migrés et les limites figurent dans cette documentation.
+
+Cette première adoption corrige aussi les légendes des tableaux partagés et les
+relations des onglets du pilotage central. Elle ne termine pas la correction n°2 :
+les autres tableaux, onglets, interrupteurs et la couleur de `CapacityMonths`
+restent recensés. Les sections 1 à 3 et l’export d’inventaire sont conservés comme
+**photographie avant correction**, et non comme état actualisé de chaque fichier.
+Les étapes 2 à 6 ne sont pas déclarées réalisées. La recette de cette correction
+a validé 92 tests frontend et huit parcours Chromium, ainsi que lint, typage et
+compilation.
 
 ## 5. Contrôles effectués et limites
 
@@ -430,3 +447,106 @@ Les sept parcours E2E et les 81 tests mentionnés dans [DESIGN_SYSTEM.md](DESIGN
 **Recette restant nécessaire après corrections :** mêmes contrôles de composants pour ADMIN, pilote central, pilote local, chef de section, RP, Client et Super Client ; puis fenêtres, filtres, tri multiple, formulaires invalides, chargement, vide, mobile, zoom et impression. Inclure des données volumineuses, des libellés longs et des permissions réduites. Conserver les droits, le fonctionnement hors ligne et les règles métier déjà validées.
 
 Aucun pourcentage global de conformité n’est calculé : compter les classes `fr-*` ou les occurrences JSX ne permettrait pas de le justifier.
+
+### Suivi — correction n°2
+
+Les légendes des tableaux restants (dont impression), les relations des onglets
+Super Client/simulation et les identifiants des panneaux RP sont corrigés.
+Les filtres partagés annoncent le sens et le rang des tris ainsi que leur état actif.
+Les deux interrupteurs de formulaire sont remplacés par la case à cocher DSFR
+commune, sans enregistrement immédiat. La couleur native invalide de
+`CapacityMonths` est remplacée par le token CSS DSFR d’erreur.
+
+Le périmètre et les limites sont détaillés dans [DSFR_COMPOSANTS](DSFR_COMPOSANTS.md#extension--correction-n2).
+Les inventaires initiaux restent une photographie avant correction. Cette étape
+ne vaut pas conformité globale DSFR/RGAA et ne réalise pas les corrections 3 à 6.
+
+**Recette correction n°2 :** 96 tests frontend (27 fichiers), lint, typage et
+compilation réussis. Le contrôle AST vérifie les légendes de toutes les déclarations
+de tableaux TSX. Les parcours navigateur couvrent les cases à cocher et leur
+validation, les panneaux Super Client/pilotage, les filtres, les sélections de
+simulation, les portefeuilles, le RP et les ressources DSFR locales.
+Aucun changement backend ou migration ; données de recette dans une base éphémère.
+Les huit parcours Chromium concernés sont validés (sept dans la passe complète,
+puis le parcours administration après adaptation du test au clavier natif DSFR).
+Le frontend local a été redémarré sans téléchargement ; ses contrôles de santé
+et ceux de l’API sont réussis. L’environnement de recette a été supprimé.
+
+### Suivi — correction n°3
+
+Navigation regroupée : huit entrées ADMIN et six au maximum pour les accès locaux
+cumulés, sans retrait de destination. Sous-menus nommés, destination active,
+fermeture clavier et comportement mobile partagés. Pagination commune DSFR dans
+`StudyList` et `DataTable` : numéros, ellipses, accès aux extrémités, bornes,
+compteur et retour du focus aux résultats. Le cycle multi-acteurs de création
+n’utilise plus un indicateur d’étapes de formulaire : il est expliqué par une liste.
+
+Les contrats et limites figurent dans [DSFR_COMPOSANTS](DSFR_COMPOSANTS.md).
+Les changements portent sur `WorkspaceNavigation`, `AdminLayout`, `LocalWorkspace`,
+`Pagination`, `Table`, `StudyList`, `DataTable`, `StudyForm` et les styles de composition,
+avec leurs tests et parcours associés. Ni dépendance, ni règle backend, ni migration.
+Les corrections 4 à 6 ne sont pas lancées.
+
+**Recette correction n°3 :** 99 tests frontend (28 fichiers), huit parcours Chromium,
+lint, typage et compilation réussis. La navigation ADMIN est contrôlée sur desktop
+et mobile, au clavier, avec huit entrées de premier niveau. Le frontend local a
+été reconstruit hors ligne et redémarré ; contrôles de santé frontend/API réussis.
+La base de recette éphémère est supprimée, sans modification des données de travail.
+
+### Suivi — correction n°4
+
+Les fiches de portefeuille (RP, pilotes, Client, Super Client), détails mensuels
+de heatmap/simulation et revue Super Client utilisent une vue de contenu nommée
+avec retour explicite, au lieu de tiroirs ou dialogues complexes. La fiche issue
+d’une revue ou d’un mois remplace visuellement sa vue source, conservée avec ses
+filtres et sélections. Focus initial sur le titre, retour au déclencheur et masquage
+des vues précédentes sont partagés par `DetailView`.
+
+Les quatre accordéons complexes des historiques et simulations sont remplacés
+par des sections visibles. L’impression de revue est adaptée aux vues non modales.
+Voir [les contrats, consommateurs et limites](DSFR_COMPOSANTS.md).
+Aucune règle métier, donnée, dépendance ni migration n’est modifiée. Les corrections
+5 et 6 ne sont pas lancées ; l’éditeur documentaire et les fenêtres courtes ne sont
+pas refondus par cette étape.
+
+**Recette correction n°4 :** 100 tests frontend (29 fichiers), lint, typage et
+compilation validés à la reprise du 27 septembre 2026. Huit parcours Chromium
+avaient été validés avant l’interruption, avec une vérification supplémentaire
+de la revue après l’ajustement d’impression : PDF généré, vue de détail unique,
+focus sur le titre puis restitué au déclencheur. Le test commun couvre aussi le
+retour à deux niveaux et la conservation des valeurs de la vue source.
+Les conteneurs de recette isolés ont été supprimés ; aucun jeu de données de
+travail n’a été réinitialisé.
+
+### Suivi — correction n°5
+
+Palette officielle commune, carte de chaleur par paliers de 20 % sur 0–100 %,
+taux réels et états particuliers conservés. Histogramme avec capacité en trait
+discontinu, dépassement hachuré, figure nommée, source/date et accès à son tableau.
+Trajectoires par site avec totaux avant/après explicites et alternatives tabulaires
+complètes. Les valeurs inconnues restent distinctes de zéro. Contrastes mesurés :
+texte/carte ≥ 11,50:1 ; séries/fonds ≥ 4,92:1.
+
+Les compositions React/SVG locales sont conservées, selon l’option documentée
+pour R24 ; DSFR Chart n’est pas installé. Les limites, couleurs, règles de lecture
+et fichiers concernés sont dans [DSFR_COMPOSANTS](DSFR_COMPOSANTS.md).
+Aucune nouvelle dépendance, migration ou modification de calcul métier.
+La correction n°6 reste à traiter.
+
+**Recette correction n°5 :** 105 tests frontend (31 fichiers), huit parcours
+Chromium, lint, typage et compilation réussis. Le parcours DSFR a été rejoué après
+le dernier ajustement des repères : exploration de l’histogramme réseau coupé,
+accès clavier à son tableau et retour à la cellule d’origine. Capture examinée ;
+contrastes calculés automatiquement. Le frontend a été reconstruit hors ligne,
+redémarré et ses contrôles de santé sont réussis. La base de recette a été supprimée.
+
+### Ajustement demandé après la correction n°5
+
+Les fiches d’étude et les détails de carte de chaleur/simulation reviennent dans
+des panneaux superposés nommés avec fermeture et restauration du focus. Les
+conséquences et tableaux mensuels de simulation sont de nouveau repliables.
+Cette orientation utilisateur remplace ces choix de présentation de la correction
+n°4. La revue et son impression restent en vues dédiées. Contrats actualisés dans
+[DSFR_COMPOSANTS](DSFR_COMPOSANTS.md).
+
+Validation de cet ajustement : lint, typage et build frontend réussis ; 105 tests frontend et cinq parcours navigateur réussis (contrats DSFR, Client, carte de chaleur, simulation par site, revue Super Client). Le parcours Super Client a été relancé après répartition des fixtures de la base isolée entre les cinq organismes fictifs. Aucune donnée métier de l’application n’a été modifiée.

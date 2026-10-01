@@ -1,3 +1,7 @@
+/**
+ * Declare public and authenticated application routes without duplicating workspace
+ * implementations.
+ */
 import { SiteFrame } from '../design-system/SiteFrame';
 import { DocumentWorkspace } from '../admin/DocumentWorkspace';
 import { ExportWorkspace } from '../admin/ExportWorkspace';

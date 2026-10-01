@@ -36,6 +36,8 @@ def allocate(
     moves: list[Displacement] = []
     left = required
     for row in result:
+        # An already overloaded month may substitute lower-priority work but cannot
+        # grow beyond its existing load; other months stay within actual capacity.
         ceiling = max(row.capacity, row.load)
         if row.month <= target.replace(day=1) and row.month in window_room:
             free = min(max(Decimal(0), ceiling - row.load), window_room[row.month])

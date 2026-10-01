@@ -1,3 +1,4 @@
+/** Mount the React application and its global providers and styles. */
 import '@gouvfr/dsfr/dist/dsfr.min.css';
 import './design-system/dsfr.css';
 import favicon from '@gouvfr/dsfr/dist/favicon/favicon.svg?url';

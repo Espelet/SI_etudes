@@ -1,3 +1,7 @@
+/**
+ * Simulate local RP assignment and carry the selected need into the study creation
+ * form.
+ */
 import { useState } from 'react';
 import { Alert, Button, Paper, Stack, Typography } from '@mui/material';
 import { useMutation } from '@tanstack/react-query';

@@ -163,4 +163,4 @@ La présence d’un outil de test ne signifie pas que toutes ses suites sont rel
 à chaque modification : les comptes rendus de changements précisent les contrôles
 réellement exécutés.
 
-L’intégration DSFR et ses limites sont décrites dans [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
+L’intégration DSFR et ses limites sont décrites dans [DESIGN_SYSTEM.md](front/DESIGN_SYSTEM.md).

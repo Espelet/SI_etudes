@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { expect, it, vi } from 'vitest';
 import { StudyPlanningHistory } from './StudyPlanningHistory';
@@ -26,7 +26,11 @@ it('associe les indices validés aux commentaires sans inclure les refus', async
     </QueryClientProvider>,
   );
   expect(await screen.findByText('Indice B')).toBeVisible();
-  fireEvent.click(screen.getByText('Historique des replanifications (1)'));
+  expect(
+    screen.getByRole('heading', {
+      name: 'Historique des replanifications (1)',
+    }),
+  ).toBeVisible();
   expect(screen.getByText('Charge supplémentaire')).toBeVisible();
   expect(screen.queryByText('Refusé')).toBeNull();
 });

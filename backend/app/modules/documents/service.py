@@ -1,3 +1,7 @@
+"""Coordinate validation, permissions and domain operations for document reservations, versions and
+validation.
+"""
+
 import json
 from datetime import UTC, datetime
 from hashlib import sha256

@@ -1,19 +1,17 @@
-import { useEffect, useState } from 'react';
+/**
+ * Shared portfolio table with cumulative filters and sorts, profile-specific columns
+ * and pagination.
+ */
+import { Button, Pagination } from '../design-system/components';
+import { Badge, Tag } from '../design-system/components';
+import { Table as DsfrTable } from '../design-system/components';
+import { useEffect, useId, useState } from 'react';
 import {
   Autocomplete,
   MenuItem,
-  Button,
-  Chip,
   Paper,
   Stack,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
   Checkbox,
-  TablePagination,
-  TableRow,
   TextField,
   Typography,
 } from '@mui/material';
@@ -97,6 +95,7 @@ export function StudyList({
     studyViews[
       profile ?? (external ? 'client' : onPoint ? 'project' : 'central')
     ];
+  const resultsId = useId();
   const [page, setPage] = useState(0),
     [size, setSize] = useState(25);
   const [filters, setFilters] =
@@ -232,8 +231,7 @@ export function StudyList({
           gap={1}
           flexWrap="wrap"
         >
-          <Typography variant="subtitle1">{name}</Typography>
-          <Chip label={`${ordered.length} / ${rows.length} étude(s)`} />
+          <span className="fr-text--sm">{`${ordered.length} / ${rows.length} étude(s)`}</span>
           {!!config.extras.length && (
             <FilterMenu
               label="Autres critères"
@@ -272,7 +270,7 @@ export function StudyList({
             </FilterMenu>
           )}
           <Button
-            size="small"
+            size="sm"
             onClick={() => {
               setFilters({});
               setDate(emptyDateFilter);
@@ -292,11 +290,12 @@ export function StudyList({
         <Stack direction="row" gap={1} flexWrap="wrap">
           {Object.entries(filters).flatMap(([key, values]) =>
             values?.map((value) => (
-              <Chip
+              <Tag
+                kind="removable"
                 key={`${key}-${value}`}
-                size="small"
+                small
                 label={`${studyColumns[key as ColumnKey].label} : ${value}`}
-                onDelete={() =>
+                onRemove={() =>
                   setFilters((current) => ({
                     ...current,
                     [key]: current[key as ColumnKey]?.filter(
@@ -308,20 +307,22 @@ export function StudyList({
             )),
           )}
           {(date.mode !== 'all' || date.basis !== 'effective') && (
-            <Chip
-              size="small"
+            <Tag
+              kind="removable"
+              small
               label={`${date.basis === 'planned' ? config.confirmedDate : date.basis === 'requested' ? 'Date souhaitée' : 'Échéance affichée'} : ${dateFilterLabel(date)}`}
-              onDelete={() => setDate(emptyDateFilter)}
+              onRemove={() => setDate(emptyDateFilter)}
             />
           )}
           {Object.entries(dateColumns)
             .filter(([, value]) => value.mode !== 'all')
             .map(([key, value]) => (
-              <Chip
+              <Tag
+                kind="removable"
                 key={key}
-                size="small"
+                small
                 label={`${studyColumns[key as ColumnKey].label} : ${dateFilterLabel(value)}`}
-                onDelete={() =>
+                onRemove={() =>
                   setDateColumns((current) => ({
                     ...current,
                     [key]: emptyDateFilter,
@@ -330,12 +331,13 @@ export function StudyList({
               />
             ))}
           {sorts.map((s, i) => (
-            <Chip
+            <Tag
+              kind="removable"
               key={s.key}
-              size="small"
-              variant="outlined"
+              small
+
               label={`${i + 1}. ${studyColumns[s.key].label} ${s.descending ? '↓' : '↑'}`}
-              onDelete={() =>
+              onRemove={() =>
                 setSorts((current) =>
                   current.filter((item) => item.key !== s.key),
                 )
@@ -344,294 +346,288 @@ export function StudyList({
           ))}
         </Stack>
       </Stack>
-      <TableContainer sx={{ maxHeight: 620 }}>
-        <Table stickyHeader size="small" aria-label={name}>
-          <TableHead>
-            <TableRow>
-              {selection && <TableCell>Sélection</TableCell>}
-              {config.columns.map((key) => (
-                <TableCell
-                  key={key}
-                  sortDirection={
-                    sorts.some((s) => s.key === key)
-                      ? sorts.find((s) => s.key === key)?.descending
-                        ? 'desc'
-                        : 'asc'
-                      : false
-                  }
-                >
-                  <Stack direction="row" alignItems="center" gap={0.5}>
-                    <FilterMenu
-                      label={studyColumns[key].label}
-                      indicator={
-                        sorts.some((s) => s.key === key)
-                          ? `${sorts.find((s) => s.key === key)?.descending ? '↓' : '↑'} ${sorts.findIndex((s) => s.key === key) + 1}`
-                          : undefined
-                      }
-                      active={
-                        key === 'deadline'
-                          ? date.mode !== 'all' || date.basis !== 'effective'
-                          : !!filters[key]?.length ||
-                            (!!dateColumns[key] &&
-                              dateColumns[key]?.mode !== 'all')
-                      }
-                    >
-                      <Stack direction="row" gap={1}>
-                        <Button onClick={() => sortColumn(key, false)}>
-                          Tri croissant
-                        </Button>
-                        <Button onClick={() => sortColumn(key, true)}>
-                          Tri décroissant
-                        </Button>
-                      </Stack>
-                      {sorts.some((s) => s.key === key) && (
-                        <Button onClick={() => sortColumn(key, null)}>
-                          Retirer ce tri
-                        </Button>
-                      )}
-                      {key === 'requestedDate' || key === 'communicatedDate' ? (
-                        <DateFilterFields
-                          fixedBasis
-                          value={dateColumns[key] ?? emptyDateFilter}
-                          onChange={(next) => {
-                            setDateColumns((current) => ({
-                              ...current,
-                              [key]: next,
-                            }));
-                            setPage(0);
-                          }}
-                        />
-                      ) : key === 'deadline' ? (
-                        <DateFilterFields
-                          value={date}
-                          confirmedLabel={config.confirmedDate}
-                          onChange={(next) => {
-                            setDate(next);
-                            setPage(0);
-                          }}
-                        />
-                      ) : (
-                        <Autocomplete
-                          multiple
-                          freeSolo
-                          disableCloseOnSelect
-                          size="small"
-                          options={[
-                            ...new Set(
-                              rows.flatMap((r) =>
-                                key === 'speciality'
-                                  ? speciality(r).split(' · ')
-                                  : [text(r, key)],
-                              ),
-                            ),
-                          ].sort((a, b) =>
-                            a.localeCompare(b, 'fr', { numeric: true }),
-                          )}
-                          value={filters[key] ?? []}
-                          onChange={(_, values) => {
-                            setFilters({ ...filters, [key]: values });
-                            setPage(0);
-                          }}
-                          renderInput={(params) => (
-                            <TextField
-                              {...params}
-                              label={`Valeurs ${studyColumns[key].label}`}
-                              helperText="Choisir une valeur ou saisir puis valider avec Entrée."
-                            />
-                          )}
-                        />
-                      )}
-                    </FilterMenu>
-                  </Stack>
-                </TableCell>
-              ))}
-              {onPoint && <TableCell>Action</TableCell>}
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {ordered.slice(current * size, (current + 1) * size).map((r) => (
-              <TableRow key={r.id} hover>
-                {selection && (
-                  <TableCell>
-                    <Checkbox
-                      checked={selection.ids.includes(r.id)}
-                      onChange={() => selection.toggle(r.id)}
-                      inputProps={{
-                        'aria-label': `Sélectionner ${r.reference}`,
-                      }}
-                    />
-                  </TableCell>
-                )}
-                {config.columns.map((key) => (
-                  <TableCell
-                    key={key}
-                    sx={
-                      key === 'study'
-                        ? { minWidth: 240, maxWidth: 400 }
+
+      <DsfrTable
+        resultsId={resultsId}
+        caption={name}
+        compact
+        fixedHeader
+        maxHeight={620}
+      >
+        <thead>
+          <tr>
+            {selection && <th scope="col">Sélection</th>}
+            {config.columns.map((key) => (
+              <th
+                scope="col"
+                key={key}
+                aria-sort={
+                  sorts.some((s) => s.key === key)
+                    ? sorts.find((s) => s.key === key)?.descending
+                      ? 'descending'
+                      : 'ascending'
+                    : undefined
+                }
+              >
+                <Stack direction="row" alignItems="center" gap={0.5}>
+                  <FilterMenu
+                    label={studyColumns[key].label}
+                    indicator={
+                      sorts.some((s) => s.key === key)
+                        ? `${sorts.find((s) => s.key === key)?.descending ? '↓' : '↑'} ${sorts.findIndex((s) => s.key === key) + 1}`
                         : undefined
                     }
+                    active={
+                      key === 'deadline'
+                        ? date.mode !== 'all' || date.basis !== 'effective'
+                        : !!filters[key]?.length ||
+                          (!!dateColumns[key] &&
+                            dateColumns[key]?.mode !== 'all')
+                    }
                   >
-                    {key === 'study' ? (
-                      <Button
-                        sx={{
-                          textAlign: 'left',
-                          textTransform: 'none',
-                          justifyContent: 'start',
-                          p: 0,
-                        }}
-                        onClick={() => onSelect(r.id)}
-                      >
-                        {r.reference} — {r.title}
+                    <Stack direction="row" gap={1}>
+                      <Button onClick={() => sortColumn(key, false)}>
+                        Tri croissant
                       </Button>
-                    ) : key === 'park' ? (
-                      <>
-                        {r.park}
-                        {r.park_priority && (
-                          <Typography variant="caption" display="block">
-                            {r.park_priority}
-                          </Typography>
-                        )}
-                      </>
-                    ) : key === 'status' ? (
-                      <Chip
-                        size="small"
-                        label={r.status}
-                        color={
-                          r.status === 'À replanifier' || r.status === 'Bloquée'
-                            ? 'warning'
-                            : r.status === 'Terminée'
-                              ? 'success'
-                              : 'default'
-                        }
-                      />
-                    ) : key === 'priority' ? (
-                      <Typography fontWeight={600}>{r.priority}</Typography>
-                    ) : key === 'deadline' ? (
-                      <>
-                        <Typography sx={{ whiteSpace: 'nowrap' }}>
-                          {deadline(r)
-                            ? displayDate(deadline(r)!)
-                            : external
-                              ? 'Non communiquée'
-                              : 'Non planifiée'}
-                        </Typography>
-                        {date.basis === 'effective' && !r.planned_end_date && (
-                          <Typography variant="caption" display="block">
-                            {external
-                              ? 'Date souhaitée · échéance non communiquée'
-                              : 'Date souhaitée · non planifiée'}
-                          </Typography>
-                        )}
-                      </>
-                    ) : key === 'requestedDate' ||
-                      key === 'communicatedDate' ? (
-                      <Typography variant="body2">
-                        {(
-                          key === 'requestedDate'
-                            ? r.requested_end_date
-                            : r.planned_end_date
-                        )
-                          ? displayDate(
-                              (key === 'requestedDate'
-                                ? r.requested_end_date
-                                : r.planned_end_date)!,
-                            )
-                          : 'Non communiquée'}
-                      </Typography>
-                    ) : key === 'deadlineGap' ? (
-                      <Chip
-                        size="small"
-                        variant="outlined"
-                        color={
-                          r.deadline_gap == null
-                            ? 'default'
-                            : r.deadline_gap > 0
-                              ? 'warning'
-                              : 'success'
-                        }
-                        label={gapLabel(r.deadline_gap ?? null)}
-                      />
-                    ) : key === 'lastCommunication' ? (
-                      <Stack sx={{ minWidth: 180, maxWidth: 260 }}>
-                        <Typography variant="caption">
-                          {r.last_communication_at
-                            ? new Date(
-                                r.last_communication_at,
-                              ).toLocaleDateString('fr-FR')
-                            : 'Aucun commentaire communiqué'}
-                        </Typography>
-                        <Typography variant="body2">
-                          {r.last_communication
-                            ? r.last_communication.slice(0, 140) +
-                              (r.last_communication.length > 140 ? '…' : '')
-                            : ''}
-                        </Typography>
-                      </Stack>
-                    ) : key === 'load' ? (
-                      <>
-                        <Typography fontWeight={600}>
-                          {r.remaining_hours === null
-                            ? 'Reste non estimé'
-                            : `${formatHours(r.remaining_hours)} h restantes`}
-                        </Typography>
-                        <Typography variant="caption">
-                          {formatHours(r.consumed_hours)} h consommées /{' '}
-                          {r.planned_hours === null
-                            ? 'non estimé'
-                            : `${formatHours(r.planned_hours)} h prévues`}
-                        </Typography>
-                      </>
-                    ) : (
-                      text(r, key)
+                      <Button onClick={() => sortColumn(key, true)}>
+                        Tri décroissant
+                      </Button>
+                    </Stack>
+                    {sorts.some((s) => s.key === key) && (
+                      <Button onClick={() => sortColumn(key, null)}>
+                        Retirer ce tri
+                      </Button>
                     )}
-                  </TableCell>
-                ))}
-                {onPoint && (
-                  <TableCell>
-                    <Button
-                      onClick={() => onPoint(r.id)}
-                      aria-label={`Pointer ${r.reference}`}
-                    >
-                      Pointer cette étude
-                    </Button>
-                  </TableCell>
-                )}
-              </TableRow>
+                    {key === 'requestedDate' || key === 'communicatedDate' ? (
+                      <DateFilterFields
+                        fixedBasis
+                        value={dateColumns[key] ?? emptyDateFilter}
+                        onChange={(next) => {
+                          setDateColumns((current) => ({
+                            ...current,
+                            [key]: next,
+                          }));
+                          setPage(0);
+                        }}
+                      />
+                    ) : key === 'deadline' ? (
+                      <DateFilterFields
+                        value={date}
+                        confirmedLabel={config.confirmedDate}
+                        onChange={(next) => {
+                          setDate(next);
+                          setPage(0);
+                        }}
+                      />
+                    ) : (
+                      <Autocomplete
+                        multiple
+                        freeSolo
+                        disableCloseOnSelect
+                        size="small"
+                        options={[
+                          ...new Set(
+                            rows.flatMap((r) =>
+                              key === 'speciality'
+                                ? speciality(r).split(' · ')
+                                : [text(r, key)],
+                            ),
+                          ),
+                        ].sort((a, b) =>
+                          a.localeCompare(b, 'fr', { numeric: true }),
+                        )}
+                        value={filters[key] ?? []}
+                        onChange={(_, values) => {
+                          setFilters({ ...filters, [key]: values });
+                          setPage(0);
+                        }}
+                        renderInput={(params) => (
+                          <TextField
+                            {...params}
+                            label={`Valeurs ${studyColumns[key].label}`}
+                            helperText="Choisir une valeur ou saisir puis valider avec Entrée."
+                          />
+                        )}
+                      />
+                    )}
+                  </FilterMenu>
+                </Stack>
+              </th>
             ))}
-            {!ordered.length && (
-              <TableRow>
-                <TableCell
-                  colSpan={
-                    config.columns.length +
-                    (onPoint ? 1 : 0) +
-                    (selection ? 1 : 0)
+            {onPoint && <th scope="col">Action</th>}
+          </tr>
+        </thead>
+        <tbody>
+          {ordered.slice(current * size, (current + 1) * size).map((r) => (
+            <tr key={r.id}>
+              {selection && (
+                <td>
+                  <Checkbox
+                    checked={selection.ids.includes(r.id)}
+                    onChange={() => selection.toggle(r.id)}
+                    inputProps={{
+                      'aria-label': `Sélectionner ${r.reference}`,
+                    }}
+                  />
+                </td>
+              )}
+              {config.columns.map((key) => (
+                <td
+                  key={key}
+                  className={
+                    key === 'study' ? 'si-study-title-cell' : undefined
                   }
                 >
-                  Aucune étude ne correspond aux filtres.
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </TableContainer>
-      <TablePagination
-        component="div"
+                  {key === 'study' ? (
+                    <Button
+                      className="si-study-link"
+                      priority="tertiary-no-outline"
+                      onClick={() => onSelect(r.id)}
+                    >
+                      {r.reference} — {r.title}
+                    </Button>
+                  ) : key === 'park' ? (
+                    <>
+                      {r.park}
+                      {r.park_priority && (
+                        <Typography variant="caption" display="block">
+                          {r.park_priority}
+                        </Typography>
+                      )}
+                    </>
+                  ) : key === 'status' ? (
+                    <Badge
+                      small
+                      label={r.status}
+                      tone={
+                        r.status === 'À replanifier' || r.status === 'Bloquée'
+                          ? 'warning'
+                          : r.status === 'Terminée'
+                            ? 'success'
+                            : 'neutral'
+                      }
+                    />
+                  ) : key === 'priority' ? (
+                    <Typography fontWeight={600}>{r.priority}</Typography>
+                  ) : key === 'deadline' ? (
+                    <>
+                      <Typography sx={{ whiteSpace: 'nowrap' }}>
+                        {deadline(r)
+                          ? displayDate(deadline(r)!)
+                          : external
+                            ? 'Non communiquée'
+                            : 'Non planifiée'}
+                      </Typography>
+                      {date.basis === 'effective' && !r.planned_end_date && (
+                        <Typography variant="caption" display="block">
+                          {external
+                            ? 'Date souhaitée · échéance non communiquée'
+                            : 'Date souhaitée · non planifiée'}
+                        </Typography>
+                      )}
+                    </>
+                  ) : key === 'requestedDate' || key === 'communicatedDate' ? (
+                    <Typography variant="body2">
+                      {(
+                        key === 'requestedDate'
+                          ? r.requested_end_date
+                          : r.planned_end_date
+                      )
+                        ? displayDate(
+                            (key === 'requestedDate'
+                              ? r.requested_end_date
+                              : r.planned_end_date)!,
+                          )
+                        : 'Non communiquée'}
+                    </Typography>
+                  ) : key === 'deadlineGap' ? (
+                    <Badge
+                      small
+
+                      tone={
+                        r.deadline_gap == null
+                          ? 'neutral'
+                          : r.deadline_gap > 0
+                            ? 'warning'
+                            : 'success'
+                      }
+                      label={gapLabel(r.deadline_gap ?? null)}
+                    />
+                  ) : key === 'lastCommunication' ? (
+                    <Stack sx={{ minWidth: 180, maxWidth: 260 }}>
+                      <Typography variant="caption">
+                        {r.last_communication_at
+                          ? new Date(
+                              r.last_communication_at,
+                            ).toLocaleDateString('fr-FR')
+                          : 'Aucun commentaire communiqué'}
+                      </Typography>
+                      <Typography variant="body2">
+                        {r.last_communication
+                          ? r.last_communication.slice(0, 140) +
+                            (r.last_communication.length > 140 ? '…' : '')
+                          : ''}
+                      </Typography>
+                    </Stack>
+                  ) : key === 'load' ? (
+                    <>
+                      <Typography fontWeight={600}>
+                        {r.remaining_hours === null
+                          ? 'Reste non estimé'
+                          : `${formatHours(r.remaining_hours)} h restantes`}
+                      </Typography>
+                      <Typography variant="caption">
+                        {formatHours(r.consumed_hours)} h consommées /{' '}
+                        {r.planned_hours === null
+                          ? 'non estimé'
+                          : `${formatHours(r.planned_hours)} h prévues`}
+                      </Typography>
+                    </>
+                  ) : (
+                    text(r, key)
+                  )}
+                </td>
+              ))}
+              {onPoint && (
+                <td>
+                  <Button
+                    onClick={() => onPoint(r.id)}
+                    aria-label={`Pointer ${r.reference}`}
+                  >
+                    Pointer cette étude
+                  </Button>
+                </td>
+              )}
+            </tr>
+          ))}
+          {!ordered.length && (
+            <tr>
+              <td
+                colSpan={
+                  config.columns.length +
+                  (onPoint ? 1 : 0) +
+                  (selection ? 1 : 0)
+                }
+              >
+                Aucune étude ne correspond aux filtres.
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </DsfrTable>
+
+      <Pagination
+        label="Pagination du portefeuille"
+        resultsId={resultsId}
         count={ordered.length}
         page={current}
-        rowsPerPage={size}
-        rowsPerPageOptions={[25, 50, 100]}
-        onPageChange={(_, n) => setPage(n)}
-        onRowsPerPageChange={(e) => {
-          setSize(Number(e.target.value));
+        pageSize={size}
+        onPage={setPage}
+        pageSizeOptions={[25, 50, 100]}
+        onPageSize={(next) => {
+          setSize(next);
           setPage(0);
         }}
-        labelRowsPerPage="Études par page"
-        labelDisplayedRows={({ from, to, count }) =>
-          `${from}–${to} sur ${count}`
-        }
-        getItemAriaLabel={(type) =>
-          type === 'next' ? 'Page suivante' : 'Page précédente'
-        }
       />
     </Paper>
   );

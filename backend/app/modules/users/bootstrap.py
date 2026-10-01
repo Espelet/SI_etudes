@@ -1,3 +1,7 @@
+"""Create the first administrator under the same identity and write-lock rules as user
+management.
+"""
+
 from uuid import uuid4
 
 from sqlalchemy.orm import Session

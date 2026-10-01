@@ -1,3 +1,7 @@
+"""SQLAlchemy persistence mappings for capacity, workload and reporting; schema changes belong in
+Alembic migrations.
+"""
+
 from datetime import date, datetime
 from decimal import Decimal
 from uuid import UUID, uuid4

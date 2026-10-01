@@ -1,3 +1,4 @@
+/** Edit monthly availability percentages while keeping the daily-hour limit distinct. */
 import { Box, Typography } from '@mui/material';
 
 export interface CapacityMonth {
@@ -30,16 +31,19 @@ export function CapacityMonths({
         <Typography>Aucune donnée capacitaire sur ce périmètre.</Typography>
       ) : (
         <table>
+          <caption>
+            Charge et capacité mensuelles par site et spécialité
+          </caption>
           <thead>
             <tr>
-              <th>Site</th>
-              <th>Spécialité</th>
-              <th>Mois</th>
-              <th>Charge (h)</th>
-              <th>Capacité (h)</th>
-              <th>Dépassement (h)</th>
-              <th>Diagnostic</th>
-              {showStudies && <th>Études concernées</th>}
+              <th scope="col">Site</th>
+              <th scope="col">Spécialité</th>
+              <th scope="col">Mois</th>
+              <th scope="col">Charge (h)</th>
+              <th scope="col">Capacité (h)</th>
+              <th scope="col">Dépassement (h)</th>
+              <th scope="col">Diagnostic</th>
+              {showStudies && <th scope="col">Études concernées</th>}
             </tr>
           </thead>
           <tbody>
@@ -52,7 +56,10 @@ export function CapacityMonths({
                 <td>{hours(r.capacity)}</td>
                 <td
                   style={{
-                    color: Number(r.excess_hours) > 0 ? 'error.main' : undefined,
+                    color:
+                      Number(r.excess_hours) > 0
+                        ? 'var(--text-default-error)'
+                        : undefined,
                   }}
                 >
                   {hours(r.excess_hours)}

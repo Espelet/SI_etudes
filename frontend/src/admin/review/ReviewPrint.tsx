@@ -1,3 +1,4 @@
+/** Render a non-interactive external review and selected study annexes for printing. */
 import './reviewPrint.css';
 import { displayDate } from '../project/types';
 import {
@@ -40,7 +41,7 @@ export function ReviewPrint({
       aria-label="Document imprimable"
     >
       <div className="review-cover">
-        <p>SMITer · SI Études</p>
+        <p>SI Études</p>
         <h1>Revue des études clients</h1>
         <p>
           Situation à la date de génération :{' '}
@@ -92,6 +93,7 @@ export function ReviewPrint({
             {label} · {studies.length} étude(s)
           </h2>
           <table>
+            <caption>Études de la revue — {label}</caption>
             <thead>
               <tr>
                 {[
@@ -107,6 +109,7 @@ export function ReviewPrint({
                   'Dernière communication',
                 ].map((label, index) => (
                   <th
+                    scope="col"
                     className={
                       index === 1
                         ? 'study-column'

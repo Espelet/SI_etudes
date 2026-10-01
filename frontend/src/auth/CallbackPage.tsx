@@ -1,3 +1,7 @@
+/**
+ * Complete the OIDC redirect and report callback failures without exposing token
+ * details.
+ */
 import { useEffect, useState } from 'react';
 import { Alert, Container, Typography } from '@mui/material';
 import type { User, UserManager } from 'oidc-client-ts';

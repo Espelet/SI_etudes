@@ -1,3 +1,7 @@
+/**
+ * Resolve effective permissions and expose the matching workspace navigation and role-
+ * test controls.
+ */
 import { WorkspaceNavigation } from '../design-system/WorkspaceNavigation';
 import { SuperClientWorkspace } from './SuperClientWorkspace';
 import { ClientWorkspace } from './ClientWorkspace';
@@ -159,6 +163,7 @@ export function AdminLayout() {
                   { label: 'Exports', to: '/administration/exports' },
                   {
                     label: 'Plan de charges',
+                    group: 'Organisation du travail',
                     to: '/administration/planification',
                   },
                   {
@@ -168,10 +173,12 @@ export function AdminLayout() {
                   { label: 'Pilotage', to: '/administration/pilotage' },
                   {
                     label: 'Contrôle hebdomadaire',
+                    group: 'Organisation du travail',
                     to: '/administration/controle-pointages',
                   },
                   {
                     label: 'Équipe et capacités',
+                    group: 'Organisation du travail',
                     to: '/administration/equipe',
                   },
                   {
@@ -180,6 +187,7 @@ export function AdminLayout() {
                   },
                   {
                     label: 'Aide à l’affectation',
+                    group: 'Organisation du travail',
                     to: '/administration/affectation',
                   },
                 ]}

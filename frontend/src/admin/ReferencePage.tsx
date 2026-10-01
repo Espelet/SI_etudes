@@ -1,3 +1,8 @@
+/**
+ * Render administration forms and lists from the selected reference resource
+ * configuration.
+ */
+import { Checkbox } from '../design-system/components';
 import { useState } from 'react';
 import {
   Alert,
@@ -7,10 +12,8 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  FormControlLabel,
   MenuItem,
   Stack,
-  Switch,
   TextField,
   Typography,
 } from '@mui/material';
@@ -185,14 +188,13 @@ function ReferenceForm({
               name="is_active"
               control={form.control}
               render={({ field }) => (
-                <FormControlLabel
+                <Checkbox
                   label="Actif"
-                  control={
-                    <Switch
-                      checked={field.value}
-                      onChange={(_, value) => field.onChange(value)}
-                    />
-                  }
+                  name={field.name}
+                  checked={field.value}
+                  onBlur={field.onBlur}
+                  ref={field.ref}
+                  onChange={(event) => field.onChange(event.target.checked)}
                 />
               )}
             />
@@ -284,6 +286,10 @@ export function ReferencePage() {
       {data.isError && <Alert severity="error">{data.error.message}</Alert>}
       {data.data && (
         <DataTable
+          caption={
+            resources.find((item) => item.key === resource)?.label ??
+            'Référentiel'
+          }
           rows={data.data.items}
           columns={columns}
           total={data.data.total}

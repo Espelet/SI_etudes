@@ -1,3 +1,7 @@
+"""HTTP routes for document reservations, versions and validation; delegate processing to services
+and preserve response contracts.
+"""
+
 from typing import Literal
 from uuid import UUID
 

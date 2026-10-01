@@ -1,3 +1,4 @@
+/** Manage the authorized association between a study and a client organization. */
 import { useState } from 'react';
 import {
   Alert,

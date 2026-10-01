@@ -1,3 +1,5 @@
+"""Configure Alembic from application settings and load the complete ORM metadata registry."""
+
 from sqlalchemy import create_engine, pool
 
 import app.db.models  # noqa: F401

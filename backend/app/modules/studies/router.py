@@ -1,3 +1,7 @@
+"""HTTP routes for studies, assignments and planning; delegate processing to services and preserve
+response contracts.
+"""
+
 from uuid import UUID
 
 from fastapi import APIRouter, Query

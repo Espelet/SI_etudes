@@ -39,7 +39,7 @@ const inventory = files(path.join(root, 'frontend/src')).sort().map(file => {
   visit(source);
   return { file: path.relative(root, file), elements };
 });
-const dir = path.join(root, 'docs/audit-dsfr');
+const dir = path.join(root, 'docs/front/audit-dsfr');
 fs.mkdirSync(dir, { recursive: true });
 fs.writeFileSync(path.join(dir, 'inventaire-jsx.json'), JSON.stringify(inventory, null, 2) + '\n');
 const quote = s => '"' + String(s).replaceAll('"', '""') + '"';

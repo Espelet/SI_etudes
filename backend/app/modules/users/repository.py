@@ -1,3 +1,7 @@
+"""Database reads and persistence operations for users, roles and permissions, using the caller-
+owned session.
+"""
+
 from uuid import UUID
 
 from sqlalchemy import delete, func, select, text

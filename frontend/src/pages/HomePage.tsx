@@ -1,3 +1,4 @@
+/** Present the service entry point and API availability feedback. */
 import { useQuery } from '@tanstack/react-query';
 import { getHealth } from '../api/health';
 
@@ -11,7 +12,6 @@ export function HomePage() {
     <div className="fr-container fr-py-6w fr-py-md-10w">
       <div className="fr-grid-row fr-grid-row--gutters">
         <div className="fr-col-12 fr-col-md-7">
-          <p className="fr-tag fr-mb-3w">SMITer</p>
           <h1>SI Études</h1>
           <p className="fr-text--lead">
             Plateforme de gestion et de suivi des études.

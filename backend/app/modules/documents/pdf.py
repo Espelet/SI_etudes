@@ -1,3 +1,5 @@
+"""Render structured document snapshots as PDF with external resource loading restricted."""
+
 from typing import cast
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape

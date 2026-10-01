@@ -1,10 +1,15 @@
 import { expect, test, type Page } from "@playwright/test";
 
 async function select(page: Page, label: string, option: string) {
-  await page
-    .getByRole("combobox", { name: new RegExp(`^${label}(?: |$)`) })
-    .click();
-  await page.getByRole("option", { name: option, exact: true }).click();
+  const field = page.getByRole("combobox", {
+    name: new RegExp(`^${label}(?: |$)`),
+  });
+  if (await field.evaluate((element) => element.tagName === "SELECT")) {
+    await field.selectOption({ label: option });
+  } else {
+    await field.click();
+    await page.getByRole("option", { name: option, exact: true }).click();
+  }
 }
 
 test("le Client dépose sans site puis le central oriente la même étude", async ({
@@ -28,18 +33,20 @@ test("le Client dépose sans site puis le central oriente la même étude", asyn
   await page.getByRole("button", { name: "Créer une étude" }).click();
   const dialog = page.locator("form");
   await dialog.getByLabel("Intitulé", { exact: false }).fill(title);
-  await dialog.getByRole("combobox", { name: /Nature de l’étude/ }).click();
-  await page.getByRole("option", { name: "ETO", exact: true }).click();
+  await select(page, "Nature de l’étude", "ETO");
   await dialog
     .getByLabel("Description")
     .fill("Réparer le composant automobile.");
   await select(page, "Parc", "Parc synthétique");
-  await dialog.getByRole("combobox", { name: /Priorité de l’étude/ }).click();
-  await page
-    .getByRole("option")
+  const priority = dialog.getByRole("combobox", {
+    name: "Priorité de l’étude",
+  });
+  const priorityValue = await priority
+    .locator("option")
     .filter({ hasText: /^P[0-9]/ })
     .first()
-    .click();
+    .getAttribute("value");
+  await priority.selectOption(priorityValue!);
   await dialog.getByLabel("Code budgétaire").fill("CLIENT-TEST");
   await dialog.getByLabel("Bénéficiaire").fill("Atelier fictif");
   await dialog.getByLabel("Contact technique").fill("Camille Client");

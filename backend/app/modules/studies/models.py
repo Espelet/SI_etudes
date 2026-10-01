@@ -1,3 +1,7 @@
+"""SQLAlchemy persistence mappings for studies, assignments and planning; schema changes belong in
+Alembic migrations.
+"""
+
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Any

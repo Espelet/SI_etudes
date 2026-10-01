@@ -1,3 +1,7 @@
+"""Verify bearer tokens and enforce effective permissions, including serialized write
+authorization.
+"""
+
 from dataclasses import dataclass
 from uuid import UUID
 
@@ -69,6 +73,8 @@ def authenticate(verifier: TokenVerifier, users: UserRepository, token: str) -> 
 def lock_and_authorize(users: UserRepository, actor: Actor, permission: str) -> None:
     actor.require(permission)
     users.lock_writes()
+    # Recheck after taking the lock: the account or its permissions may have changed
+    # since request authentication. The effective test role never grants extra writes.
     user = users.get(actor.id)
     if user is None or not user.is_active:
         raise DomainError(403, "Compte non habilité ou désactivé")

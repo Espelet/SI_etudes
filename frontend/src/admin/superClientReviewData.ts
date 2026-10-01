@@ -1,3 +1,7 @@
+/**
+ * Derive external review categories and printable selections from client-visible study
+ * fields.
+ */
 import type { ClientStudy } from './ClientWorkspace';
 
 export interface ExternalStudy extends ClientStudy {

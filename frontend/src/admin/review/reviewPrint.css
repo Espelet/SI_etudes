@@ -21,37 +21,21 @@
     height: auto !important;
     overflow: visible !important;
   }
-  body:has(.client-review-modal) > * {
+  body:has(.client-review-modal:not([data-si-page-suspended])) > * {
     display: none !important;
   }
-  body > .client-review-modal {
+  body > .client-review-modal:not([data-si-page-suspended]) {
     display: block !important;
     position: static !important;
     page: clientReview;
   }
-  .client-review-modal > .MuiBackdrop-root,
   .review-screen {
     display: none !important;
   }
-  .client-review-modal .MuiDialog-container {
-    display: block;
-    height: auto;
-  }
-  .client-review-modal .MuiDialog-paper {
-    display: block;
-    position: static;
-    margin: 0;
-    width: 100%;
-    max-width: none;
-    max-height: none;
-    height: auto;
-    overflow: visible;
-    box-shadow: none;
-    border-radius: 0;
-  }
-  .client-review-modal .MuiDialogContent-root {
+  .client-review-modal {
     padding: 0;
-    overflow: visible;
+    max-width: none;
+    min-height: 0;
   }
   .review-print {
     display: block;

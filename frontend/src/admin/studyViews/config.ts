@@ -1,3 +1,7 @@
+/**
+ * Define permitted portfolio columns and filter behavior for each supported user
+ * profile.
+ */
 export type StudyProfile =
   'client' | 'superClient' | 'review' | 'project' | 'local' | 'central';
 export type ColumnKey =

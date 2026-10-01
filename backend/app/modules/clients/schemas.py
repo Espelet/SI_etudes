@@ -1,3 +1,7 @@
+"""Typed request and response contracts for client organizations and external studies, including
+boundary validation.
+"""
+
 from datetime import date, datetime
 from typing import Literal
 from uuid import UUID

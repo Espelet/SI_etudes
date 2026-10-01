@@ -1,3 +1,4 @@
+/** Explain displaced hours and revised completion dates by study and specialty. */
 import {
   Alert,
   Chip,
@@ -47,6 +48,7 @@ export function SimulationDisplacements({
       </Typography>
       <TableContainer>
         <Table size="small" aria-label="Conséquences sur les études déplacées">
+          <caption>Conséquences sur les études déplacées</caption>
           <TableHead>
             <TableRow>
               {[

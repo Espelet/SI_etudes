@@ -1,5 +1,7 @@
+/** Select displayed workload months independently from study deadline filters. */
+import { Input, Button, Message } from '../../design-system/components';
 import { useState } from 'react';
-import { Alert, Button, Stack, TextField, Typography } from '@mui/material';
+import { Stack, Typography } from '@mui/material';
 import { defaultMonthRange, type MonthRange } from './monthRange';
 export function MonthWindow({
   value,
@@ -20,34 +22,22 @@ export function MonthWindow({
     draft.from <= draft.to &&
     index(draft.to) - index(draft.from) < 18;
   return (
-    <Stack gap={1} sx={{ p: 2 }}>
+    <Stack gap={1} sx={{ flex: 1, minWidth: 0 }}>
       <Typography variant="subtitle1">Mois affichés</Typography>
-      <Typography variant="caption">
-        Cadre le graphique et les lignes mensuelles uniquement ; ne modifie ni
-        les études retenues ni leur planification. Jusqu’à 18 mois consécutifs.
-      </Typography>
-      <Stack direction="row" gap={2} flexWrap="wrap">
-        <TextField
-          size="small"
+      <Stack direction="row" gap={2} flexWrap="wrap" alignItems="end">
+        <Input
           type="month"
           label="Premier mois"
           value={draft.from}
           onChange={(e) => setDraft({ ...draft, from: e.target.value })}
-          slotProps={{
-            inputLabel: { shrink: true },
-            htmlInput: { min: defaultMonthRange().from },
-          }}
+          min={defaultMonthRange().from}
         />
-        <TextField
-          size="small"
+        <Input
           type="month"
           label="Dernier mois"
           value={draft.to}
           onChange={(e) => setDraft({ ...draft, to: e.target.value })}
-          slotProps={{
-            inputLabel: { shrink: true },
-            htmlInput: { min: draft.from },
-          }}
+          min={draft.from}
         />
         <Button disabled={!valid} onClick={() => onChange(draft)}>
           Afficher ces mois
@@ -63,13 +53,10 @@ export function MonthWindow({
         </Button>
       </Stack>
       {!valid && (
-        <Alert severity="warning">
+        <Message severity="warning">
           Choisissez une période de 1 à 18 mois, à partir du mois courant.
-        </Alert>
+        </Message>
       )}
-      <Typography variant="caption">
-        Fenêtre affichée : {value.from} → {value.to}
-      </Typography>
     </Stack>
   );
 }

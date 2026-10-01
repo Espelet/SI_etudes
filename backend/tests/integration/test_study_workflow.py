@@ -1,3 +1,5 @@
+from typing import Any, cast
+
 import pytest
 
 from tests.integration.conftest import ApiFixture
@@ -28,17 +30,17 @@ def test_full_review_replanning_block_completion_and_transfer(api: ApiFixture) -
     study = api.create("studies", payload(ctx, section_id=None, responsible_id=None))
     path = f"/api/v1/studies/{study['id']}"
 
-    def put(suffix: str, who: str, body: dict, expected: int = 200):
+    def put(suffix: str, who: str, body: dict[str, Any], expected: int = 200) -> dict[str, Any]:
         r = api.client.put(path + suffix, headers=api.headers(who), json=body)
         assert r.status_code == expected, r.text
-        return r.json()
+        return cast(dict[str, Any], r.json())
 
-    def state(who: str = "central-test"):
+    def state(who: str = "central-test") -> dict[str, Any]:
         r = api.client.get(path + "/workflow", headers=api.headers(who))
         assert r.status_code == 200, r.text
-        return r.json()
+        return cast(dict[str, Any], r.json())
 
-    def approve(who: str):
+    def approve(who: str) -> dict[str, Any]:
         return put("/workflow", who, {"action": "approve", "request_id": state()["pending"]["id"]})
 
     put("/lifecycle", "central", {"action": "validate"})

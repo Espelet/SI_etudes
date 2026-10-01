@@ -6,7 +6,7 @@
 
 ## 1. Principe général
 
-Le SI Études a vocation à constituer l’outil unique de production, de suivi et de pilotage du processus études du SMITer.
+Le SI Études a vocation à constituer l’outil unique de production, de suivi et de pilotage du processus études.
 
 Sa construction repose sur une logique incrémentale par profil utilisateur. La donnée métier est produite et mise à jour au niveau du responsable de projet, au plus près de la réalisation de l’étude. Elle est ensuite consolidée automatiquement afin d’alimenter les fonctions de pilotage du chef de section, du chef de bureau d’études, du pilote local puis du pilote central.
 
@@ -416,7 +416,7 @@ Le SI doit permettre :
 
 # 5. Profil « Pilote central du processus Études »
 
-Le pilote central doit disposer d’une vision consolidée de l’ensemble du processus études du SMITer.
+Le pilote central doit disposer d’une vision consolidée de l’ensemble du processus études.
 
 Il agit également en tant qu’**administrateur fonctionnel du SI Études**. À ce titre, il assure la gestion des utilisateurs, l’attribution des profils et le contrôle des droits fonctionnels associés à chaque profil.
 
@@ -424,7 +424,7 @@ Il agit également en tant qu’**administrateur fonctionnel du SI Études**. À
 
 ### PC-01 – Portefeuille central
 
-Le SI doit permettre de visualiser en temps réel l’ensemble du portefeuille d’études des différents sites du SMITer.
+Le SI doit permettre de visualiser en temps réel l’ensemble du portefeuille d’études des différents sites.
 
 Le pilote central doit notamment pouvoir filtrer et analyser les études selon :
 
@@ -451,7 +451,7 @@ Le pilote central doit pouvoir :
 
 ---
 
-## 5.2. Plan de charges SMITer
+## 5.2. Plan de charges consolidé
 
 ### PC-02 – Planification capacitaire
 
@@ -526,14 +526,14 @@ Ces indicateurs doivent être produits à partir des données opérationnelles d
 
 ### PC-05 – Relation client-fournisseur
 
-Le SI doit permettre d’objectiver et de tracer le dialogue entre le SMITer et la SIMMT.
+Le SI doit permettre d’objectiver et de tracer le dialogue entre les services chargés des études et la SIMMT.
 
 Il doit notamment permettre de partager ou restituer :
 
 * les expressions de besoin ;
 * les priorités ;
 * le parc concerné ;
-* la capacité du SMITer à prendre en compte une étude ;
+* la capacité des services chargés des études à prendre en compte une étude ;
 * le site susceptible de la réaliser ;
 * la date prévisionnelle de réalisation ;
 * son état d’avancement ;
@@ -545,7 +545,7 @@ Il doit notamment permettre de partager ou restituer :
 
 ### PC-06 – Export CSV de l’ensemble des données du SI Études
 
-Le pilote central doit pouvoir **extraire l’ensemble des données du SI Études au format CSV**, sur l’ensemble des sites et du portefeuille d’études du SMITer.
+Le pilote central doit pouvoir **extraire l’ensemble des données du SI Études au format CSV**, sur l’ensemble des sites et du portefeuille d’études.
 
 L’export doit notamment couvrir :
 
@@ -670,7 +670,7 @@ L’export doit porter sur les données sources et ne pas être limité aux seul
 
 Cette fonction doit contribuer à garantir :
 
-* la maîtrise de la donnée par le SMITer ;
+* la maîtrise de la donnée par les services chargés des études ;
 * la possibilité de réaliser des analyses complémentaires hors du SI ;
 * la réversibilité et la portabilité des données ;
 * l’absence de dépendance à un outil propriétaire pour l’accès aux données métier.
@@ -686,7 +686,7 @@ Afin de maîtriser le périmètre fonctionnel et de disposer rapidement d’un p
 | **V1 – Socle opérationnel**           | Gestion des utilisateurs et des profils, attribution des droits par le pilote central, administration des référentiels et priorités des parcs, gestion des études, pointage des heures, portefeuille individuel, parc concerné, suivi charge consommée / reste à charge | Mettre en place le socle d’administration et la donnée opérationnelle dans le SI                                                                     |
 | **V2 – Production métier et atelier** | Fiche étude enrichie, numérotation documentaire, génération documentaire, circuits de validation, onglet atelier, consultation de la gamme opératoire et saisie des contrôles                                                                                           | Remplacer les fonctions métier actuellement assurées par Access et rendre le dossier de réparation et de contrôle directement exploitable en atelier |
 | **V3 – Pilotage local**               | Plan de charges, indicateurs locaux, gestion capacitaire, aide à l’affectation, pilotage par parc, export CSV du périmètre local                                                                                                                                        | Donner aux chefs de section et BE les moyens de piloter leur production et d’exploiter librement leurs données                                       |
-| **V4 – Pilotage central**             | Consolidation multi-sites, MACAP, simulations, priorisation par étude et par parc, indicateurs P1, export CSV de l’ensemble des données                                                                                                                                 | Donner à l’EM SMITer une vision consolidée, une capacité d’aide à la décision et la maîtrise complète des données                                    |
+| **V4 – Pilotage central**             | Consolidation multi-sites, MACAP, simulations, priorisation par étude et par parc, indicateurs P1, export CSV de l’ensemble des données                                                                                                                                 | Donner au pilotage central une vision consolidée, une capacité d’aide à la décision et la maîtrise complète des données                                    |
 | **V5 – Intégration SI**               | Interfaces PMI, échanges SIMMT, QlikSense et autres SI nécessaires                                                                                                                                                                                                      | Supprimer les doubles saisies et intégrer le SI Études dans l’écosystème MCO-T                                                                       |
 
 ---

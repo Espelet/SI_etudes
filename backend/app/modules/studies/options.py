@@ -1,3 +1,5 @@
+"""Build study-form reference choices restricted to the actor’s authorized scope."""
+
 from uuid import UUID
 
 from pydantic import BaseModel

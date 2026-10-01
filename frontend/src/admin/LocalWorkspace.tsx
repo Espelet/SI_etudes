@@ -1,3 +1,7 @@
+/**
+ * Organize local pilot and section-chief views using their distinct effective
+ * permissions.
+ */
 import { WorkspaceNavigation } from '../design-system/WorkspaceNavigation';
 import { SiteAssignmentWorkspace } from './SiteAssignmentWorkspace';
 import { ExportWorkspace } from './ExportWorkspace';
@@ -48,6 +52,7 @@ export function LocalWorkspace({
             ? [
                 {
                   label: 'Plan de charges',
+                  group: 'Organisation du travail',
                   to: '/administration/planification',
                 },
               ]
@@ -59,12 +64,19 @@ export function LocalWorkspace({
             ? [
                 {
                   label: 'Contrôle hebdomadaire',
+                  group: 'Organisation du travail',
                   to: '/administration/controle-pointages',
                 },
               ]
             : []),
           ...(teamAccess && !central
-            ? [{ label: 'Équipe et capacités', to: '/administration/equipe' }]
+            ? [
+                {
+                  label: 'Équipe et capacités',
+                  group: 'Organisation du travail',
+                  to: '/administration/equipe',
+                },
+              ]
             : []),
           ...(!central
             ? [{ label: 'Documents', to: '/administration/documents' }]
@@ -79,6 +91,7 @@ export function LocalWorkspace({
             : [
                 {
                   label: 'Aide à l’affectation',
+                  group: 'Organisation du travail',
                   to: '/administration/affectation',
                 },
               ]),

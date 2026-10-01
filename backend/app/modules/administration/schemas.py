@@ -1,3 +1,7 @@
+"""Typed request and response contracts for administration and reference data, including boundary
+validation.
+"""
+
 from datetime import datetime
 from uuid import UUID
 

@@ -1,3 +1,7 @@
+"""HTTP routes for capacity, workload and reporting; delegate processing to services and preserve
+response contracts.
+"""
+
 from datetime import date
 from typing import Annotated
 from uuid import UUID

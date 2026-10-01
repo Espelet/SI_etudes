@@ -85,18 +85,15 @@ it('dépose le besoin et le parc sans site ni champs réservés aux pilotes', as
       target: { value },
     });
   }
-  fireEvent.mouseDown(
-    screen.getByRole('combobox', { name: /Nature de l’étude/ }),
-  );
-  fireEvent.click(await screen.findByRole('option', { name: 'ETO' }));
-  fireEvent.mouseDown(screen.getByRole('combobox', { name: /Parc/ }));
-  fireEvent.click(
-    await screen.findByRole('option', { name: 'Parc automobile' }),
-  );
-  fireEvent.mouseDown(
-    screen.getByRole('combobox', { name: /Priorité de l’étude/ }),
-  );
-  fireEvent.click(await screen.findByRole('option', { name: 'Normale' }));
+  for (const [label, value] of [
+    ['Nature de l’étude', 'ETO'],
+    ['Parc', 'park'],
+    ['Priorité de l’étude', 'priority'],
+  ]) {
+    fireEvent.change(screen.getByRole('combobox', { name: label }), {
+      target: { value },
+    });
+  }
   fireEvent.click(screen.getByRole('button', { name: 'Créer l’étude' }));
   await waitFor(() =>
     expect(api).toHaveBeenCalledWith(

@@ -48,3 +48,196 @@ a.MuiButtonBase-root {
     display: none;
   }
 }
+
+/* Composition only: colours, dimensions and states come from the DSFR package. */
+.si-field {
+  min-width: 0;
+  margin-bottom: 0;
+  flex: 1;
+}
+.si-table {
+  margin: 0;
+}
+.si-table .fr-table__content {
+  overflow: auto;
+}
+.si-table--fixed-header thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background-color: var(--background-contrast-grey);
+}
+.si-table tbody tr:hover {
+  background-color: var(--background-alt-grey-hover);
+}
+.si-study-title-cell {
+  min-width: 15rem;
+  max-width: 25rem;
+}
+.si-study-link {
+  text-align: left;
+  justify-content: flex-start;
+}
+.si-tabs .fr-tabs__panel:not(.fr-tabs__panel--selected) {
+  display: none;
+}
+/* The DSFR runtime normally computes a fixed height. React panels remain in flow. */
+.si-tabs {
+  height: auto;
+}
+.si-tabs .fr-tabs__panel--selected {
+  position: relative;
+  transform: none;
+}
+.si-modal > .fr-container {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+.si-modal .fr-modal__body {
+  pointer-events: auto;
+}
+.si-filter-trigger {
+  min-width: 0;
+  white-space: nowrap;
+}
+
+/* React controls disclosure; hidden submenus never retain focusable children. */
+.si-navigation-menu[hidden] {
+  display: none;
+}
+.si-navigation .fr-nav__item {
+  position: relative;
+}
+.si-navigation .fr-nav__btn {
+  font-size: 0.875rem;
+}
+.si-navigation-menu {
+  z-index: 10;
+}
+.si-pagination {
+  padding: 1rem;
+}
+.si-pagination .fr-select-group {
+  max-width: 12rem;
+}
+.si-pagination .fr-pagination__list > li {
+  display: flex;
+}
+.si-table [id]:focus-visible {
+  outline: 2px solid var(--border-active-blue-france);
+  outline-offset: -2px;
+}
+
+[data-si-page-suspended] {
+  display: none !important;
+}
+.si-detail-view {
+  min-height: 100vh;
+  background: var(--background-default-grey);
+}
+.si-detail-header {
+  border-bottom: 1px solid var(--border-default-grey);
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+}
+.si-detail-view h1:focus-visible {
+  outline: 2px solid var(--border-active-blue-france);
+  outline-offset: 4px;
+}
+
+.si-chart {
+  margin: 0;
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--border-default-grey);
+}
+.si-chart-legend {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.si-chart-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.si-chart-legend span {
+  display: inline-block;
+  width: 1.5rem;
+  height: 0.75rem;
+}
+.si-chart-legend .si-chart-capacity {
+  height: 0;
+  border-top: 3px dashed;
+}
+.si-chart svg {
+  background: #fff;
+  color: #161616;
+}
+.si-chart svg text {
+  fill: currentColor;
+}
+.si-chart-alternative {
+  overflow-x: auto;
+  scroll-margin-top: 1rem;
+}
+.si-chart-scroll:focus-visible,
+.si-chart-alternative:focus-visible {
+  outline: 2px solid var(--border-active-blue-france);
+}
+
+.si-simulation-details {
+  border-top: 1px solid var(--border-default-grey);
+  padding: 1rem 0;
+}
+.si-simulation-details > summary {
+  cursor: pointer;
+  color: var(--text-action-high-blue-france);
+  font-weight: 700;
+  padding: 0.5rem;
+}
+.si-simulation-details > summary:focus-visible {
+  outline: 2px solid var(--border-active-blue-france);
+}
+
+/* Study details use the panel width, not the viewport, to choose their layout. */
+.si-study-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+.si-study-primary,
+.si-study-secondary {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.si-chart-month-hit {
+  cursor: pointer;
+}
+.si-chart-month-hit:hover {
+  stroke: var(--border-action-high-blue-france);
+  stroke-width: 2;
+}
+
+.si-indicator-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.si-indicator-table th,
+.si-indicator-table td {
+  text-align: left;
+  padding: 0.5rem;
+  border-bottom: 1px solid var(--border-default-grey);
+}
+.si-indicator-bar {
+  display: inline-block;
+  height: 0.7rem;
+  margin-right: 0.5rem;
+  background: var(--background-action-high-blue-france);
+}

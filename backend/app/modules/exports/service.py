@@ -1,3 +1,5 @@
+"""Coordinate validation, permissions and domain operations for permission-scoped data exports."""
+
 import io
 from datetime import UTC, date, datetime
 from decimal import Decimal

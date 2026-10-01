@@ -6,7 +6,7 @@ from app.modules.planning.capacity_analysis import CapacityMonth
 from app.modules.planning.simulation_allocation import allocate
 
 
-def test_priority_replaces_load_and_postpones_without_increasing_overloaded_month():
+def test_priority_replaces_load_and_postpones_without_increasing_overloaded_month() -> None:
     site, skill = uuid4(), uuid4()
     rows = [
         CapacityMonth(
@@ -37,7 +37,7 @@ def test_priority_replaces_load_and_postpones_without_increasing_overloaded_mont
     assert sum(r.load for r in result) + 20 == sum(r.load for r in rows) + 40
 
 
-def test_equal_priority_is_protected_and_free_capacity_is_used_first():
+def test_equal_priority_is_protected_and_free_capacity_is_used_first() -> None:
     row = CapacityMonth(
         site_id=uuid4(),
         site="Site",

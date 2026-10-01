@@ -74,7 +74,7 @@ transverse doit être répercutée dans toutes les fiches touchées.
 
 La base provient du [CDCF historique](../CDCF.md), de la [roadmap](../ROADMAP.md),
 des [permissions](../PERMISSIONS.md), des [ADR](../adr/), des [évolutions du
-frontend](../FRONT_PILOTE_CENTRAL.md) et des décisions utilisateur pendant le POC.
+frontend](../front/FRONT_PILOTE_CENTRAL.md) et des décisions utilisateur pendant le POC.
 Les corrections récentes priment sur les descriptions historiques devenues caduques.
 Les écarts structurants sont listés dans le socle commun plutôt que tranchés implicitement.
 

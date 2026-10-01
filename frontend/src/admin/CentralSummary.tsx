@@ -1,3 +1,4 @@
+/** Present central portfolio counters and consolidated study indicators. */
 import type { MonthRange } from './studyViews/monthRange';
 import { useState } from 'react';
 import {
@@ -63,6 +64,7 @@ function SiteMatrix({ rows, plan }: { rows: SiteAnalysis[]; plan: boolean }) {
           sx={{ maxHeight: 520 }}
         >
           <Table stickyHeader size="small" aria-label="Sites et spécialités">
+            <caption>Sites et spécialités</caption>
             <TableHead>
               <TableRow>
                 <TableCell
@@ -150,10 +152,14 @@ function SiteMatrix({ rows, plan }: { rows: SiteAnalysis[]; plan: boolean }) {
 
 export function CentralSummary({
   report,
+  sortBy,
   plan,
   monthRange,
+  updatedAt,
 }: {
   monthRange?: MonthRange;
+  sortBy?: 'speciality' | 'site';
+  updatedAt?: number;
   report: Report;
   plan: boolean;
 }) {
@@ -161,11 +167,9 @@ export function CentralSummary({
     <Stack gap={3}>
       {plan && (
         <>
-          <Typography variant="body2">
-            Charge et capacité mensuelles en heures. Les filtres parc/nature
-            limitent la charge observée ; la capacité reste celle du périmètre.
-          </Typography>
           <LoadHeatmap
+            sortBy={sortBy}
+            updatedAt={updatedAt}
             rows={report.capacity_months ?? []}
             studies={report.studies}
             monthRange={monthRange}
@@ -177,10 +181,7 @@ export function CentralSummary({
       )}
       <Box component="details">
         <summary>Répartition par parc et nature d’étude</summary>
-        <Typography variant="caption">
-          Totaux sur l’horizon complet des études retenues, indépendamment des
-          mois affichés sur la carte.
-        </Typography>
+
         <Stack gap={2} sx={{ mt: 2 }}>
           {(
             [
@@ -189,9 +190,9 @@ export function CentralSummary({
             ] as const
           ).map(([title, rows]) => (
             <Box key={title}>
-              <Typography variant="h6">{title}</Typography>
               <TableContainer>
                 <Table size="small" aria-label={title}>
+                  <caption>{title}</caption>
                   <TableHead>
                     <TableRow>
                       <TableCell>Site</TableCell>

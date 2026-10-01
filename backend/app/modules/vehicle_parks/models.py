@@ -1,3 +1,7 @@
+"""SQLAlchemy persistence mappings for vehicle parks and their priority; schema changes belong in
+Alembic migrations.
+"""
+
 from enum import StrEnum
 
 from sqlalchemy import Enum as SqlEnum

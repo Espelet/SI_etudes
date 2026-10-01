@@ -1,3 +1,7 @@
+"""Import ORM mappings so Alembic sees the full model registry, including otherwise
+unused imports.
+"""
+
 # Import all models so Alembic sees the complete metadata.
 from app.modules.administration.models import AuditLog
 from app.modules.clients.models import ClientCommunication, ClientOrganization

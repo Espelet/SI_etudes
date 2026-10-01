@@ -1,3 +1,6 @@
+/**
+ * Edit Monday–Friday activity cells and save the complete week with concurrency checks.
+ */
 import { Fragment, useEffect, useState } from 'react';
 import {
   Alert,
@@ -205,6 +208,7 @@ export function WeeklyGrid({
           aria-label="Pointage hebdomadaire"
           sx={{ minWidth: 900 }}
         >
+          <caption>Pointage hebdomadaire</caption>
           <TableHead>
             <TableRow>
               <TableCell sx={{ ...sticky, zIndex: 3 }}>

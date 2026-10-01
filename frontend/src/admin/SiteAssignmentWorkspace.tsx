@@ -1,3 +1,4 @@
+/** Collect an unsaved study need and request read-only site comparison simulations. */
 import { useState } from 'react';
 import {
   Alert,
@@ -308,7 +309,12 @@ function SitePreviewForm() {
         <LinearProgress aria-label="Comparaison en cours" />
       )}
       {preview.error && <Alert severity="error">{preview.error.message}</Alert>}
-      {preview.data && <SimulationResults result={preview.data} />}
+      {preview.data && (
+        <SimulationResults
+          result={preview.data}
+          updatedAt={preview.submittedAt}
+        />
+      )}
     </Stack>
   );
 }

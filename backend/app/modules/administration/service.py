@@ -1,3 +1,7 @@
+"""Coordinate validation, permissions and domain operations for administration and
+reference data.
+"""
+
 from uuid import UUID
 
 from sqlalchemy.exc import IntegrityError

@@ -1,3 +1,7 @@
+"""Database reads and persistence operations for administration and reference data, using the
+caller-owned session.
+"""
+
 from typing import cast
 from uuid import UUID
 

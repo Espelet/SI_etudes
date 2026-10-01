@@ -1,3 +1,5 @@
+"""Expose public OIDC discovery settings; never return credentials or signing secrets."""
+
 from typing import cast
 
 from fastapi import APIRouter, Request

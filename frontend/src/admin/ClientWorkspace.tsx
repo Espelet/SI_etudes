@@ -1,6 +1,11 @@
+/**
+ * Present the external client portfolio, intake form and study details without internal
+ * workload fields.
+ */
+import { DetailView } from '../design-system/components';
 import { WorkspaceNavigation } from '../design-system/WorkspaceNavigation';
 import { useState } from 'react';
-import { Alert, Button, Drawer, Paper, Stack, Typography } from '@mui/material';
+import { Alert, Paper, Stack, Typography } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
 import { useApi } from './api';
 import { StudyList } from './StudyList';
@@ -111,13 +116,13 @@ export function ClientWorkspace() {
           )}
         </>
       )}
-      <Drawer
-        anchor="right"
+      <DetailView
         open={!!selected}
+        title="Fiche étude"
+        hideTitle
+        backLabel="Fermer la fiche"
         onClose={() => setSelected(null)}
-        slotProps={{ paper: { sx: { width: { xs: '95vw', sm: 820 }, p: 2 } } }}
       >
-        <Button onClick={() => setSelected(null)}>Fermer la fiche</Button>
         <Paper variant="outlined" sx={{ p: 2 }}>
           {detail.error && (
             <Alert severity="error">{detail.error.message}</Alert>
@@ -125,7 +130,7 @@ export function ClientWorkspace() {
           {detail.isPending && <Typography>Chargement…</Typography>}
           {detail.data && <ClientStudyDetails study={detail.data} />}
         </Paper>
-      </Drawer>
+      </DetailView>
     </Stack>
   );
 }

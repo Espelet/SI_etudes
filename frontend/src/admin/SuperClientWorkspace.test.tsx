@@ -115,7 +115,7 @@ it('sélectionne une vue filtrée, génère une revue datée et exporte les mêm
   fireEvent.click(
     screen.getByRole('button', { name: 'Préparer la revue (1)' }),
   );
-  const dialog = await screen.findByRole('dialog', {
+  const dialog = await screen.findByRole('main', {
     name: 'Revue des études clients',
   });
   expect(within(dialog).getByText('1 études sélectionnées')).toBeVisible();
@@ -149,6 +149,6 @@ it('affiche un refus serveur au lieu de produire une revue périmée', async () 
   );
   expect(await screen.findByText('Sélection périmée')).toBeVisible();
   expect(
-    screen.queryByRole('dialog', { name: 'Revue des études clients' }),
+    screen.queryByRole('main', { name: 'Revue des études clients' }),
   ).toBeNull();
 });

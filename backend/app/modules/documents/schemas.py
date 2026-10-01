@@ -1,3 +1,7 @@
+"""Typed request and response contracts for document reservations, versions and validation,
+including boundary validation.
+"""
+
 from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID

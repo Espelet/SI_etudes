@@ -1,3 +1,5 @@
+"""Coordinate validation, permissions and domain operations for service availability."""
+
 from app.modules.health.repository import HealthRepository
 from app.modules.health.schemas import HealthResponse
 

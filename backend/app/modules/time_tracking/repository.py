@@ -1,3 +1,7 @@
+"""Database reads and persistence operations for activity categories and time entries, using the
+caller-owned session.
+"""
+
 from datetime import date
 from decimal import Decimal
 from uuid import UUID
@@ -55,3 +59,30 @@ class TimeRepository:
                     TimeEntry.study_id == study_id
                 )
             ) or Decimal(0)
+
+    def summary_rows(
+        self,
+        user_id: UUID,
+        section_id: UUID | None,
+        start_date: date | None,
+        end_date: date | None,
+    ) -> list[tuple[str | None, Decimal]]:
+        """Aggregate hours and category labels together, without per-category queries."""
+        query = (
+            select(ActivityCategory.label, func.sum(TimeEntry.hours))
+            .select_from(TimeEntry)
+            .outerjoin(ActivityCategory, ActivityCategory.id == TimeEntry.category_id)
+            .where(TimeEntry.user_id == user_id)
+            .group_by(TimeEntry.category_id, ActivityCategory.label)
+        )
+        # Keep non-study activities in the section view, as in the entry list.
+        if section_id is not None:
+            query = query.where(
+                TimeEntry.study_id.is_(None)
+                | TimeEntry.study_id.in_(select(Study.id).where(Study.section_id == section_id))
+            )
+        if start_date:
+            query = query.where(TimeEntry.entry_date >= start_date)
+        if end_date:
+            query = query.where(TimeEntry.entry_date <= end_date)
+        return [(label, hours) for label, hours in self.session.execute(query)]

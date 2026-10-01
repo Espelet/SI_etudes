@@ -1,3 +1,7 @@
+"""Database reads and persistence operations for permission-scoped data exports, using the caller-
+owned session.
+"""
+
 from typing import Any
 from uuid import UUID
 

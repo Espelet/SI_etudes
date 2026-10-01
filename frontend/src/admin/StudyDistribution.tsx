@@ -1,12 +1,7 @@
+/** Edit the study’s specialty percentages and submit them through the authorized API. */
+import { Select, Input, Message, Button } from '../design-system/components';
 import { useState } from 'react';
-import {
-  Alert,
-  Button,
-  MenuItem,
-  Stack,
-  TextField,
-  Typography,
-} from '@mui/material';
+import { Stack, Typography } from '@mui/material';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApi } from './api';
 
@@ -87,8 +82,7 @@ export function StudyDistribution({
           </Typography>
           {draft.map((s, i) => (
             <Stack key={i} direction="row" gap={1}>
-              <TextField
-                select
+              <Select
                 required
                 label={`Spécialité ${i + 1}`}
                 value={s.skill_id}
@@ -103,17 +97,19 @@ export function StudyDistribution({
                 }
               >
                 {skills.map((k) => (
-                  <MenuItem key={k.id} value={k.id}>
+                  <option key={k.id} value={k.id}>
                     {k.label}
-                  </MenuItem>
+                  </option>
                 ))}
-              </TextField>
-              <TextField
+              </Select>
+              <Input
                 required
                 type="number"
                 label={`Pourcentage ${i + 1}`}
                 value={s.percentage}
-                slotProps={{ htmlInput: { min: 0, max: 100, step: '0.01' } }}
+                min={0}
+                max={100}
+                step="0.01"
                 onChange={(e) =>
                   setDraft(
                     draft.map((item, index) =>
@@ -129,11 +125,13 @@ export function StudyDistribution({
           <Typography>
             Total : {draft.reduce((n, s) => n + Number(s.percentage), 0)} %
           </Typography>
-          {save.error && <Alert severity="error">{save.error.message}</Alert>}
-          {save.isSuccess && (
-            <Alert severity="success">Ventilation enregistrée</Alert>
+          {save.error && (
+            <Message severity="error">{save.error.message}</Message>
           )}
-          <Button type="submit" disabled={!valid || save.isPending}>
+          {save.isSuccess && (
+            <Message severity="success">Ventilation enregistrée</Message>
+          )}
+          <Button type="submit" busy={save.isPending} disabled={!valid}>
             Enregistrer la ventilation
           </Button>
         </Stack>

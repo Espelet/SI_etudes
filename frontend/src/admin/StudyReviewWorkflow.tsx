@@ -1,3 +1,7 @@
+/**
+ * Expose the server-provided proposal/review actions and their contextual confirmation
+ * fields.
+ */
 import { useState } from 'react';
 import {
   Alert,
@@ -8,9 +12,6 @@ import {
   Stack,
   TextField,
   Typography,
-  Accordion,
-  AccordionSummary,
-  AccordionDetails,
 } from '@mui/material';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useApi } from './api';
@@ -312,11 +313,11 @@ export function StudyReviewWorkflow({
           </Alert>
         )}
         {save.error && <Alert severity="error">{save.error.message}</Alert>}
-        <Accordion>
-          <AccordionSummary>
+        <section>
+          <Typography component="h3" variant="h6" sx={{ my: 2 }}>
             Historique des propositions et décisions
-          </AccordionSummary>
-          <AccordionDetails>
+          </Typography>
+          <div>
             <Stack gap={1}>
               {data.history
                 .slice()
@@ -353,8 +354,8 @@ export function StudyReviewWorkflow({
                   </Paper>
                 ))}
             </Stack>
-          </AccordionDetails>
-        </Accordion>
+          </div>
+        </section>
       </Stack>
     </Paper>
   );

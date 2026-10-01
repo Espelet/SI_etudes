@@ -1,4 +1,4 @@
-Tu travailles sur la création du **SI Études du SMITer**.
+Tu travailles sur la création du **SI Études**.
 
 Le projet doit être développé de manière incrémentale, conformément aux documents de référence présents dans le dépôt.
 

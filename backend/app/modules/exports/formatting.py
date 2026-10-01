@@ -1,3 +1,5 @@
+"""Serialize structured export values into interoperable CSV cells and tables."""
+
 import csv
 import io
 import json

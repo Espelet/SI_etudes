@@ -1,3 +1,4 @@
+import * as palette from '../design-system/charts/palette';
 vi.mock('./StudyReviewWorkflow', () => ({ StudyReviewWorkflow: () => null }));
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { expect, it, vi, beforeEach, afterEach } from 'vitest';
@@ -131,7 +132,9 @@ it('distingue capacité nulle, absence et charge incertaine sans taux infini', (
   button.focus();
   expect(button).toHaveFocus();
   fireEvent.click(button);
-  expect(screen.getByRole('alert')).toHaveTextContent('disponibilité certaine');
+  expect(screen.getByRole('alert')).toHaveTextContent(
+    'disponibilité incertaine',
+  );
   expect(screen.queryByText(/Infinity|NaN/)).toBeNull();
 });
 it('présente un état vide explicite', () => {
@@ -183,4 +186,59 @@ it('cadre les mois affichés sans changer les valeurs de charge des cellules', (
   expect(
     screen.getByRole('button', { name: /Site A · Mécanique · oct/ }),
   ).toHaveTextContent('42 %');
+});
+
+it('change le mois depuis la barre et le clavier sans recalculer la grille inchangée', () => {
+  const color = vi.spyOn(palette, 'heatColor');
+  render(<LoadHeatmap rows={[row, { ...row, month: '2026-10-01' }]} />);
+  const initialCalls = color.mock.calls.length;
+  const opener = screen.getByRole('button', {
+    name: /Site A · Mécanique · sept/,
+  });
+  opener.focus();
+  fireEvent.click(opener);
+  expect(color.mock.calls.length).toBe(initialCalls);
+  const bars = document.querySelectorAll('.si-chart-month-hit');
+  fireEvent.click(bars[1]);
+  expect(
+    screen.getByRole('heading', { name: /Études concernées — oct/ }),
+  ).toBeVisible();
+  const monthButtons = screen.getByRole('group', {
+    name: 'Choisir le mois du graphique',
+  });
+  fireEvent.click(within(monthButtons).getByRole('button', { name: /sept/ }));
+  expect(
+    screen.getByRole('heading', { name: /Études concernées — sept/ }),
+  ).toBeVisible();
+  const studies = screen.getByRole('table', {
+    name: 'Études du mois sélectionné',
+  });
+  const totals = screen.getByRole('table', {
+    name: 'Valeurs de l’histogramme',
+  });
+  expect(
+    studies.compareDocumentPosition(totals) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Fermer le graphique' }));
+  expect(color.mock.calls.length).toBe(initialCalls);
+  expect(opener).toHaveFocus();
+  color.mockRestore();
+});
+
+it('ordonne les lignes par site quand ce tri est demandé', () => {
+  render(
+    <LoadHeatmap
+      sortBy="site"
+      rows={[
+        { ...row, site: 'Site Z', speciality: 'Électronique' },
+        { ...row, site_id: 'b', site: 'Site A', speciality: 'Mécanique' },
+      ]}
+    />,
+  );
+  const table = screen.getByRole('table', {
+    name: 'Carte de chaleur mensuelle',
+  });
+  expect(within(table).getAllByRole('rowheader')[0]).toHaveTextContent(
+    'Site A',
+  );
 });

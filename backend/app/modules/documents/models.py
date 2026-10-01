@@ -1,3 +1,7 @@
+"""SQLAlchemy persistence mappings for document reservations, versions and validation; schema
+changes belong in Alembic migrations.
+"""
+
 from datetime import datetime
 from uuid import UUID, uuid4
 

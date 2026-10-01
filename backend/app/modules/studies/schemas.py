@@ -1,3 +1,7 @@
+"""Typed request and response contracts for studies, assignments and planning, including boundary
+validation.
+"""
+
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal

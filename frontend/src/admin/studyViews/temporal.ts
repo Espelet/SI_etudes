@@ -1,3 +1,7 @@
+/**
+ * Interpret portfolio deadline filters consistently for absent dates and period
+ * boundaries.
+ */
 export type DateMode =
   | 'all'
   | 'year'

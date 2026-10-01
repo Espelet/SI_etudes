@@ -1,3 +1,7 @@
+"""HTTP routes for client organizations and external studies; delegate processing to services and
+preserve response contracts.
+"""
+
 from typing import Annotated
 from uuid import UUID
 

@@ -17,7 +17,7 @@ et opération de migration dans les deux sens. Il est reproductible avec :
 
 ```sh
 cd backend
-.venv/bin/python -m app.audit_schema --output ../docs/audit/schema-declare.json
+.venv/bin/python -m app.audit_schema --output ../docs/backend/audit/schema-declare.json
 ```
 
 Il s’agit d’une analyse statique exhaustive des objets déclarés, pas de la preuve

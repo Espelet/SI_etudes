@@ -1,4 +1,4 @@
-# ROADMAP – SI ÉTUDES SMITer
+# ROADMAP – SI ÉTUDES
 
 ## Correction 0027 — propositions et validations d’étude
 
@@ -19,7 +19,7 @@ Migration 0025 et recette : [ADR 0005](adr/0005-study-intake.md).
 
 ## 1. Objet du document
 
-Cette roadmap organise le développement incrémental du **SI Études du SMITer**, plateforme web destinée à remplacer progressivement les fonctions actuellement assurées par la base Access, à compléter ou remplacer le périmètre SMITer de GAEL, et à fournir un outil de pilotage métier adapté à la maîtrise d’œuvre.
+Cette roadmap organise le développement incrémental du **SI Études**, plateforme web destinée à remplacer progressivement les fonctions actuellement assurées par la base Access, à compléter ou remplacer le périmètre de gestion des études de GAEL, et à fournir un outil de pilotage métier adapté à la maîtrise d’œuvre.
 
 Le développement est organisé par **batches fonctionnels successifs**. Chaque batch constitue un périmètre fermé, devant être développé, testé et validé avant d’engager le suivant.
 
@@ -145,6 +145,12 @@ Les règles suivantes s’appliquent à tous les batches.
 - ne pas effectuer de refactoring massif hors périmètre ;
 - ne pas introduire de nouvelle dépendance sans justification ;
 - ne pas créer d’architecture microservices.
+
+Pour les évolutions d'interface, documenter le besoin, le parcours, les
+wireframes, les règles de composants, la maquette, la recette et le lien vers
+l'implémentation selon la [méthode frontend](front/METHODE.md). Le
+[dossier pilote central](front/pilote-central/README.md) est la première base
+reconstituée à partir du POC ; sa validation métier reste à conduire.
 
 ## 3.2. Données
 
@@ -973,7 +979,7 @@ Détail et recette : [BATCH_10.md](BATCH_10.md).
 # 16. BATCH 11 – Export CSV complet
 
 Implémentation des deux objectifs : [BATCH_11.md](BATCH_11.md), exports et
-[audit de rationalisation](audit/RATIONALISATION.md). Migrations 0022/0023.
+[audit de rationalisation](backend/audit/RATIONALISATION.md). Migrations 0022/0023.
 Recette PostgreSQL/E2E et collecte réelle du catalogue à confirmer.
 
 ## Branche
@@ -1638,7 +1644,7 @@ transfert n’est prévu dans le périmètre actuel.
 Trois vues Mon pointage / Mes études / Mon activité ; grille hebdomadaire lundi–vendredi
 avec totaux, sauvegarde atomique et état du contrôle, portefeuille compact et historique
 mensuel. Aucun nouveau batch ni changement de permission. Détails et recette :
-[FRONT_RESPONSABLE_PROJET.md](FRONT_RESPONSABLE_PROJET.md).
+[FRONT_RESPONSABLE_PROJET.md](front/FRONT_RESPONSABLE_PROJET.md).
 
 
 ## Correction transversale — nature et menus des portefeuilles
@@ -1653,7 +1659,7 @@ cumulables. Ordre interne : Statut, Étude, Parc, Nature, Priorité, Échéance,
 Site, Spécialités. Le Client conserve seulement ses colonnes externes autorisées.
 Les commandes du plan n’affichent plus deux libellés, et la liste d’études d’une
 cellule de la carte de chaleur réutilise le tableau commun.
-Voir [FRONT_FILTRES.md](FRONT_FILTRES.md).
+Voir [FRONT_FILTRES.md](front/FRONT_FILTRES.md).
 
 
 ## Batch 13 — périmètre validé
@@ -1668,4 +1674,38 @@ Intégration demandée après le batch 13 : ressources officielles locales 1.15.
 en-tête et pied de page communs, navigation responsive, thème métier partagé
 pour tous les profils et impression des revues harmonisée. Les fonctionnalités
 et habilitations des batches restent inchangées. Ce travail n’ouvre pas de nouveau
-batch métier. Voir [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) pour la recette et les limites.
+batch métier. Voir [DESIGN_SYSTEM.md](front/DESIGN_SYSTEM.md) pour la recette et les limites.
+
+### Audit DSFR — correction n°1 : contrats communs
+
+Socle typé de champs, boutons, badges/tags, messages, tableaux, modales et onglets ;
+adoption dans les composants partagés existants, avec tests des interactions et
+de non-régression. Voir [DSFR_COMPOSANTS.md](front/DSFR_COMPOSANTS.md) et le
+[suivi de l’audit](front/AUDIT_DSFR.md). Les autres corrections
+DSFR et les prochains batches métier restent distincts et ne sont pas lancés.
+
+### Maintenance frontend — correction DSFR n°2
+
+Correction des légendes des tableaux, des associations onglets/panneaux et des
+annonces des filtres ; cases à cocher d’administration et couleur CSS capacitaire.
+Aucune règle métier ni migration de base modifiée. Recette et limites dans
+[AUDIT_DSFR](front/AUDIT_DSFR.md) et [DSFR_COMPOSANTS](front/DSFR_COMPOSANTS.md).
+
+### Maintenance frontend — correction DSFR n°3
+
+Navigation ADMIN/locale regroupée sous huit entrées principales maximum,
+pagination numérotée partagée et remplacement du faux indicateur d’étapes par
+l’explication du cycle métier. Voir [AUDIT_DSFR](front/AUDIT_DSFR.md) et les
+[contrats de composants](front/DSFR_COMPOSANTS.md). Aucun batch métier ajouté.
+
+### Maintenance frontend — correction DSFR n°4
+
+Fiches, détails de simulation et revue transformés en vues de contenu avec retour,
+conservation de l’état et parcours de focus partagé. Historiques et impacts complexes
+visibles sans accordéon ; impression de revue préservée. Voir [AUDIT_DSFR](front/AUDIT_DSFR.md).
+
+### Maintenance frontend — correction DSFR n°5
+
+Palettes graphiques DSFR partagées, contrastes mesurés, états de carte explicites,
+figures sourcées et tableaux alternatifs pour histogramme et trajectoires. Fonctionnement
+hors ligne conservé ; aucun calcul métier modifié. Voir [AUDIT_DSFR](front/AUDIT_DSFR.md).

@@ -1,3 +1,5 @@
+"""Single business classification of study nature, shared by validation and persistence."""
+
 from enum import StrEnum
 
 

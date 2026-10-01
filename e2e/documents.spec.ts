@@ -119,13 +119,10 @@ test("l’admin emprunte le profil pilote central sans administration ni documen
   await expect(
     page.getByRole("link", { name: "Documents", exact: true }),
   ).toHaveCount(0);
-  await page
-    .getByRole("link", { name: "Plan de charges", exact: true })
-    .click();
+  // The central plan now belongs to the Pilotage tabs, not the ADMIN work menu.
+  await page.getByRole("link", { name: "Pilotage", exact: true }).click();
+  await page.getByRole("tab", { name: "Plan de charges", exact: true }).click();
   await expect(
-    page.getByText("Charge par site", { exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByText("Charge par spécialité", { exact: true }),
+    page.getByRole("table", { name: "Carte de chaleur mensuelle" }),
   ).toBeVisible();
 });

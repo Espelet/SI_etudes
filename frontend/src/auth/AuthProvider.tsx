@@ -1,3 +1,7 @@
+/**
+ * Own the OIDC session, event subscriptions and query-cache isolation when identities
+ * or test roles change.
+ */
 import { useEffect, useState } from 'react';
 import type { PropsWithChildren } from 'react';
 import { UserManager, WebStorageStateStore } from 'oidc-client-ts';
@@ -23,7 +27,7 @@ function loadManager() {
           redirect_uri: `${window.location.origin}/auth/callback`,
           post_logout_redirect_uri: `${window.location.origin}/`,
           response_type: 'code',
-          automaticSilentRenew: false,
+          automaticSilentRenew: true,
           loadUserInfo: false,
           userStore: new WebStorageStateStore({ store: window.sessionStorage }),
           stateStore: new WebStorageStateStore({
@@ -53,9 +57,12 @@ export function AuthProvider({ children }: PropsWithChildren) {
     if (role) window.sessionStorage.setItem('si-etudes-test-role', role);
     else window.sessionStorage.removeItem('si-etudes-test-role');
     setTestRoleState(role);
+    // Cached projections belong to the previous effective role, including external views.
     cache.clear();
   }
   useEffect(() => {
+    // The shared OIDC initialization can finish after unmount (including StrictMode).
+    // Ignore late results and detach only this provider’s event subscriptions.
     let alive = true;
     let cleanup: (() => void) | undefined;
     void loadManager()
@@ -63,11 +70,15 @@ export function AuthProvider({ children }: PropsWithChildren) {
         if (!alive) return;
         setManager(value);
         if (value) {
+          let currentUser: User | null = null;
           const loaded = (next: User) => {
-            cache.clear();
+            // Refreshing a token must not unmount workspaces or discard drafts.
+            if (currentUser?.profile.sub !== next.profile.sub) cache.clear();
+            currentUser = next;
             setUser(next);
           };
           const cleared = () => {
+            currentUser = null;
             cache.clear();
             setUser(null);
           };
@@ -80,7 +91,10 @@ export function AuthProvider({ children }: PropsWithChildren) {
             value.events.removeAccessTokenExpired(cleared);
           };
           const stored = await value.getUser();
-          if (alive) setUser(stored && !stored.expired ? stored : null);
+          if (alive) {
+            currentUser = stored && !stored.expired ? stored : null;
+            setUser(currentUser);
+          }
         }
       })
       .catch(() => {

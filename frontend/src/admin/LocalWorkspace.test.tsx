@@ -160,10 +160,10 @@ it('charge les filtres du périmètre sans consulter les listes globales', async
   fireEvent.click(
     await screen.findByRole('button', { name: 'Filtrer Site / BE' }),
   );
-  fireEvent.mouseDown(screen.getByLabelText('Site / BE'));
   expect(
-    await screen.findByRole('option', { name: 'Bureau local' }),
-  ).toBeVisible();
+    await screen.findByRole('checkbox', { name: 'Bureau local' }),
+  ).toBeInTheDocument();
+  expect(screen.getByText('Bureau local', { exact: true })).toBeVisible();
   expect(
     fetchMock.mock.calls.some(([url]) =>
       /\/(sites|sections|users)\?/.test(url),
@@ -176,6 +176,9 @@ it('donne au chef de section accès au pilotage et à ses pointages', async () =
   expect(
     await screen.findByRole('link', { name: 'Mes études et pointages' }),
   ).toHaveAttribute('href', '/administration/mes-etudes');
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Organisation du travail' }),
+  );
   expect(
     screen.getByRole('link', { name: 'Contrôle hebdomadaire' }),
   ).toBeVisible();

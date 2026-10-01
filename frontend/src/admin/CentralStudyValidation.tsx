@@ -1,3 +1,4 @@
+/** Collect site and study nature before confirming central study validation. */
 import { useState } from 'react';
 import {
   Alert,

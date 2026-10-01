@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+/** Combine the RP portfolio, weekly time-entry grid and activity history. */
+import { useEffect, useId, useState } from 'react';
 import { useBlocker } from 'react-router-dom';
 import {
   Alert,
@@ -29,6 +30,7 @@ import {
 
 export function ProjectWorkspace() {
   const api = useApi();
+  const tabsId = useId();
   const [tab, setTab] = useState(0),
     [week, setWeek] = useState(monday),
     [dirty, setDirty] = useState(false),
@@ -107,8 +109,8 @@ export function ProjectWorkspace() {
           <Tab
             key={label}
             disabled={busy}
-            id={`project-tab-${i}`}
-            aria-controls={`project-panel-${i}`}
+            id={`${tabsId}-tab-${i}`}
+            aria-controls={`${tabsId}-panel-${i}`}
             label={label}
           />
         ))}
@@ -119,8 +121,9 @@ export function ProjectWorkspace() {
       )}
       <Box
         role="tabpanel"
-        id="project-panel-0"
-        aria-labelledby="project-tab-0"
+        id={`${tabsId}-panel-0`}
+        tabIndex={0}
+        aria-labelledby={`${tabsId}-tab-0`}
         hidden={tab !== 0}
       >
         <Stack gap={2}>
@@ -182,8 +185,9 @@ export function ProjectWorkspace() {
       </Box>
       <Box
         role="tabpanel"
-        id="project-panel-1"
-        aria-labelledby="project-tab-1"
+        id={`${tabsId}-panel-1`}
+        tabIndex={0}
+        aria-labelledby={`${tabsId}-tab-1`}
         hidden={tab !== 1}
       >
         {studies.data && (
@@ -198,8 +202,9 @@ export function ProjectWorkspace() {
       </Box>
       <Box
         role="tabpanel"
-        id="project-panel-2"
-        aria-labelledby="project-tab-2"
+        id={`${tabsId}-panel-2`}
+        tabIndex={0}
+        aria-labelledby={`${tabsId}-tab-2`}
         hidden={tab !== 2}
       >
         {tab === 2 && (

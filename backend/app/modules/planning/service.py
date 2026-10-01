@@ -1,3 +1,5 @@
+"""Coordinate validation, permissions and domain operations for capacity, workload and reporting."""
+
 from datetime import date, timedelta
 from decimal import Decimal
 from uuid import UUID

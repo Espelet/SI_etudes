@@ -1,4 +1,4 @@
-# SI Études — SMITer
+# SI Études
 
 ## Démarrage hors ligne
 
@@ -190,7 +190,8 @@ correctifs peuvent évoluer. Le workspace npm racine partage les dépendances en
 
 ## Références
 
-- [Règles de développement](AGENTS.md)
+- [Règles de développement](AGENTS.md) et [index de la documentation](docs/README.md)
+- [Méthode de conception du front](docs/front/METHODE.md) et [dossier pilote central](docs/front/pilote-central/README.md)
 - [CDCF](docs/CDCF.md) et [roadmap](docs/ROADMAP.md)
 - [Architecture](docs/ARCHITECTURE.md), [données](docs/DATA_MODEL.md), [permissions](docs/PERMISSIONS.md)
 - [ADR du socle](docs/adr/0001-socle-technique.md)
@@ -297,7 +298,7 @@ ZIP avec sources et manifeste, sur tout le périmètre ou avec filtres. Le pilot
 conserve l’exclusion documentaire. Migrations 0022/0023 : droits d’export et normalisation
 de la ventilation (déploiement coordonné). Voir [la recette](docs/BATCH_11.md).
 `make audit-db` produit l’inventaire PostgreSQL en lecture seule via Docker ; le rapport
-statique figure dans [l’audit de rationalisation](docs/audit/RATIONALISATION.md).
+statique figure dans [l’audit de rationalisation](docs/backend/audit/RATIONALISATION.md).
 
 ## Profil Client — batch 12
 
@@ -334,13 +335,29 @@ Super Client. Voir [BATCH_13.md](docs/BATCH_13.md).
 
 ## Interface DSFR
 
-L’[audit des composants frontend](docs/AUDIT_DSFR.md) recense les éléments
+L’[audit des composants frontend](docs/front/AUDIT_DSFR.md) recense les éléments
 existants, leur équivalent DSFR, les règles applicables et les écarts à corriger.
-L’[inventaire détaillé](docs/audit-dsfr/INVENTAIRE.md) couvre tous les fichiers TSX
+L’[inventaire détaillé](docs/front/audit-dsfr/INVENTAIRE.md) couvre tous les fichiers TSX
 et fournit un export CSV/JSON par occurrence.
 
 Le frontend utilise les ressources officielles du Système de Design de l’État
 (version 1.15.3), embarquées dans l’image Docker : aucune police ni feuille de style
 ne dépend d’un CDN. Le thème commun couvre tous les profils et la revue imprimable.
-Voir [l’intégration et la recette DSFR](docs/DESIGN_SYSTEM.md) pour le périmètre,
+Voir [l’intégration et la recette DSFR](docs/front/DESIGN_SYSTEM.md) pour le périmètre,
 les composants et les limites de cette intégration.
+
+La correction n°1 fournit les [composants communs et leurs contrats](docs/front/DSFR_COMPOSANTS.md)
+utilisés par les premiers écrans migrés. L’inventaire d’audit reste la photographie
+initiale ; le suivi des corrections en précise les évolutions.
+
+En développement local, le client Keycloak autorise les retours exacts
+`http://localhost:5173/auth/callback` et `http://127.0.0.1:5173/auth/callback`,
+ainsi que la déconnexion vers la racine de ces deux origines. Le générateur
+`init-dev-identity.py` ajoute ces alias locaux, sans joker. Modifier le fichier
+JSON d’un realm déjà importé ne suffit pas : Keycloak conserve le client enregistré,
+qui doit être mis à jour dans sa configuration d’administration. Ne pas supprimer
+les volumes ni recréer les utilisateurs pour corriger une URL de retour.
+
+## Maintenance du code
+
+Voir [le guide de lecture](docs/CODE_MAINTENANCE.md) et [l’audit de maintenabilité](docs/AUDIT_MAINTENABILITE.md) pour les responsabilités des modules, les mesures et les limites de recette.

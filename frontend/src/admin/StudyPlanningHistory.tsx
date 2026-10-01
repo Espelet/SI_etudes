@@ -1,13 +1,5 @@
-import {
-  Accordion,
-  AccordionDetails,
-  AccordionSummary,
-  Alert,
-  Chip,
-  Paper,
-  Stack,
-  Typography,
-} from '@mui/material';
+/** Present planning indices, review history and documented site transfers. */
+import { Alert, Chip, Paper, Stack, Typography } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
 import { useApi } from './api';
 
@@ -54,11 +46,11 @@ export function StudyPlanningHistory({ id }: { id: string }) {
           label={`Indice ${query.data.index}`}
         />
         {revisions.length ? (
-          <Accordion elevation={0}>
-            <AccordionSummary>
+          <section>
+            <Typography component="h3" variant="h6" sx={{ my: 2 }}>
               Historique des replanifications ({revisions.length})
-            </AccordionSummary>
-            <AccordionDetails>
+            </Typography>
+            <div>
               <Stack gap={1}>
                 {revisions.map((e) => (
                   <Paper key={e.id} variant="outlined" sx={{ p: 2 }}>
@@ -72,8 +64,8 @@ export function StudyPlanningHistory({ id }: { id: string }) {
                   </Paper>
                 ))}
               </Stack>
-            </AccordionDetails>
-          </Accordion>
+            </div>
+          </section>
         ) : (
           <Typography variant="body2" color="text.secondary">
             Aucune replanification validée.

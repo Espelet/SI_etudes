@@ -4,10 +4,20 @@ import json
 import os
 import secrets
 from pathlib import Path
+from urllib.parse import urlsplit
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--frontend-origin", default="http://localhost:5173")
 args = parser.parse_args()
+origin = args.frontend_origin.rstrip('/')
+parsed = urlsplit(origin)
+if parsed.scheme not in ('http', 'https') or not parsed.hostname or parsed.path or parsed.query or parsed.fragment or parsed.username or parsed.password:
+    parser.error("--frontend-origin doit être une origine HTTP(S), sans chemin ni identifiants")
+origins = [origin]
+if parsed.hostname in ('localhost', '127.0.0.1'):
+    alias = '127.0.0.1' if parsed.hostname == 'localhost' else 'localhost'
+    port = f':{parsed.port}' if parsed.port is not None else ''
+    origins.append(f'{parsed.scheme}://{alias}{port}')
 folder = Path(__file__).resolve().parent.parent / ".local"
 folder.mkdir(mode=0o700, exist_ok=True)
 if any((folder / name).exists() for name in ("identity.env", "si-etudes-realm.json")):
@@ -17,8 +27,8 @@ realm = {
     "realm": "si-etudes", "enabled": True, "registrationAllowed": False,
     "clients": [{"clientId": "si-etudes-web", "enabled": True, "publicClient": True,
         "standardFlowEnabled": True, "directAccessGrantsEnabled": False,
-        "redirectUris": [f"{args.frontend_origin}/auth/callback"], "webOrigins": [args.frontend_origin],
-        "attributes": {"pkce.code.challenge.method": "S256", "post.logout.redirect.uris": f"{args.frontend_origin}/"},
+        "redirectUris": [f"{value}/auth/callback" for value in origins], "webOrigins": origins,
+        "attributes": {"pkce.code.challenge.method": "S256", "post.logout.redirect.uris": "##".join(f"{value}/" for value in origins)},
         "protocolMappers": [{"name": "api-audience", "protocol": "openid-connect",
             "protocolMapper": "oidc-audience-mapper", "config": {
                 "included.custom.audience": "si-etudes-api", "id.token.claim": "false", "access.token.claim": "true"}}]}],

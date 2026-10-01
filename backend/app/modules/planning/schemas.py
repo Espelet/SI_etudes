@@ -1,3 +1,7 @@
+"""Typed request and response contracts for capacity, workload and reporting, including boundary
+validation.
+"""
+
 from datetime import date
 from decimal import Decimal
 from uuid import UUID

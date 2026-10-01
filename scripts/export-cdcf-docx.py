@@ -99,7 +99,7 @@ def main():
         style.font.name, style.font.size = 'Calibri', Pt(size)
         style.font.color.rgb = RGBColor.from_string(NAVY)
     header = section.header.paragraphs[0]
-    header.text = 'SMITer • SI Études | Expression du besoin par profil'
+    header.text = 'SI Études | Expression du besoin par profil'
     header.style = doc.styles['Caption']
     footer = section.footer.paragraphs[0]
     footer.text = 'Version de travail 0.1 — 11 septembre 2026                                      Page '
@@ -107,7 +107,6 @@ def main():
     footer._p.append(field)
     doc.core_properties.title = 'SI Études — CDCF par profil utilisateur'
     doc.core_properties.subject = 'Ateliers métier après preuve de concept'
-    doc.add_paragraph('SMITer', style='Subtitle')
     doc.add_heading('SI Études', 0)
     doc.add_heading('Cahier des charges fonctionnel\npar profil utilisateur', 0)
     doc.add_paragraph('Dossier d’approfondissement métier après POC', style='Subtitle')

@@ -69,6 +69,14 @@ test("le pilote central compare des sites sans action de transfert", async ({
   await expect(
     page.getByRole("button", { name: /Appliquer|Transférer|Enregistrer/i }),
   ).toHaveCount(0);
+  await page.getByRole("tab", { name: "Trajectoires mensuelles" }).click();
+  const trajectory = page.getByRole("figure").first();
+  await expect(trajectory).toBeVisible();
+  await trajectory
+    .getByRole("link", { name: "Consulter les valeurs du graphique" })
+    .click();
+  await expect(trajectory.getByRole("region")).toBeFocused();
+  await expect(trajectory.getByRole("table")).toBeVisible();
   await page.getByRole("link", { name: "Pilotage", exact: true }).click();
   await page.getByRole("tab", { name: "Plan de charges", exact: true }).click();
   await expect(

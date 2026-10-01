@@ -1,3 +1,7 @@
+/**
+ * Shared DSFR page frame: skip links, service identity, main content and institutional
+ * footer.
+ */
 import type { PropsWithChildren } from 'react';
 import { Link } from 'react-router-dom';
 
@@ -31,11 +35,11 @@ export function SiteFrame({ children }: PropsWithChildren) {
                   </div>
                 </div>
                 <div className="fr-header__service">
-                  <Link to="/" title="Accueil — SI Études — SMITer">
+                  <Link to="/" title="Accueil — SI Études">
                     <p className="fr-header__service-title">SI Études</p>
                   </Link>
                   <p className="fr-header__service-tagline">
-                    SMITer · Gestion et suivi des études
+                    Gestion et suivi des études
                   </p>
                 </div>
               </div>
@@ -50,7 +54,7 @@ export function SiteFrame({ children }: PropsWithChildren) {
         <div className="fr-container">
           <div className="fr-footer__body">
             <div className="fr-footer__brand fr-enlarge-link">
-              <Link to="/" title="Accueil — SI Études — SMITer">
+              <Link to="/" title="Accueil — SI Études">
                 <p className="fr-logo">
                   République
                   <br />
@@ -60,7 +64,7 @@ export function SiteFrame({ children }: PropsWithChildren) {
             </div>
             <div className="fr-footer__content">
               <p className="fr-footer__content-desc">
-                SI Études — SMITer. Un espace commun pour créer, conduire et
+                SI Études. Un espace commun pour créer, conduire et
                 suivre les études.
               </p>
               <ul className="fr-footer__content-list">

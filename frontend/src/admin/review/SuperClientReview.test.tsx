@@ -115,7 +115,7 @@ it('classe les points à suivre avant les études conformes et cumule indicateur
 it('ouvre la fiche datée avec comparaison des dates et communications chronologiques', async () => {
   mount();
   fireEvent.click(screen.getByRole('button', { name: 'A — Réparer moteur' }));
-  const detail = await screen.findByRole('dialog', { name: 'Fiche de revue' });
+  const detail = await screen.findByRole('main', { name: 'Fiche de revue' });
   expect(
     within(detail).getByText('Description détaillée moteur'),
   ).toBeVisible();
@@ -132,7 +132,7 @@ it('ouvre la fiche datée avec comparaison des dates et communications chronolog
   fireEvent.click(
     await screen.findByRole('button', { name: 'B — Réparer freinage' }),
   );
-  const next = await screen.findByRole('dialog', { name: 'Fiche de revue' });
+  const next = await screen.findByRole('main', { name: 'Fiche de revue' });
   expect(within(next).getByText('Aucun commentaire communiqué.')).toBeVisible();
 });
 it('imprime toute la sélection ou la vue filtrée sans limiter la pagination et ajoute les annexes à la demande', async () => {
@@ -188,10 +188,10 @@ it('filtre les dates communiquées sans repli sur le besoin et trie les écarts 
     screen.getByRole('button', { name: 'Filtrer Échéance communiquée' }),
   );
   expect(screen.queryByRole('combobox', { name: 'Date à filtrer' })).toBeNull();
-  fireEvent.mouseDown(
+  fireEvent.change(
     screen.getByRole('combobox', { name: 'Condition temporelle' }),
+    { target: { value: 'missing' } },
   );
-  fireEvent.click(screen.getByRole('option', { name: 'Sans date renseignée' }));
   fireEvent.click(screen.getByRole('button', { name: 'Appliquer' }));
   fireEvent.click(screen.getByRole('button', { name: 'Fermer le filtre' }));
   expect(within(table).getAllByRole('row')).toHaveLength(2);

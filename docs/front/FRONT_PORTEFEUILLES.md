@@ -1,5 +1,9 @@
 # Portefeuilles et filtres communs
 
+> Historique des premières versions. Les règles plus récentes des menus,
+> colonnes et filtres sont dans [FRONT_FILTRES](FRONT_FILTRES.md) ; le parcours
+> central actuel est synthétisé dans son [dossier de conception](pilote-central/README.md).
+
 Le portefeuille central, les listes locales et le portefeuille personnel RP/chef
 de section utilisent désormais StudyList : référence et intitulé cliquables, parc,
 priorité/statut, échéance, reste à charge et consommé/prévu, responsable/site/section

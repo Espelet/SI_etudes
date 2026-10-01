@@ -1,3 +1,4 @@
+/** Contracts for weekly time entries and the RP dashboard projection. */
 export interface Study {
   id: string;
   reference: string;

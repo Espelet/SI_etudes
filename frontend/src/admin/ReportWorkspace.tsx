@@ -1,3 +1,10 @@
+import { CentralIndicators } from './CentralIndicators';
+/**
+ * Coordinate study filters, portfolio and workload views using permission-scoped server
+ * projections.
+ */
+import { DetailView } from '../design-system/components';
+import { Tabs } from '../design-system/components';
 import { MonthWindow } from './studyViews/MonthWindow';
 import { PlanFilters } from './studyViews/PlanFilters';
 import { defaultMonthRange, inMonthRange } from './studyViews/monthRange';
@@ -12,10 +19,6 @@ import { StudyAssignment, StudyLifecycle } from './StudyWorkflow';
 import { useState } from 'react';
 import {
   Alert,
-  Button,
-  Drawer,
-  Tab,
-  Tabs,
   Box,
   MenuItem,
   Paper,
@@ -134,11 +137,12 @@ function ReportContent({
   mode = 'plan',
   central = false,
 }: {
-  mode?: 'plan' | 'overview';
+  mode?: 'plan' | 'overview' | 'indicators';
   central?: boolean;
 }) {
   const view = central ? 1 : 0;
   const [dateFilter, setDateFilter] = useState<DateFilter>(emptyDateFilter);
+  const [planSort, setPlanSort] = useState<'speciality' | 'site'>('speciality');
   const [monthRange, setMonthRange] = useState(defaultMonthRange);
   const [selected, setSelected] = useState<string | null>(null);
   const api = useApi();
@@ -222,18 +226,41 @@ function ReportContent({
     },
   });
   const bounds = dateBounds(dateFilter);
+  const multipleChoice = (key: string, value: string) =>
+    [
+      'site',
+      'section',
+      'responsible',
+      'park',
+      'priority',
+      'status',
+      'skill',
+      'nature',
+      'park_priority',
+    ].includes(key) && value.startsWith('[');
   const params = {
-    ...(mode === 'plan'
+    ...(mode !== 'overview'
       ? {
-          ...filters,
+          ...Object.fromEntries(
+            Object.entries(filters).filter(
+              ([key, value]) => !multipleChoice(key, value),
+            ),
+          ),
+          selection: JSON.stringify(
+            Object.fromEntries(
+              Object.entries(filters)
+                .filter(([key, value]) => multipleChoice(key, value))
+                .map(([key, value]) => [key, JSON.parse(value) as string[]]),
+            ),
+          ),
           deadline_basis: dateFilter.basis,
           ...(bounds.after ? { due_after: bounds.after } : {}),
           ...(bounds.before ? { due_before: bounds.before } : {}),
           ...(dateFilter.mode === 'missing' ? { due_missing: 'true' } : {}),
         }
       : {}),
-    ...(mode === 'overview' ? { portfolio: 'true' } : {}),
-    ...(mode === 'overview'
+    ...(mode !== 'plan' ? { portfolio: 'true' } : {}),
+    ...(mode !== 'plan'
       ? {
           start_date: central && view === 1 ? localDate(today) : start,
           end_date: central && view === 1 ? localDate(today) : end,
@@ -251,6 +278,25 @@ function ReportContent({
       mode === 'plan' ||
       (central && view === 1) ||
       Boolean(start && end && start <= end),
+  });
+  const indicatorPlan = useQuery({
+    queryKey: ['indicator-plan', filters, dateFilter],
+    enabled: central && mode === 'indicators',
+    queryFn: ({ signal }) => {
+      const {
+        portfolio: _portfolio,
+        start_date: _start,
+        end_date: _end,
+        ...planParams
+      } = params;
+      void _portfolio;
+      void _start;
+      void _end;
+      return api<Report>(
+        `/planning/central/load-plan?${new URLSearchParams(Object.entries(planParams).filter(([, v]) => v))}`,
+        { signal },
+      );
+    },
   });
   const label = (kind: string, id: string | null) =>
     id === null
@@ -270,6 +316,38 @@ function ReportContent({
     if (key === 'section') delete next.responsible;
     setFilters(next);
   };
+  if (central && mode === 'indicators')
+    return (
+      <Stack gap={2}>
+        {[options.error, data.error, indicatorPlan.error]
+          .filter(Boolean)
+          .map((error, i) => (
+            <Alert key={i} severity="error">
+              {error?.message}
+            </Alert>
+          ))}
+        {data.isFetching && (
+          <Typography role="status">Chargement des indicateurs…</Typography>
+        )}
+        {data.data && (
+          <CentralIndicators
+            report={data.data}
+            plan={indicatorPlan.data}
+            skills={options.data?.skill ?? []}
+            filters={
+              <PlanFilters
+                central
+                values={filters}
+                options={options.data ?? {}}
+                onChange={updateFilter}
+                date={dateFilter}
+                onDate={setDateFilter}
+              />
+            }
+          />
+        )}
+      </Stack>
+    );
   return (
     <Stack gap={3}>
       <Typography variant="h5">
@@ -317,13 +395,34 @@ function ReportContent({
             <>
               <PlanFilters
                 central={central}
+                monthControl={
+                  <MonthWindow value={monthRange} onChange={setMonthRange} />
+                }
+                sortControl={
+                  central ? (
+                    <TextField
+                      select
+                      size="small"
+                      label="Ordre des lignes"
+                      value={planSort}
+                      sx={{ minWidth: 230 }}
+                      onChange={(e) =>
+                        setPlanSort(e.target.value as 'speciality' | 'site')
+                      }
+                    >
+                      <MenuItem value="speciality">
+                        Spécialité puis site
+                      </MenuItem>
+                      <MenuItem value="site">Site puis spécialité</MenuItem>
+                    </TextField>
+                  ) : undefined
+                }
                 values={filters}
                 options={options.data ?? {}}
                 onChange={updateFilter}
                 date={dateFilter}
                 onDate={setDateFilter}
               />
-              <MonthWindow value={monthRange} onChange={setMonthRange} />
             </>
           )}
           <Stack gap={2} sx={{ p: mode === 'plan' ? 2 : 0 }}>
@@ -343,6 +442,8 @@ function ReportContent({
             )}
             {central && (mode === 'plan' || view === 0) && (
               <CentralSummary
+                sortBy={planSort}
+                updatedAt={data.dataUpdatedAt}
                 report={data.data}
                 plan={mode === 'plan'}
                 monthRange={monthRange}
@@ -384,12 +485,15 @@ function ReportContent({
                   <summary>Données mensuelles du plan de charges</summary>
                   <Box sx={{ maxHeight: 360, overflow: 'auto' }}>
                     <table>
+                      <caption>
+                        Charge, capacité et disponibilité par mois
+                      </caption>
                       <thead>
                         <tr>
-                          <th>Mois</th>
-                          <th>Charge (h)</th>
-                          <th>Capacité (h)</th>
-                          <th>Disponible (h)</th>
+                          <th scope="col">Mois</th>
+                          <th scope="col">Charge (h)</th>
+                          <th scope="col">Capacité (h)</th>
+                          <th scope="col">Disponible (h)</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -442,18 +546,13 @@ function ReportContent({
               data.data.studies
                 .filter((s) => s.id === selected)
                 .map((s) => (
-                  <Drawer
+                  <DetailView
                     key={s.id}
-                    anchor="right"
-                    open
+                    title="Fiche étude"
+                    hideTitle
+                    backLabel="Fermer la fiche"
                     onClose={() => setSelected(null)}
-                    PaperProps={{
-                      sx: { width: { xs: '95vw', sm: 820 }, p: 2 },
-                    }}
                   >
-                    <Button onClick={() => setSelected(null)}>
-                      Fermer la fiche
-                    </Button>
                     <Paper key={s.id} sx={{ p: 2 }} variant="outlined">
                       <StudyReviewWorkflow id={s.id} />
                       {central && (
@@ -527,7 +626,7 @@ function ReportContent({
                         <StudyReviewWorkflow id={s.id} transferOnly />
                       )}
                     </Paper>
-                  </Drawer>
+                  </DetailView>
                 ))}
             {mode === 'overview' && data.data.studies.length === 0 && (
               <Alert severity="info">
@@ -545,7 +644,7 @@ export function ReportWorkspace({
   mode = 'plan',
   central = false,
 }: {
-  mode?: 'plan' | 'overview';
+  mode?: 'plan' | 'overview' | 'indicators';
   central?: boolean;
 }) {
   const [page, setPage] = useState(mode);
@@ -553,14 +652,17 @@ export function ReportWorkspace({
   return (
     <Stack gap={2}>
       <Tabs
+        label="Vues du pilotage central"
         value={page}
-        onChange={(_, next: 'plan' | 'overview') => setPage(next)}
-        aria-label="Vues du pilotage central"
+        onChange={setPage}
+        items={[
+          { value: 'overview', label: 'Portefeuilles d’études' },
+          { value: 'plan', label: 'Plan de charges' },
+          { value: 'indicators', label: 'Indicateur' },
+        ]}
       >
-        <Tab value="overview" label="Portefeuilles d’études" />
-        <Tab value="plan" label="Plan de charges" />
+        <ReportContent central mode={page} />
       </Tabs>
-      <ReportContent central mode={page} />
     </Stack>
   );
 }

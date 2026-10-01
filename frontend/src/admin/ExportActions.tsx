@@ -1,3 +1,8 @@
+/**
+ * Generate full-scope or filtered exports; keep authorization and export contents on
+ * the server.
+ */
+import { downloadBlob } from '../api/download';
 import { useState } from 'react';
 import {
   Alert,
@@ -21,14 +26,7 @@ export function ExportActions({ params }: { params: Record<string, string> }) {
           ).toString()
         : '';
       const blob = await api(`/exports/${kind}?${query}`);
-      const url = URL.createObjectURL(blob),
-        link = document.createElement('a');
-      link.href = url;
-      link.download = kind === 'archive' ? 'export.zip' : `${kind}.csv`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      downloadBlob(blob, kind === 'archive' ? 'export.zip' : `${kind}.csv`);
     },
   });
   return (

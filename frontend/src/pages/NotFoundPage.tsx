@@ -1,3 +1,4 @@
+/** Show the unknown-route state and a route back to the service. */
 import { Container, Link, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
 

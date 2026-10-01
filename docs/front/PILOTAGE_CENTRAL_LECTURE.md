@@ -1,5 +1,9 @@
 # Lecture du pilotage central
 
+> Ce document distingue les choix livrés et les propositions à arbitrer.
+> La synthèse du parcours actuel figure dans le
+> [dossier pilote central](pilote-central/README.md).
+
 Organisation actuelle : Pilotage regroupe Portefeuilles d’études et Plan de charges.
 La synthèse distincte est retirée. Le plan n’affiche plus les raccourcis de statut
 en doublon des filtres, la période, le consommé total ni la matrice de dépassements

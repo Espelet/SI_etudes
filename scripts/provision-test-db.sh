@@ -1,4 +1,5 @@
 #!/usr/bin/env sh
+# Recreate the dedicated test database inside its Compose project. This command deletes that test database.
 set -eu
 
 : "${POSTGRES_USER:=si_etudes}"

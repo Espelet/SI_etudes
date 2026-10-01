@@ -1,3 +1,8 @@
+/**
+ * Manage user profiles and authorized organizational associations through
+ * administration endpoints.
+ */
+import { Checkbox } from '../design-system/components';
 import { ClientOrganizationLink } from './ClientOrganizationLink';
 import { useState } from 'react';
 import {
@@ -8,10 +13,8 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  FormControlLabel,
   MenuItem,
   Stack,
-  Switch,
   TextField,
   Typography,
 } from '@mui/material';
@@ -303,14 +306,13 @@ function UserForm({
               name="is_active"
               control={form.control}
               render={({ field }) => (
-                <FormControlLabel
+                <Checkbox
                   label="Compte actif"
-                  control={
-                    <Switch
-                      checked={field.value}
-                      onChange={(_, value) => field.onChange(value)}
-                    />
-                  }
+                  name={field.name}
+                  checked={field.value}
+                  onBlur={field.onBlur}
+                  ref={field.ref}
+                  onChange={(event) => field.onChange(event.target.checked)}
                 />
               )}
             />
@@ -403,6 +405,7 @@ export function UserPage() {
       {data.isError && <Alert severity="error">{data.error.message}</Alert>}
       {data.data && (
         <DataTable
+          caption="Utilisateurs"
           rows={data.data.items}
           columns={columns}
           total={data.data.total}

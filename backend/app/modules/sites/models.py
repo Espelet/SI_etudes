@@ -1,3 +1,7 @@
+"""SQLAlchemy persistence mappings for sites and sections; schema changes belong in Alembic
+migrations.
+"""
+
 from uuid import UUID, uuid4
 
 from sqlalchemy import ForeignKey, String

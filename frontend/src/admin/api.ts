@@ -1,3 +1,4 @@
+/** Authenticated JSON and binary request hooks plus paginated reference loading. */
 import { useCallback } from 'react';
 import { request, requestBlob } from '../api/client';
 import { useAuth } from '../auth/context';
@@ -8,13 +9,7 @@ export function useApi() {
   const token = user?.access_token;
   return useCallback(
     <T>(path: string, init: RequestInit = {}) =>
-      request<T>(path, token, {
-        ...init,
-        headers: {
-          ...init.headers,
-          ...(testRole ? { 'X-Test-Role': testRole } : {}),
-        },
-      }),
+      request<T>(path, token, withTestRole(init, testRole)),
     [testRole, token],
   );
 }
@@ -40,13 +35,14 @@ export function useDownloadApi() {
   const token = user?.access_token;
   return useCallback(
     (path: string, init: RequestInit = {}) =>
-      requestBlob(path, token, {
-        ...init,
-        headers: {
-          ...init.headers,
-          ...(testRole ? { 'X-Test-Role': testRole } : {}),
-        },
-      }),
+      requestBlob(path, token, withTestRole(init, testRole)),
     [testRole, token],
   );
+}
+
+/** Share role forwarding between JSON and binary requests; authorization stays server-side. */
+function withTestRole(init: RequestInit, role: string): RequestInit {
+  const headers = new Headers(init.headers);
+  if (role) headers.set('X-Test-Role', role);
+  return { ...init, headers };
 }

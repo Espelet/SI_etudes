@@ -1,3 +1,7 @@
+"""HTTP routes for activity categories and time entries; delegate processing to services and
+preserve response contracts.
+"""
+
 from datetime import date
 from decimal import Decimal
 from uuid import UUID

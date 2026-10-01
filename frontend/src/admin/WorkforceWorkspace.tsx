@@ -1,3 +1,7 @@
+/**
+ * Edit the permitted team’s monthly capacity, daily-hour limits and specialty
+ * allocations.
+ */
 import { useState } from 'react';
 import {
   Alert,

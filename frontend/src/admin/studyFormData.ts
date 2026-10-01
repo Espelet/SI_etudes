@@ -1,3 +1,4 @@
+/** Shared study form types, defaults and reference-data preparation. */
 import { useQuery } from '@tanstack/react-query';
 import { useApi } from './api';
 import type { Reference } from './types';

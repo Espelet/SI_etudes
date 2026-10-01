@@ -1,3 +1,7 @@
+"""Database reads and persistence operations for service availability, using the caller-owned
+session.
+"""
+
 from sqlalchemy import Engine, text
 from sqlalchemy.exc import SQLAlchemyError
 

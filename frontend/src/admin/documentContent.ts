@@ -1,3 +1,4 @@
+/** Typed structured document content and blank draft initialization. */
 export interface Control {
   characteristic: string;
   expected_value: string;

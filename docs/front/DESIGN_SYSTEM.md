@@ -3,10 +3,20 @@
 ## Vérification des composants
 
 L’[audit DSFR du frontend](AUDIT_DSFR.md) complète ce document : inventaire des
-53 fichiers TSX et de leurs éléments, correspondances avec les composants
+53 fichiers TSX présents lors de l’audit et de leurs éléments, correspondances avec les composants
 DSFR, règles détaillées, écarts établis et critères de recette. Voir également
 l’[index par fichier et primitive](audit-dsfr/INVENTAIRE.md).
 L’harmonisation décrite ci-dessous ne vaut pas conformité de tous les widgets.
+
+## Correction n°1 — contrats communs
+
+Les [contrats des composants](DSFR_COMPOSANTS.md) sont désormais centralisés dans
+`design-system/components` : champs, boutons, badges/tags, messages, tableaux,
+modales et onglets. Les composants métier partagés commencent à utiliser le HTML
+DSFR natif ; les consommateurs migrés et ceux restant sous MUI sont explicités.
+Les correctifs futurs doivent étendre ce socle commun, sans variante par profil.
+Recette de cette étape : 92 tests frontend et huit parcours Chromium réussis ;
+lint, typage, compilation et formatage des fichiers modifiés validés.
 
 ## Périmètre intégré
 
@@ -40,6 +50,7 @@ nécessite le registre npm ou un cache déjà alimenté.
 | `frontend/src/design-system/SiteFrame.tsx` | Structure et identité partagées |
 | `frontend/src/design-system/WorkspaceNavigation.tsx` | Navigation responsive paramétrable |
 | `frontend/src/design-system/dsfr.css` | Disposition applicative et adaptation mobile |
+| `frontend/src/design-system/components/` | Contrats React communs, structures DSFR et tests des interactions |
 | `frontend/src/app/theme.ts` | Présentation des composants métier MUI |
 | `frontend/src/app/router.tsx` | Application de la structure à toutes les routes |
 | `frontend/src/admin/{AdminLayout,LocalWorkspace,ClientWorkspace}.tsx` | Navigation commune selon les permissions déjà existantes |
@@ -107,3 +118,27 @@ Aucun schéma, jeu de données ou droit backend n’est modifié par cette inté
 - [Prise en main et installation](https://www.systeme-de-design.gouv.fr/version-courante/fr/premiers-pas/vous-etes-developpeur/prise-en-main)
 - [Code de l’en-tête](https://www.systeme-de-design.gouv.fr/version-courante/fr/composants/en-tete/code-de-l-en-tete)
 - [Documentation DSFR](https://www.systeme-de-design.gouv.fr/version-courante/fr)
+
+### Correction n°2 : relations sémantiques
+
+Les tableaux restants ont une légende, les onglets de simulation et Super Client
+un panneau associé, et les filtres une description du sens/rang du tri. Les
+interrupteurs des formulaires d’administration deviennent des cases à cocher DSFR.
+Le style d’erreur capacitaire utilise une variable CSS officielle.
+Voir [les contrats et limites](DSFR_COMPOSANTS.md#extension--correction-n2).
+
+### Correction n°4 : contenus denses
+
+Les fiches, détails de simulation et revue utilisent `DetailView`, une vue de
+contenu non modale avec titre, retour et conservation du contexte source. Les
+historiques et tableaux complexes ne sont plus cachés dans des accordéons.
+L’impression de revue est conservée sans dépendance à un conteneur de dialogue.
+Voir [DSFR_COMPOSANTS](DSFR_COMPOSANTS.md) pour les limites et consommateurs.
+
+### Correction n°5 : graphiques
+
+Palette DSFR claire commune, carte par paliers sur 0–100 %, barres avant/après
+explicites, capacité en trait discontinu et dépassements hachurés. Les figures
+sont sourcées et liées à leurs tableaux de valeurs. Les compositions locales
+React/SVG restent utilisées sans installer DSFR Chart ni ressource distante.
+Contrastes, périmètre et tests : [DSFR_COMPOSANTS](DSFR_COMPOSANTS.md).

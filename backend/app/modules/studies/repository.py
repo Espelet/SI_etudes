@@ -1,3 +1,7 @@
+"""Database reads and persistence operations for studies, assignments and planning, using the
+caller-owned session.
+"""
+
 from uuid import UUID
 
 from sqlalchemy import func, select, text

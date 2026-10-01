@@ -1,5 +1,10 @@
 # Filtres communs des portefeuilles et plans de charges
 
+> Document évolutif : la description initiale de la sélection unique dans le
+> plan a été remplacée par les choix multiples. Les règles actuelles sont
+> précisées dans les [indicateurs centraux](INDICATEURS_CENTRAUX.md#évolution--synthèse-graphique-et-choix-multiples)
+> et le [dossier pilote central](pilote-central/README.md).
+
 ## Organisation retenue
 
 Les en-têtes du portefeuille portent les tris cumulés et les boutons « Filtrer ».

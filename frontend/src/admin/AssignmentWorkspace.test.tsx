@@ -25,8 +25,11 @@ const options = {
   ],
 };
 async function select(label: string, option: string) {
-  fireEvent.mouseDown(screen.getByLabelText(new RegExp(`^${label}`)));
-  fireEvent.click(await screen.findByRole('option', { name: option }));
+  const field = screen.getByRole('combobox', { name: new RegExp(`^${label}`) });
+  const choice = await screen.findByRole('option', { name: option });
+  fireEvent.change(field, {
+    target: { value: (choice as HTMLOptionElement).value },
+  });
 }
 it('simule sans créer puis transmet le besoin et le RP au formulaire complet', async () => {
   const fetchMock = vi.fn((url: string, init: RequestInit) =>
@@ -146,10 +149,7 @@ it('simule sans créer puis transmet le besoin et le RP au formulaire complet', 
       target: { value: 'Valeur test' },
     });
   }
-  fireEvent.mouseDown(
-    screen.getByRole('combobox', { name: /Nature de l’étude/ }),
-  );
-  fireEvent.click(await screen.findByRole('option', { name: 'ETO' }));
+  await select('Nature de l’étude', 'ETO');
   expect(screen.queryByLabelText('Statut')).toBeNull();
   fireEvent.click(
     screen.getByRole('button', { name: 'Créer et affecter l’étude' }),

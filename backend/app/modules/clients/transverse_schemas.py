@@ -1,3 +1,5 @@
+"""External cross-organization response contracts, excluding internal resources and workloads."""
+
 from datetime import datetime
 from uuid import UUID
 

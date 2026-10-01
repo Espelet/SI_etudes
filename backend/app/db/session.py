@@ -1,3 +1,5 @@
+"""Build the synchronous PostgreSQL engine with bounded connection and statement waits."""
+
 from sqlalchemy import Engine, create_engine
 
 from app.core.config import Settings

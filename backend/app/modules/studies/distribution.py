@@ -1,3 +1,7 @@
+"""Validate specialty shares and derive the fraction of study workload assigned to each
+specialty.
+"""
+
 from decimal import Decimal
 from uuid import UUID
 
@@ -23,7 +27,14 @@ class StudyDistributionWrite(BaseModel):
         return self
 
 
-def skill_fraction(shares: list[StudySkillShare], skill: UUID | None) -> Decimal:
+def skill_fraction(shares: list[StudySkillShare], skill: UUID | tuple[UUID, ...] | None) -> Decimal:
     if skill is None or not shares:
         return Decimal(1)
-    return next((s.percentage / 100 for s in shares if s.skill_id == skill), Decimal(0))
+    return sum(
+        (
+            s.percentage / 100
+            for s in shares
+            if s.skill_id in (skill if isinstance(skill, tuple) else (skill,))
+        ),
+        Decimal(0),
+    )

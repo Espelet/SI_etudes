@@ -2,7 +2,7 @@
 
 ## Décision
 
-Le référentiel `Bureaux d’études` est supprimé. Dans le contexte SMITer, un
+Le référentiel `Bureaux d’études` est supprimé. Dans le contexte du SI Études, un
 site représente aussi le périmètre fonctionnel du bureau d’études. Les sections
 sont donc rattachées directement à un site.
 

@@ -1,4 +1,9 @@
-<!--  --># Frontend du pilote central
+# Frontend du pilote central
+
+> Historique chronologique du POC : certaines propositions anciennes ci-dessous
+> ont été remplacées par les corrections ultérieures. Pour le périmètre actuel
+> et les étapes à valider en atelier, commencer par le
+> [dossier de conception du pilote central](pilote-central/README.md).
 
 ## Organisation actualisée
 
@@ -209,3 +214,63 @@ Site, Spécialités. Le Client conserve seulement ses colonnes externes autoris�
 Les commandes du plan n’affichent plus deux libellés, et la liste d’études d’une
 cellule de la carte de chaleur réutilise le tableau commun.
 Voir [FRONT_FILTRES.md](FRONT_FILTRES.md).
+
+## Fiche étude — organisation adaptative
+
+Le titre générique « Fiche étude » n’est plus affiché ; il reste le nom accessible
+du panneau. Le doublon référence/intitulé du panneau RP est supprimé. La fiche
+commune conserve le titre réel, la référence, le statut, la priorité et la nature.
+Les informations se répartissent selon la largeur disponible : calendrier, besoin
+et charge dans une colonne ; affectation, spécialités et interlocuteurs dans
+l’autre. Les colonnes se replient automatiquement sur écran étroit. L’historique
+validé reste sous ces blocs, sans retirer les commentaires ni les indices.
+Les actions de validation/replanification restent prioritaires, le transfert
+central reste en bas. La projection externe réutilise cette présentation sans
+exposer les données internes. Aucun contrat API ni règle métier ne change.
+
+Validation de la présentation : lint, typage, compilation et 116 tests frontend
+réussis ; contrôles de santé du frontend et de l’API réussis après redémarrage du
+seul frontend. Aucun parcours navigateur supplémentaire ni contrôle visuel manuel
+n’a été effectué dans cette intervention.
+
+## Plan de charges — en-tête et exploration mensuelle
+
+Période affichée, ordre des lignes (spécialité/site ou site/spécialité) et filtres
+sont regroupés dans le même en-tête. Les filtres d’échéance restent indépendants
+des mois affichés. Les paragraphes explicatifs du plan et du graphique sont retirés ;
+les légendes, unités, états vides et alertes sont conservés. La provenance du
+graphique reste accessible aux technologies d’assistance sans occuper l’écran.
+
+Un clic sur une barre ou un mois de l’histogramme actualise les études du mois ;
+un groupe de boutons natifs fournit le même accès clavier. Les études précèdent
+le tableau récapitulatif mensuel. Un mois sans donnée reste consultable et affiche
+son état vide, sans fermer le panneau.
+
+Les index de cellules sont mémorisés selon données/période/tri ; le composant de
+la grille est isolé du panneau. Le test confirme zéro nouveau calcul de couleur
+des cellules à l’ouverture, au changement de mois et à la fermeture, tant que les
+données sont inchangées. La recherche des références contributrices utilise un
+ensemble plutôt que des recherches répétées dans une liste. Le formateur des mois
+est partagé. Aucune mesure de gain de latence sur le jeu opérationnel n’est annoncée.
+
+Recette : lint, typage/build et 118 tests frontend réussis. Parcours Chromium du
+plan, des filtres, du graphique hors ligne et de la navigation clavier vérifiés
+sur base isolée. La première passe de recette a rencontré une attente de formulaire
+Client non chargé pendant les vérifications concurrentes ; le rejeu réussit.
+L’attente du texte « Fenêtre affichée » a été remplacée par le contrôle des champs,
+puisque ce texte a été retiré à la demande utilisateur.
+
+## Onglet Indicateur
+
+Les dix indicateurs validés sont intégrés au troisième onglet du pilotage central.
+L’état du portefeuille est exprimé en pourcentage du portefeuille filtré, avec
+les effectifs associés et accès aux études. Définitions et limites :
+[INDICATEURS_CENTRAUX.md](INDICATEURS_CENTRAUX.md).
+
+
+### Indicateurs graphiques et filtres à choix multiples
+
+Les indicateurs présentent des répartitions et comparaisons graphiques, avec
+accès aux études au clic et tableaux détaillés repliables. Les filtres catégoriels
+du plan de charges et des indicateurs acceptent plusieurs choix simultanés.
+Voir [les calculs et règles de sélection](INDICATEURS_CENTRAUX.md).

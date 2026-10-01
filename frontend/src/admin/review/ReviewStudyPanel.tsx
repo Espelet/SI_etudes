@@ -1,13 +1,6 @@
-import {
-  Alert,
-  Box,
-  Button,
-  Chip,
-  Drawer,
-  Paper,
-  Stack,
-  Typography,
-} from '@mui/material';
+/** Show the external study detail inside the dedicated Super Client review flow. */
+import { DetailView } from '../../design-system/components';
+import { Alert, Box, Chip, Paper, Stack, Typography } from '@mui/material';
 import { displayDate } from '../project/types';
 import {
   deadlineGap,
@@ -26,24 +19,15 @@ export function ReviewStudyPanel({
   onClose: () => void;
 }) {
   return (
-    <Drawer
-      anchor="right"
+    <DetailView
+      presentation="page"
       open={!!study}
+      title="Fiche de revue"
+      backLabel="Revenir à la revue"
       onClose={onClose}
-      sx={{ zIndex: (theme) => theme.zIndex.modal + 1 }}
-      slotProps={{
-        paper: {
-          role: 'dialog',
-          'aria-label': 'Fiche de revue',
-          sx: { width: { xs: '96vw', md: 720 }, p: 3 },
-        },
-      }}
     >
       {study && (
         <Stack gap={3}>
-          <Button onClick={onClose} sx={{ alignSelf: 'flex-start' }}>
-            Revenir à la revue
-          </Button>
           <Box>
             <Typography variant="overline">
               {study.organization} · {study.reference}
@@ -162,6 +146,6 @@ export function ReviewStudyPanel({
           </Box>
         </Stack>
       )}
-    </Drawer>
+    </DetailView>
   );
 }

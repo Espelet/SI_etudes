@@ -1,3 +1,5 @@
+"""Assemble FastAPI routers, request error translation and application-owned database resources."""
+
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -38,7 +40,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         finally:
             engine.dispose()
 
-    app = FastAPI(title="SI Études SMITer", version="0.1.0", lifespan=lifespan)
+    app = FastAPI(title="SI Études", version="0.1.0", lifespan=lifespan)
 
     @app.exception_handler(DomainError)
     async def domain_error(request: Request, error: DomainError) -> JSONResponse:

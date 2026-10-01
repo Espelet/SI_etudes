@@ -1,3 +1,4 @@
+# The dev stage serves local dependencies; the e2e stage additionally installs Chromium at build time.
 FROM node:22-bookworm-slim AS dev
 WORKDIR /app
 COPY package.json package-lock.json ./

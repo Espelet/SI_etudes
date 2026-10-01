@@ -95,7 +95,7 @@ class CentralService:
         for study in report.studies:
             site = group(sites, study.site_id, study.site)
             rows: list[tuple[CentralGroup, Decimal]] = [
-                (site, skill_fraction(study.skill_distribution, filters.skill)),
+                (site, skill_fraction(study.skill_distribution, filters.selected_skills)),
                 (
                     cross(
                         site_natures,
@@ -104,16 +104,20 @@ class CentralService:
                         study.nature,
                         study.nature or "À qualifier",
                     ),
-                    skill_fraction(study.skill_distribution, filters.skill),
+                    skill_fraction(study.skill_distribution, filters.selected_skills),
                 ),
                 (
                     cross(site_parks, study.site_id, study.site, study.vehicle_park_id, study.park),
-                    skill_fraction(study.skill_distribution, filters.skill),
+                    skill_fraction(study.skill_distribution, filters.selected_skills),
                 ),
             ]
             skill_ids: list[UUID | None] = list(study.required_skill_ids) or [None]
             for skill_id in skill_ids:
-                if filters.skill and skill_id != filters.skill:
+                if filters.selected_skills and skill_id not in (
+                    filters.selected_skills
+                    if isinstance(filters.selected_skills, tuple)
+                    else (filters.selected_skills,)
+                ):
                     continue
                 label = (
                     labels.get(skill_id, str(skill_id)) if skill_id else "Sans spécialité requise"
@@ -138,7 +142,12 @@ class CentralService:
                     else 0
                 )
                 # A skill-filtered report already contains the weighted projected demand.
-                row.load += study.projected_hours * (Decimal(1) if filters.skill else fraction)
+                selected_fraction = skill_fraction(
+                    study.skill_distribution, filters.selected_skills
+                )
+                row.load += study.projected_hours * (
+                    fraction / selected_fraction if selected_fraction else Decimal(0)
+                )
         included = {person.user_id for person in report.people}
         days = workdays(report.start_date, report.end_date)
         people = WorkforceService(self.session, self.actor).page()
@@ -151,10 +160,14 @@ class CentralService:
                 labels.get(person.site_id, "Sans site") if person.site_id else "Sans site",
             )
             site.capacity += sum(
-                (day_capacity(person, day, filters.skill) for day in days), Decimal(0)
+                (day_capacity(person, day, filters.selected_skills) for day in days), Decimal(0)
             )
             for allocation in person.specialities:
-                if filters.skill and allocation.skill_id != filters.skill:
+                if filters.selected_skills and allocation.skill_id not in (
+                    filters.selected_skills
+                    if isinstance(filters.selected_skills, tuple)
+                    else (filters.selected_skills,)
+                ):
                     continue
                 skill = group(
                     skills,
@@ -180,7 +193,9 @@ class CentralService:
         return CentralReport(
             **report.model_dump(),
             capacity_months=monthly_diagnostics(
-                capacity_cells(report, people, report.start_date, report.end_date, filters.skill),
+                capacity_cells(
+                    report, people, report.start_date, report.end_date, filters.selected_skills
+                ),
                 labels,
             )
             if start is None

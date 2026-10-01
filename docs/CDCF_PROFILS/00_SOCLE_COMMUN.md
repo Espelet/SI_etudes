@@ -140,7 +140,7 @@ pas résolues implicitement en reproduisant le code du POC.
 Sources : [CDCF historique](../CDCF.md), [roadmap](../ROADMAP.md),
 [permissions](../PERMISSIONS.md), [modèle de données](../DATA_MODEL.md),
 [ADR 0007](../adr/0007-study-review-workflow.md),
-[évolutions frontend](../FRONT_PILOTE_CENTRAL.md) et échanges de conception du POC.
+[évolutions frontend](../front/FRONT_PILOTE_CENTRAL.md) et échanges de conception du POC.
 La [stack technique](../STACK_TECHNIQUE.md) décrit la solution expérimentée, sans
 remplacer les besoins fonctionnels exposés ici. Ce dossier n’est pas un audit
 exhaustif de conformité de toutes les routes et interfaces du POC.

@@ -35,7 +35,7 @@ Ce schéma Pydantic ne représente pas une entité persistée.
 
 Les sites constituent le périmètre de rattachement des sections. Un bureau
 d’études n’est pas une entité distincte : il se confond avec son site dans le
-contexte SMITer. Les profils utilisateur et les études se rattachent donc à un
+contexte du SI Études. Les profils utilisateur et les études se rattachent donc à un
 site et, lorsque nécessaire, à une section de ce site.
 
 PostgreSQL conserve les référentiels, les études, leurs liens et la traçabilité.
@@ -161,7 +161,8 @@ study_required_skills.percentage devient la source de la ventilation, nullable p
 La réponse API conserve ce champ reconstruit ; aucun changement de référence/UUID.
 FK existantes, bornes 0–100 et trigger différé study_distribution_complete garantissent
 le total 100 et deux lignes si ventilée. Le downgrade reconstruit le JSON.
-Voir audit/RATIONALISATION.md et audit/schema-declare.json pour l’inventaire complet.
+Voir l'[audit de rationalisation](backend/audit/RATIONALISATION.md) et
+l'[inventaire déclaré](backend/audit/schema-declare.json) pour l'inventaire complet.
 
 ## Batch 12 — migration 0028
 

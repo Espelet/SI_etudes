@@ -1,3 +1,4 @@
+/** Present lifecycle controls and delegate all transition validation to the server. */
 import { CentralStudyValidation } from './CentralStudyValidation';
 import { useState } from 'react';
 import {

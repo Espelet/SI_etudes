@@ -120,25 +120,23 @@ it('ouvre automatiquement la proposition pour une étude à replanifier', async 
 });
 
 it('affiche les noms de départ et d’arrivée dans l’historique du transfert', async () => {
-  api
-    .mockReset()
-    .mockResolvedValue({
-      actions: [],
-      index: 'A',
-      pending: null,
-      study: { status: 'À planifier' },
-      history: [
-        {
-          id: 'transfer',
-          kind: 'transfer',
-          stage: 'approved',
-          at: '2026-09-08',
-          comment: '',
-          previous_site_label: 'Site Alpha',
-          site_label: 'Site Beta',
-        },
-      ],
-    });
+  api.mockReset().mockResolvedValue({
+    actions: [],
+    index: 'A',
+    pending: null,
+    study: { status: 'À planifier' },
+    history: [
+      {
+        id: 'transfer',
+        kind: 'transfer',
+        stage: 'approved',
+        at: '2026-09-08',
+        comment: '',
+        previous_site_label: 'Site Alpha',
+        site_label: 'Site Beta',
+      },
+    ],
+  });
   render(
     <QueryClientProvider client={new QueryClient()}>
       <StudyReviewWorkflow id="moved" />

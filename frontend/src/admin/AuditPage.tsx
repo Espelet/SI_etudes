@@ -1,11 +1,10 @@
-import { useState } from 'react';
+/** Browse paginated audit events without exposing editing actions. */
+import { Modal } from '../design-system/components';
+import { useMemo, useState } from 'react';
 import {
   Alert,
   Box,
   Button,
-  Dialog,
-  DialogContent,
-  DialogTitle,
   MenuItem,
   Stack,
   TextField,
@@ -72,57 +71,61 @@ export function AuditPage() {
     if (Array.isArray(value)) return value.map(display).join(', ') || 'Aucune';
     return labels.data?.get(String(value)) ?? String(value);
   }
-  const columns: ColumnDef<AuditEntry>[] = [
-    {
-      accessorKey: 'created_at',
-      header: 'Date',
-      cell: ({ row }) =>
-        new Date(row.original.created_at).toLocaleString('fr-FR'),
-    },
-    {
-      accessorKey: 'resource',
-      header: 'Objet',
-      cell: ({ row }) =>
-        row.original.resource === 'users'
-          ? 'Utilisateur'
-          : (resources.find((r) => r.key === row.original.resource)?.label ??
-            row.original.resource),
-    },
-    {
-      accessorKey: 'action',
-      header: 'Action',
-      cell: ({ row }) =>
-        ({
-          created: 'Création',
-          updated: 'Modification',
-          bootstrap: 'Initialisation',
-          assigned: 'Affectation',
-          role_merged: 'Fusion de profil',
-          weekly_reviewed: 'Contrôle hebdomadaire',
-          document_reserved: 'Réservation documentaire',
-          document_versioned: 'Nouvelle version documentaire',
-        })[row.original.action] ?? row.original.action,
-    },
-    {
-      id: 'name',
-      header: 'Élément',
-      cell: ({ row }) =>
-        String(
-          row.original.after.display_name ??
-            row.original.after.label ??
-            row.original.after.reference ??
-            row.original.after.number ??
-            '',
+  // Stable cell components keep the opener mounted while its modal is open.
+  const columns = useMemo<ColumnDef<AuditEntry>[]>(
+    () => [
+      {
+        accessorKey: 'created_at',
+        header: 'Date',
+        cell: ({ row }) =>
+          new Date(row.original.created_at).toLocaleString('fr-FR'),
+      },
+      {
+        accessorKey: 'resource',
+        header: 'Objet',
+        cell: ({ row }) =>
+          row.original.resource === 'users'
+            ? 'Utilisateur'
+            : (resources.find((r) => r.key === row.original.resource)?.label ??
+              row.original.resource),
+      },
+      {
+        accessorKey: 'action',
+        header: 'Action',
+        cell: ({ row }) =>
+          ({
+            created: 'Création',
+            updated: 'Modification',
+            bootstrap: 'Initialisation',
+            assigned: 'Affectation',
+            role_merged: 'Fusion de profil',
+            weekly_reviewed: 'Contrôle hebdomadaire',
+            document_reserved: 'Réservation documentaire',
+            document_versioned: 'Nouvelle version documentaire',
+          })[row.original.action] ?? row.original.action,
+      },
+      {
+        id: 'name',
+        header: 'Élément',
+        cell: ({ row }) =>
+          String(
+            row.original.after.display_name ??
+              row.original.after.label ??
+              row.original.after.reference ??
+              row.original.after.number ??
+              '',
+          ),
+      },
+      {
+        id: 'actions',
+        header: 'Détails',
+        cell: ({ row }) => (
+          <Button onClick={() => setSelected(row.original)}>Consulter</Button>
         ),
-    },
-    {
-      id: 'actions',
-      header: 'Détails',
-      cell: ({ row }) => (
-        <Button onClick={() => setSelected(row.original)}>Consulter</Button>
-      ),
-    },
-  ];
+      },
+    ],
+    [],
+  );
   return (
     <>
       <Typography variant="h5" component="h2" sx={{ mb: 3 }}>
@@ -152,6 +155,7 @@ export function AuditPage() {
       {data.isError && <Alert severity="error">{data.error.message}</Alert>}
       {data.data && (
         <DataTable
+          caption="Journal d’audit"
           rows={data.data.items}
           columns={columns}
           total={data.data.total}
@@ -159,42 +163,38 @@ export function AuditPage() {
           onPage={setPage}
         />
       )}
-      <Dialog
+      <Modal
+        title="Détail de la modification"
         open={Boolean(selected)}
         onClose={() => setSelected(null)}
-        fullWidth
-        maxWidth="md"
       >
-        <DialogTitle>Détail de la modification</DialogTitle>
-        <DialogContent>
-          {selected && (
-            <>
-              <Typography sx={{ mb: 2 }}>
-                Auteur : {selected.actor_name ?? 'Initialisation système'}
-              </Typography>
-              <Stack gap={2}>
-                {Object.entries(fields)
-                  .filter(
-                    ([key]) =>
-                      JSON.stringify(selected.before?.[key]) !==
-                      JSON.stringify(selected.after[key]),
-                  )
-                  .map(([key, label]) => (
-                    <Box key={key}>
-                      <Typography fontWeight="bold">{label}</Typography>
-                      <Typography sx={{ overflowWrap: 'anywhere' }}>
-                        Avant : {display(selected.before?.[key])}
-                      </Typography>
-                      <Typography sx={{ overflowWrap: 'anywhere' }}>
-                        Après : {display(selected.after[key])}
-                      </Typography>
-                    </Box>
-                  ))}
-              </Stack>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
+        {selected && (
+          <>
+            <Typography sx={{ mb: 2 }}>
+              Auteur : {selected.actor_name ?? 'Initialisation système'}
+            </Typography>
+            <Stack gap={2}>
+              {Object.entries(fields)
+                .filter(
+                  ([key]) =>
+                    JSON.stringify(selected.before?.[key]) !==
+                    JSON.stringify(selected.after[key]),
+                )
+                .map(([key, label]) => (
+                  <Box key={key}>
+                    <Typography fontWeight="bold">{label}</Typography>
+                    <Typography sx={{ overflowWrap: 'anywhere' }}>
+                      Avant : {display(selected.before?.[key])}
+                    </Typography>
+                    <Typography sx={{ overflowWrap: 'anywhere' }}>
+                      Après : {display(selected.after[key])}
+                    </Typography>
+                  </Box>
+                ))}
+            </Stack>
+          </>
+        )}
+      </Modal>
     </>
   );
 }

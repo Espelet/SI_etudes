@@ -1,3 +1,7 @@
+"""Create a request-scoped session and authenticated actor; isolate development role
+impersonation.
+"""
+
 from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Annotated, cast
@@ -27,6 +31,8 @@ def get_context(
     if credentials is None:
         raise DomainError(401, "Connexion requise")
     factory = cast(sessionmaker[Session], request.app.state.sessions)
+    # Closing the request-owned session also rolls back any unfinished transaction.
+    # Services commit successful mutations; the dependency never commits implicitly.
     with factory() as session:
         actor = authenticate(
             request.app.state.verifier, UserRepository(session), credentials.credentials

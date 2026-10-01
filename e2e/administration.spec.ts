@@ -93,7 +93,11 @@ test("l’administrateur gère les utilisateurs, les parcs et consulte la trace"
     page.getByRole("combobox", { name: /^Compétences(?: |$)/ }),
   ).toHaveText(skill);
   await select(page, "Profil", "Pilote local");
-  await page.getByLabel("Compte actif").uncheck();
+  await page.getByRole("checkbox", { name: "Compte actif" }).focus();
+  await page.keyboard.press("Space");
+  await expect(
+    page.getByRole("checkbox", { name: "Compte actif" }),
+  ).not.toBeChecked();
   await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(
@@ -108,6 +112,7 @@ test("l’administrateur gère les utilisateurs, les parcs et consulte la trace"
   await row.getByRole("button", { name: "Consulter" }).click();
   await expect(page.getByRole("dialog")).toContainText("Priorité");
   await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Organisation du travail" }).click();
   await page.getByRole("link", { name: "Plan de charges" }).click();
   await expect(
     page.getByRole("heading", { name: "Plan de charges", exact: true }),
@@ -127,6 +132,7 @@ test("l’administrateur gère les utilisateurs, les parcs et consulte la trace"
   await expect(
     page.getByRole("table", { name: "Portefeuille d’études" }),
   ).toBeVisible();
+  await page.getByRole("button", { name: "Organisation du travail" }).click();
   await page.getByRole("link", { name: "Équipe et capacités" }).click();
   await page
     .getByLabel("Rechercher une personne")

@@ -62,8 +62,8 @@ L’archive ne remplace donc pas une sauvegarde PostgreSQL complète à usage ad
 
 ## Objectif 2 : audit et rationalisation
 
-Rapport : [audit/RATIONALISATION.md](audit/RATIONALISATION.md).
-Inventaire objet par objet : [audit/schema-declare.json](audit/schema-declare.json).
+Rapport : [audit de rationalisation](backend/audit/RATIONALISATION.md).
+Inventaire objet par objet : [schéma déclaré](backend/audit/schema-declare.json).
 Le rapport retrace tous les batches et migrations, distingue duplications intentionnelles,
 objets historiques et incohérences, examine contraintes/index/types/audit, identifie les
 limites de preuve et propose une trajectoire progressive.

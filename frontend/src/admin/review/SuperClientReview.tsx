@@ -1,3 +1,8 @@
+/**
+ * Prepare a printable external review while retaining the selected studies and view
+ * options.
+ */
+import { DetailView } from '../../design-system/components';
 import { useState } from 'react';
 import {
   Box,
@@ -5,9 +10,6 @@ import {
   ButtonBase,
   Checkbox,
   Chip,
-  Dialog,
-  DialogContent,
-  DialogTitle,
   FormControlLabel,
   MenuItem,
   Paper,
@@ -57,16 +59,14 @@ export function SuperClientReview({
   const printItems = scope === 'all' ? all : visible;
   const organisms = new Set(review.items.map((s) => s.organization_id)).size;
   return (
-    <Dialog
-      open
+    <DetailView
+      presentation="page"
+      title="Revue des études clients"
       onClose={onClose}
-      maxWidth={false}
-      fullWidth
+      backLabel="Fermer la revue"
       className="client-review-modal"
-      aria-labelledby="client-review-title"
-      slotProps={{ paper: { sx: { width: '98vw', maxHeight: '95vh' } } }}
     >
-      <DialogTitle id="client-review-heading" className="review-screen">
+      <div className="review-screen">
         <Stack
           direction={{ xs: 'column', md: 'row' }}
           justifyContent="space-between"
@@ -76,9 +76,7 @@ export function SuperClientReview({
             <Typography component="span" variant="overline">
               Besoins et engagements clients
             </Typography>
-            <Typography id="client-review-title" component="div" variant="h5">
-              Revue des études clients
-            </Typography>
+
             <Typography variant="body2" color="text.secondary">
               Situation à la date de génération :{' '}
               {new Date(review.generated_at).toLocaleString('fr-FR')}
@@ -86,11 +84,10 @@ export function SuperClientReview({
           </Box>
           <Stack direction="row" gap={1} alignItems="center">
             <Button onClick={onEditSelection}>Modifier la sélection</Button>
-            <Button onClick={onClose}>Fermer la revue</Button>
           </Stack>
         </Stack>
-      </DialogTitle>
-      <DialogContent>
+      </div>
+      <div>
         <Stack className="review-screen" gap={2} sx={{ pt: 1 }}>
           <Stack direction="row" gap={1} flexWrap="wrap">
             <Chip label={`${review.items.length} études sélectionnées`} />
@@ -272,7 +269,7 @@ export function SuperClientReview({
           generatedAt={review.generated_at}
           onClose={() => setDetail(null)}
         />
-      </DialogContent>
-    </Dialog>
+      </div>
+    </DetailView>
   );
 }

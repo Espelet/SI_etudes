@@ -1,3 +1,5 @@
+"""Read-only cross-organization endpoints for Super Client portfolios, reviews and CSV exports."""
+
 from typing import Annotated
 from uuid import UUID
 

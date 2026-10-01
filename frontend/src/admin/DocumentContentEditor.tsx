@@ -1,3 +1,4 @@
+/** Edit structured document sections while preserving their typed generation format. */
 import { Button, Paper, Stack, TextField, Typography } from '@mui/material';
 import type { DocumentContent, Operation } from './documentContent';
 export function DocumentContentEditor({

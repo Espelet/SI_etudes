@@ -5,6 +5,7 @@ from uuid import uuid4
 
 from app.core.security import Actor
 from app.modules.planning.reporting import ReportingService, ReportStudy, StudyFilters
+from app.modules.studies.nature import StudyNature
 
 
 def test_deadline_filters_keep_missing_plans_distinct_from_requested_dates() -> None:
@@ -12,7 +13,7 @@ def test_deadline_filters_keep_missing_plans_distinct_from_requested_dates() -> 
     row = ReportStudy.model_construct(
         id=uuid4(),
         vehicle_park_id=uuid4(),
-        nature="ETO",
+        nature=StudyNature.ETO,
         created_at=datetime.now(UTC),
         updated_at=datetime.now(UTC),
         responsible="RP",

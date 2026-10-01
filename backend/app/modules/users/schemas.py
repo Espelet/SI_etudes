@@ -1,3 +1,7 @@
+"""Typed request and response contracts for users, roles and permissions, including boundary
+validation.
+"""
+
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator

@@ -1,3 +1,4 @@
+/** Display applied study filters and their individual reset actions. */
 import { Button, Chip, Stack } from '@mui/material';
 
 export function ActiveFilters({

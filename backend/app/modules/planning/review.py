@@ -1,3 +1,5 @@
+"""Validate weekly time-entry reviews within the reviewer’s authorized perimeter."""
+
 import hashlib
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal

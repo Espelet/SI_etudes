@@ -1,10 +1,9 @@
+/** Browse the RP’s recorded activity and aggregate totals for the selected period. */
+import { Modal } from '../../design-system/components';
 import { useState } from 'react';
 import {
   Alert,
   Button,
-  Dialog,
-  DialogContent,
-  DialogTitle,
   MenuItem,
   Paper,
   Stack,
@@ -133,6 +132,7 @@ export function ActivityHistory({
       )}
       <TableContainer>
         <Table size="small" aria-label="Historique des pointages">
+          <caption>Historique des pointages</caption>
           <TableHead>
             <TableRow>
               <TableCell>Date</TableCell>
@@ -186,89 +186,87 @@ export function ActivityHistory({
           Suivant
         </Button>
       </Stack>
-      <Dialog
+      <Modal
+        title="Modifier le pointage"
+        closeDisabled={save.isPending}
         open={Boolean(editing)}
         onClose={() => {
           if (!save.isPending) setEditing(null);
         }}
-        fullWidth
       >
-        <DialogTitle>Modifier le pointage</DialogTitle>
-        <DialogContent>
-          <Stack
-            component="form"
-            gap={2}
-            sx={{ pt: 1 }}
-            onSubmit={(e) => {
-              e.preventDefault();
-              save.mutate();
+        <Stack
+          component="form"
+          gap={2}
+          sx={{ pt: 1 }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            save.mutate();
+          }}
+        >
+          <TextField
+            label="Date du pointage"
+            type="date"
+            value={day}
+            required
+            disabled={save.isPending}
+            onChange={(e) => setDay(e.target.value)}
+            slotProps={{
+              inputLabel: { shrink: true },
+              htmlInput: { max: localDate() },
             }}
+          />
+          <TextField
+            label="Étude ou activité"
+            select
+            value={target}
+            required
+            disabled={save.isPending}
+            onChange={(e) => setTarget(e.target.value)}
           >
-            <TextField
-              label="Date du pointage"
-              type="date"
-              value={day}
-              required
-              disabled={save.isPending}
-              onChange={(e) => setDay(e.target.value)}
-              slotProps={{
-                inputLabel: { shrink: true },
-                htmlInput: { max: localDate() },
-              }}
-            />
-            <TextField
-              label="Étude ou activité"
-              select
-              value={target}
-              required
-              disabled={save.isPending}
-              onChange={(e) => setTarget(e.target.value)}
-            >
-              {studies.map((s) => (
-                <MenuItem key={s.id} value={`study:${s.id}`}>
-                  {s.reference} — {s.title}
+            {studies.map((s) => (
+              <MenuItem key={s.id} value={`study:${s.id}`}>
+                {s.reference} — {s.title}
+              </MenuItem>
+            ))}
+            {categories
+              .filter((c) => c.is_active)
+              .map((c) => (
+                <MenuItem key={c.id} value={`category:${c.id}`}>
+                  {c.label}
                 </MenuItem>
               ))}
-              {categories
-                .filter((c) => c.is_active)
-                .map((c) => (
-                  <MenuItem key={c.id} value={`category:${c.id}`}>
-                    {c.label}
-                  </MenuItem>
-                ))}
-              {editing &&
-                !studies.some((s) => `study:${s.id}` === target) &&
-                !categories.some(
-                  (c) => c.is_active && `category:${c.id}` === target,
-                ) && (
-                  <MenuItem value={target} disabled>
-                    {label(editing)} — indisponible
-                  </MenuItem>
-                )}
-            </TextField>
-            <TextField
-              label="Heures"
-              value={hours}
-              required
-              disabled={save.isPending}
-              onChange={(e) => setHours(e.target.value)}
-              slotProps={{
-                htmlInput: {
-                  inputMode: 'decimal',
-                  pattern: '[0-9]+([.,][0-9]{1,2})?',
-                },
-              }}
-            />
-            {save.error && <Alert severity="error">{save.error.message}</Alert>}
-            <Button type="submit" variant="contained" disabled={save.isPending}>
-              Enregistrer le pointage
-            </Button>
-            <Button disabled={save.isPending} onClick={() => setEditing(null)}>
-              Annuler
-            </Button>
-          </Stack>
-        </DialogContent>
-      </Dialog>
+            {editing &&
+              !studies.some((s) => `study:${s.id}` === target) &&
+              !categories.some(
+                (c) => c.is_active && `category:${c.id}` === target,
+              ) && (
+                <MenuItem value={target} disabled>
+                  {label(editing)} — indisponible
+                </MenuItem>
+              )}
+          </TextField>
+          <TextField
+            label="Heures"
+            value={hours}
+            required
+            disabled={save.isPending}
+            onChange={(e) => setHours(e.target.value)}
+            slotProps={{
+              htmlInput: {
+                inputMode: 'decimal',
+                pattern: '[0-9]+([.,][0-9]{1,2})?',
+              },
+            }}
+          />
+          {save.error && <Alert severity="error">{save.error.message}</Alert>}
+          <Button type="submit" variant="contained" disabled={save.isPending}>
+            Enregistrer le pointage
+          </Button>
+          <Button disabled={save.isPending} onClick={() => setEditing(null)}>
+            Annuler
+          </Button>
+        </Stack>
+      </Modal>
     </Stack>
   );
 }

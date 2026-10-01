@@ -39,7 +39,7 @@ test("le Super Client consulte plusieurs organismes et prépare une revue extern
   expect((await exported).suggestedFilename()).toBe("portefeuille-externe.csv");
   await table.getByRole("checkbox").first().check();
   await page.getByRole("button", { name: "Préparer la revue (1)" }).click();
-  const review = page.getByRole("dialog", {
+  const review = page.getByRole("main", {
     name: "Revue des études clients",
   });
   await expect(
@@ -49,6 +49,30 @@ test("le Super Client consulte plusieurs organismes et prépare une revue extern
     review.getByRole("button", { name: "Imprimer / PDF" }),
   ).toBeVisible();
   await expect(review).toHaveCSS("opacity", "1");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", {
+      name: "Revue des études clients",
+      exact: true,
+    }),
+  ).toBeFocused();
+  const studyOpener = review
+    .getByRole("table", { name: "Études de la revue" })
+    .locator("tbody .si-study-link")
+    .first();
+  await studyOpener.click();
+  const sheet = page.getByRole("main", { name: "Fiche de revue", exact: true });
+  await expect(sheet).toBeVisible();
+  await expect(page.getByRole("main")).toHaveCount(1);
+  await expect(
+    page.getByRole("heading", { name: "Fiche de revue", exact: true }),
+  ).toBeFocused();
+  await sheet.getByRole("button", { name: "Revenir à la revue" }).click();
+  await expect(studyOpener).toBeFocused();
+  await expect(
+    review.getByText("1 études sélectionnées", { exact: true }),
+  ).toBeVisible();
+
   await page.screenshot({
     path: "/tmp/review-artifacts/revue.png",
     fullPage: true,

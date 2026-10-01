@@ -1,3 +1,4 @@
+/** Shared frontend contracts for administration, studies and reporting responses. */
 export interface Page<T> {
   items: T[];
   total: number;

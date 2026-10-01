@@ -1,29 +1,34 @@
+/**
+ * Shared paginated reference-data table with consistent result counts and accessible
+ * captions.
+ */
+import { useId } from 'react';
+import { Table as DsfrTable, Pagination } from '../design-system/components';
 import {
   flexRender,
   getCoreRowModel,
   useReactTable,
 } from '@tanstack/react-table';
 import type { ColumnDef } from '@tanstack/react-table';
-import {
-  Paper,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  TablePagination,
-  Typography,
-} from '@mui/material';
+import { Paper, Typography } from '@mui/material';
 
 interface Props<T> {
+  caption: string;
   rows: T[];
   columns: ColumnDef<T>[];
   total: number;
   page: number;
   onPage: (page: number) => void;
 }
-export function DataTable<T>({ rows, columns, total, page, onPage }: Props<T>) {
+export function DataTable<T>({
+  caption,
+  rows,
+  columns,
+  total,
+  page,
+  onPage,
+}: Props<T>) {
+  const resultsId = useId();
   const table = useReactTable({
     data: rows,
     columns,
@@ -31,49 +36,42 @@ export function DataTable<T>({ rows, columns, total, page, onPage }: Props<T>) {
   });
   return (
     <Paper variant="outlined">
-      <TableContainer>
-        <Table>
-          <TableHead>
-            {table.getHeaderGroups().map((group) => (
-              <TableRow key={group.id}>
-                {group.headers.map((header) => (
-                  <TableCell key={header.id}>
-                    {flexRender(
-                      header.column.columnDef.header,
-                      header.getContext(),
-                    )}
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))}
-          </TableHead>
-          <TableBody>
-            {table.getRowModel().rows.map((row) => (
-              <TableRow key={row.id}>
-                {row.getVisibleCells().map((cell) => (
-                  <TableCell key={cell.id}>
-                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </TableContainer>
+      <DsfrTable caption={caption} resultsId={resultsId}>
+        <thead>
+          {table.getHeaderGroups().map((group) => (
+            <tr key={group.id}>
+              {group.headers.map((header) => (
+                <th scope="col" key={header.id}>
+                  {flexRender(
+                    header.column.columnDef.header,
+                    header.getContext(),
+                  )}
+                </th>
+              ))}
+            </tr>
+          ))}
+        </thead>
+        <tbody>
+          {table.getRowModel().rows.map((row) => (
+            <tr key={row.id}>
+              {row.getVisibleCells().map((cell) => (
+                <td key={cell.id}>
+                  {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </DsfrTable>
+
       {!rows.length && <Typography sx={{ p: 3 }}>Aucun élément.</Typography>}
-      <TablePagination
-        component="div"
+      <Pagination
+        label={`Pagination — ${caption}`}
+        resultsId={resultsId}
         count={total}
         page={page}
-        rowsPerPage={50}
-        rowsPerPageOptions={[50]}
-        onPageChange={(_, next) => onPage(next)}
-        labelDisplayedRows={({ from, to, count }) =>
-          `${from}–${to} sur ${count}`
-        }
-        getItemAriaLabel={(type) =>
-          type === 'next' ? 'Page suivante' : 'Page précédente'
-        }
+        pageSize={50}
+        onPage={onPage}
       />
     </Paper>
   );

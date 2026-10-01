@@ -41,6 +41,12 @@ describe('Comparaison visuelle des simulations', () => {
     fireEvent.click(
       screen.getByRole('tab', { name: 'Trajectoires mensuelles' }),
     );
+    expect(
+      screen.getByRole('tabpanel', { name: 'Trajectoires mensuelles' }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('tab', { name: 'Trajectoires mensuelles' }),
+    ).toHaveAttribute('aria-controls', screen.getByRole('tabpanel').id);
     expect(screen.getAllByText('Échelle commune : 0 à 150 h')).toHaveLength(2);
     fireEvent.click(
       await screen.findByRole('tab', { name: 'Choisir les sites' }),
@@ -56,7 +62,9 @@ describe('Comparaison visuelle des simulations', () => {
     expect(
       within(screen.getByRole('dialog')).getByText('Études concurrentes'),
     ).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: 'Fermer' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Revenir à la comparaison' }),
+    );
     fireEvent.click(
       await screen.findByRole('tab', { name: 'Choisir les sites' }),
     );
@@ -97,11 +105,7 @@ it('masque les mois sans changement dans le détail avant après', () => {
     ],
   };
   render(<SimulationResults result={data} />);
-  fireEvent.click(
-    screen.getByRole('button', {
-      name: 'Détail mensuel avant / après — Paris',
-    }),
-  );
+  fireEvent.click(screen.getByText('Détail mensuel avant / après — Paris'));
   const table = screen.getByRole('table', { name: 'Impact mensuel Paris' });
   expect(within(table).queryByText('2027-01')).toBeNull();
   expect(within(table).getByText('2027-02')).toBeVisible();

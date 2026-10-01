@@ -91,7 +91,7 @@ et le commentaire externe dans la même transaction. Voir [ADR 0008](adr/0008-cl
 
 Les portefeuilles utilisent une configuration commune par profil et des menus
 partagés pour les filtres. La période affichée d’un plan est indépendante des
-critères d’étude envoyés au backend. Voir [FRONT_FILTRES.md](FRONT_FILTRES.md).
+critères d’étude envoyés au backend. Voir [FRONT_FILTRES.md](front/FRONT_FILTRES.md).
 
 ## Batch 13 — lecture externe transverse
 
@@ -110,4 +110,11 @@ centralise les navigations des profils. Les widgets métier MUI conservent leurs
 interactions et partagent le thème `app/theme.ts`, aux couleurs et à la typographie
 DSFR. React contrôle les interactions ; aucun script DSFR ne modifie son DOM.
 Polices, logo et favicon sont empaquetés par Vite et servis localement.
-Voir [ADR 0011](adr/0011-dsfr.md) et [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
+Voir [ADR 0011](adr/0011-dsfr.md) et [DESIGN_SYSTEM.md](front/DESIGN_SYSTEM.md).
+
+La correction DSFR n°1 ajoute `design-system/components` pour les widgets communs
+avec structures HTML DSFR et état contrôlé par React. `StudyForm`, `StudyList`,
+`DataTable` et les filtres temporels les réutilisent selon leur configuration
+métier ; les permissions restent indépendantes. MUI fournit encore le mécanisme
+de focus/portail des modales, pas leur présentation. Voir les
+[contrats et variantes](front/DSFR_COMPOSANTS.md).

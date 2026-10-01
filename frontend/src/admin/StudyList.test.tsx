@@ -211,8 +211,10 @@ it('sépare priorité et statut, supprime les alertes et filtre une année avant
   expect(screen.getByRole('button', { name: 'Filtrer Statut' })).toBeVisible();
   expect(screen.queryByRole('columnheader', { name: /Alertes/ })).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Filtrer Échéance' }));
-  fireEvent.mouseDown(screen.getByLabelText('Condition temporelle'));
-  fireEvent.click(await screen.findByRole('option', { name: 'Une année' }));
+  fireEvent.change(
+    screen.getByRole('combobox', { name: 'Condition temporelle' }),
+    { target: { value: 'year' } },
+  );
   fireEvent.change(screen.getByLabelText('Année'), {
     target: { value: '2028' },
   });

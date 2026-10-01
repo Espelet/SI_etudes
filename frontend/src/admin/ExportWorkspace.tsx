@@ -1,3 +1,4 @@
+/** Expose authorized export controls as a dedicated workspace. */
 import { useState } from 'react';
 import { Alert, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';

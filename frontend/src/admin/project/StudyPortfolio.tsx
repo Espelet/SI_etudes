@@ -1,8 +1,10 @@
+/** Open RP study sheets and planning actions from the assigned-study portfolio. */
+import { DetailView } from '../../design-system/components';
 import { StudyOverview } from '../StudyOverview';
 import { StudyReviewWorkflow } from '../StudyReviewWorkflow';
 import { StudyList } from '../StudyList';
 import { useState } from 'react';
-import { Alert, Button, Drawer, Stack, Typography } from '@mui/material';
+import { Alert, Button, Stack, Typography } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
 import { allReferences, useApi } from '../api';
 import { type Study } from './types';
@@ -47,26 +49,14 @@ export function StudyPortfolio({
         onSelect={(id) => setSelected(studies.find((s) => s.id === id) ?? null)}
         onPoint={onPoint}
       />
-      <Drawer
-        anchor="right"
-        open={Boolean(selected)}
+      <DetailView
+        open={!!selected}
+        title="Fiche étude"
+        hideTitle
+        backLabel="Fermer la fiche"
         onClose={() => setSelected(null)}
       >
-        <Stack
-          gap={2}
-          sx={{
-            p: 3,
-            width: { xs: '90vw', sm: 780 },
-            maxWidth: '100vw',
-            boxSizing: 'border-box',
-          }}
-          role="region"
-          aria-label="Fiche étude"
-        >
-          <Button onClick={() => setSelected(null)}>Fermer la fiche</Button>
-          <Typography variant="h6">
-            {selected?.reference} — {selected?.title}
-          </Typography>
+        <Stack gap={2} role="region" aria-label="Fiche étude">
           {detail.isPending && <Typography>Chargement de la fiche…</Typography>}
           {detail.error && (
             <Alert severity="error">{detail.error.message}</Alert>
@@ -96,7 +86,7 @@ export function StudyPortfolio({
             </>
           )}
         </Stack>
-      </Drawer>
+      </DetailView>
     </Stack>
   );
 }

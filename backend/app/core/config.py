@@ -1,3 +1,5 @@
+"""Validated environment configuration shared by the application and maintenance commands."""
+
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL

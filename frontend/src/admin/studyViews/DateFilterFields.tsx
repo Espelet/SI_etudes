@@ -1,12 +1,10 @@
+/**
+ * Edit relative and absolute deadline filters using the shared temporal filter
+ * contract.
+ */
+import { Select, Input, Message, Button } from '../../design-system/components';
 import { useState } from 'react';
-import {
-  Alert,
-  Button,
-  MenuItem,
-  Stack,
-  TextField,
-  Typography,
-} from '@mui/material';
+import { Stack, Typography } from '@mui/material';
 import {
   dateModes,
   emptyDateFilter,
@@ -28,25 +26,25 @@ export function DateFilterFields({
   return (
     <Stack gap={2}>
       {!fixedBasis && (
-        <TextField
-          select
-          size="small"
+        <Select
+          placeholder={null}
+
           label="Date à filtrer"
           value={draft.basis}
           onChange={(e) =>
             setDraft({ ...draft, basis: e.target.value as DateFilter['basis'] })
           }
         >
-          <MenuItem value="effective">
+          <option value="effective">
             Date affichée (confirmée, sinon souhaitée)
-          </MenuItem>
-          <MenuItem value="planned">{confirmedLabel}</MenuItem>
-          <MenuItem value="requested">Date souhaitée</MenuItem>
-        </TextField>
+          </option>
+          <option value="planned">{confirmedLabel}</option>
+          <option value="requested">Date souhaitée</option>
+        </Select>
       )}
-      <TextField
-        select
-        size="small"
+      <Select
+        placeholder={null}
+
         label="Condition temporelle"
         value={draft.mode}
         onChange={(e) =>
@@ -59,14 +57,13 @@ export function DateFilterFields({
         }
       >
         {Object.entries(dateModes).map(([key, label]) => (
-          <MenuItem key={key} value={key}>
+          <option key={key} value={key}>
             {label}
-          </MenuItem>
+          </option>
         ))}
-      </TextField>
+      </Select>
       {!['all', 'next30', 'past', 'missing'].includes(draft.mode) && (
-        <TextField
-          size="small"
+        <Input
           type={
             draft.mode === 'year'
               ? 'number'
@@ -83,21 +80,18 @@ export function DateFilterFields({
           }
           value={draft.from}
           onChange={(e) => setDraft({ ...draft, from: e.target.value })}
-          slotProps={{ inputLabel: { shrink: true } }}
         />
       )}
       {draft.mode === 'between' && (
-        <TextField
-          size="small"
+        <Input
           type="date"
           label="Jusqu’au"
           value={draft.to}
           onChange={(e) => setDraft({ ...draft, to: e.target.value })}
-          slotProps={{ inputLabel: { shrink: true } }}
         />
       )}
       {draft.mode === 'between' && draft.to && draft.from > draft.to && (
-        <Alert severity="error">La fin doit suivre le début.</Alert>
+        <Message severity="error">La fin doit suivre le début.</Message>
       )}
       <Typography variant="caption">
         Avant/après excluent la date saisie. Un intervalle inclut ses deux
@@ -106,7 +100,7 @@ export function DateFilterFields({
       </Typography>
       <Stack direction="row" gap={1}>
         <Button
-          variant="contained"
+          priority="primary"
           disabled={!validDateFilter(draft)}
           onClick={() => onChange(draft)}
         >

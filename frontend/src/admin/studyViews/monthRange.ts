@@ -1,3 +1,4 @@
+/** Build the displayed monthly window without changing the plan’s underlying horizon. */
 import { localISO } from './temporal';
 export interface MonthRange {
   from: string;

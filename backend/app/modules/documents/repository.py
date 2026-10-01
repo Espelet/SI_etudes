@@ -1,3 +1,7 @@
+"""Database reads and persistence operations for document reservations, versions and validation,
+using the caller-owned session.
+"""
+
 from uuid import UUID
 
 from sqlalchemy import select

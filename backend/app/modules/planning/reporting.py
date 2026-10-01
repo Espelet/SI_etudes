@@ -1,12 +1,13 @@
 """Live portfolio consultation and the forward workload projection."""
 
+import json
 from calendar import monthrange
 from datetime import date, timedelta
 from decimal import Decimal
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 from app.core.errors import DomainError
@@ -22,8 +23,60 @@ from app.modules.studies.schemas import StudyRead
 from app.modules.studies.service import study_read
 
 
+def validate_selection(value: str) -> str:
+    if not value:
+        return value
+    data = json.loads(value)
+    allowed = {
+        "site",
+        "section",
+        "responsible",
+        "park",
+        "priority",
+        "status",
+        "skill",
+        "nature",
+        "park_priority",
+    }
+    if not isinstance(data, dict) or set(data) - allowed:
+        raise ValueError("Critères multiples invalides")
+    for key, items in data.items():
+        if (
+            not isinstance(items, list)
+            or len(items) > 200
+            or any(not isinstance(i, str) for i in items)
+        ):
+            raise ValueError("Sélection invalide")
+        for item in items:
+            if key == "nature":
+                StudyNature(item)
+            elif key == "park_priority":
+                if item not in {f"P{i}" for i in range(7)}:
+                    raise ValueError("Priorité de parc invalide")
+            else:
+                UUID(item)
+    return value
+
+
 class StudyFilters(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    selection: Annotated[str, AfterValidator(validate_selection)] = Field(
+        default="", max_length=20000
+    )
+
+    def choices(self, key: str) -> list[str]:
+        data: dict[str, list[str]] = json.loads(self.selection) if self.selection else {}
+        return data.get(key, [])
+
+    def includes(self, key: str, value: object) -> bool:
+        choices = self.choices(key)
+        return not choices or str(value) in choices
+
+    @property
+    def selected_skills(self) -> UUID | tuple[UUID, ...] | None:
+        choices = self.choices("skill")
+        return tuple(UUID(value) for value in choices) if choices else self.skill
+
     portfolio: bool = False
     finished: bool | None = None
     section: UUID | None = None
@@ -148,7 +201,9 @@ def next_workday(day: date) -> date:
     return day + timedelta(days=7 - day.weekday()) if day.weekday() >= 5 else day
 
 
-def day_capacity(person: WorkforceRead, day: date, skill: UUID | None) -> Decimal:
+def day_capacity(
+    person: WorkforceRead, day: date, skill: UUID | tuple[UUID, ...] | None
+) -> Decimal:
     if day.weekday() >= 5 or not person.active:
         return Decimal(0)
     factor = (
@@ -156,7 +211,15 @@ def day_capacity(person: WorkforceRead, day: date, skill: UUID | None) -> Decima
         / 100
     )
     specialty = (
-        next((s.percentage for s in person.specialities if s.skill_id == skill), Decimal(0)) / 100
+        sum(
+            (
+                s.percentage
+                for s in person.specialities
+                if s.skill_id in (skill if isinstance(skill, tuple) else (skill,))
+            ),
+            Decimal(0),
+        )
+        / 100
         if skill
         else Decimal(1)
     )
@@ -183,8 +246,14 @@ class ReportingService:
             "finished": "finished",
         }.items():
             value = getattr(f, key)
-            if value is not None and getattr(row, attr) != value:
+            if not f.includes(key, getattr(row, attr)) or (
+                value is not None and getattr(row, attr) != value
+            ):
                 return False
+        if f.choices("skill") and not any(
+            str(skill) in f.choices("skill") for skill in row.required_skill_ids
+        ):
+            return False
         if f.skill and f.skill not in row.required_skill_ids:
             return False
         for key in (
@@ -274,6 +343,13 @@ class ReportingService:
             raise DomainError(422, "La fin doit suivre le début")
         if (end - start).days > 36600:
             raise DomainError(422, "La période ne peut pas dépasser 100 ans")
+        for key, allowed_ids in (
+            ("site", {str(s.id) for s in options.sites}),
+            ("section", {str(s.id) for s in options.sections}),
+            ("responsible", {str(p.id) for p in options.people}),
+        ):
+            if set(filters.choices(key)) - allowed_ids:
+                raise DomainError(403, "Filtre hors du périmètre autorisé")
         consumed = self.repo.consumed(start, end)
         studies: list[ReportStudy] = []
         loads: dict[UUID, Decimal] = {}
@@ -319,7 +395,7 @@ class ReportingService:
                 wd = workdays(first, last)
                 row.projected_hours = max(
                     Decimal(0), row.remaining_hours or Decimal(0)
-                ) * skill_fraction(row.skill_distribution, filters.skill)
+                ) * skill_fraction(row.skill_distribution, filters.selected_skills)
                 if user:
                     loads[user.id] = loads.get(user.id, Decimal(0)) + row.projected_hours
                 for index, day in enumerate(wd):
@@ -340,6 +416,9 @@ class ReportingService:
             for p in workforce
             if (p.role in ("RESPONSABLE_PROJET", "CHEF_SECTION") or p.id in assigned)
             and p.active
+            and filters.includes("site", p.site_id)
+            and filters.includes("section", p.section_id)
+            and filters.includes("responsible", p.id)
             and (not filters.responsible or p.id == filters.responsible)
             and (not filters.section or p.section_id == filters.section or p.id in assigned)
             and (not filters.site or p.site_id == filters.site or p.id in assigned)
@@ -347,7 +426,8 @@ class ReportingService:
         people_rows = []
         for p in people:
             hours = sum(
-                (day_capacity(p, d, filters.skill) for d in workdays(start, end)), Decimal(0)
+                (day_capacity(p, d, filters.selected_skills) for d in workdays(start, end)),
+                Decimal(0),
             ).quantize(Decimal(".01"))
             load = loads.get(p.id, Decimal(0))
             people_rows.append(
@@ -369,7 +449,7 @@ class ReportingService:
             )
             month_row.load += daily[day]
             month_row.capacity += sum(
-                (day_capacity(p, day, filters.skill) for p in people), Decimal(0)
+                (day_capacity(p, day, filters.selected_skills) for p in people), Decimal(0)
             )
             month_row.available = month_row.capacity - month_row.load
         timeline = list(monthly.values())
@@ -394,7 +474,7 @@ class ReportingService:
             group.consumed += s.consumed_hours
             group.remaining += (
                 max(Decimal(0), s.remaining_hours or Decimal(0))
-                * skill_fraction(s.skill_distribution, filters.skill)
+                * skill_fraction(s.skill_distribution, filters.selected_skills)
                 if not s.finished
                 else 0
             )
@@ -424,7 +504,7 @@ class ReportingService:
             remaining=sum(
                 (
                     max(Decimal(0), s.remaining_hours or Decimal(0))
-                    * skill_fraction(s.skill_distribution, filters.skill)
+                    * skill_fraction(s.skill_distribution, filters.selected_skills)
                     for s in studies
                     if not s.finished
                 ),

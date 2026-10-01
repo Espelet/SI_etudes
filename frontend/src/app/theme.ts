@@ -1,3 +1,7 @@
+/**
+ * Central MUI theme aligned with the locally installed DSFR typography and color
+ * tokens.
+ */
 import { createTheme } from '@mui/material/styles';
 
 // DSFR light-theme values. Keep MUI's accessible interaction primitives for

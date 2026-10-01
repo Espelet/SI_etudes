@@ -1,3 +1,5 @@
+"""Read and persist weekly review records and the associated time-entry data."""
+
 from datetime import date
 from uuid import UUID
 

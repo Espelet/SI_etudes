@@ -38,7 +38,7 @@ def capacity_cells(
     people: list[WorkforceRead],
     start: date,
     end: date,
-    skill_filter: UUID | None = None,
+    skill_filter: UUID | tuple[UUID, ...] | None = None,
 ) -> dict[tuple[UUID, UUID | None, date], CapacityCell]:
     cells: dict[tuple[UUID, UUID | None, date], CapacityCell] = {}
     included = {p.user_id for p in report.people}
@@ -47,7 +47,9 @@ def capacity_cells(
         if person.id not in included or not person.active or person.site_id is None:
             continue
         for allocation in person.specialities:
-            if skill_filter and allocation.skill_id != skill_filter:
+            if skill_filter and allocation.skill_id not in (
+                skill_filter if isinstance(skill_filter, tuple) else (skill_filter,)
+            ):
                 continue
             for day in days:
                 cell = cells.setdefault((person.site_id, allocation.skill_id, day), CapacityCell())
@@ -62,7 +64,9 @@ def capacity_cells(
             continue
         required: list[UUID | None] = list(study.required_skill_ids) or [None]
         for skill in required:
-            if skill_filter and skill != skill_filter:
+            if skill_filter and skill not in (
+                skill_filter if isinstance(skill_filter, tuple) else (skill_filter,)
+            ):
                 continue
             hours = max(Decimal(0), study.remaining_hours or Decimal(0)) * skill_fraction(
                 study.skill_distribution, skill

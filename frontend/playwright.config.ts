@@ -1,3 +1,4 @@
+/** Chromium browser checks against the selected test origin; no production data fixture setup. */
 import { defineConfig } from '@playwright/test';
 
 export default defineConfig({

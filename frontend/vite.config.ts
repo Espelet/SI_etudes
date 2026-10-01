@@ -1,3 +1,4 @@
+/** Development proxy and unit-test discovery; strictPort keeps the OIDC redirect origin stable. */
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 

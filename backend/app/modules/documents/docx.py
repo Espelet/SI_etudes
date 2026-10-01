@@ -1,3 +1,5 @@
+"""Render a document snapshot as DOCX using the installed local document templates."""
+
 from io import BytesIO
 
 from docxtpl import DocxTemplate  # type: ignore[import-untyped]

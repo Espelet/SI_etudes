@@ -1,3 +1,7 @@
+"""Coordinate validation, permissions and domain operations for studies, assignments and
+planning.
+"""
+
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from uuid import UUID

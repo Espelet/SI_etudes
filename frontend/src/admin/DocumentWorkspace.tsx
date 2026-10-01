@@ -1,3 +1,8 @@
+/**
+ * Coordinate document reservations, drafts, versions, review actions and generated
+ * downloads.
+ */
+import { downloadBlob } from '../api/download';
 import { useState } from 'react';
 import {
   Alert,
@@ -98,14 +103,7 @@ export function DocumentWorkspace() {
       const blob = await downloadApi(
         `/documents/${document.id}/versions/${version.id}/export/${format}`,
       );
-      const url = URL.createObjectURL(blob);
-      const link = window.document.createElement('a');
-      link.href = url;
-      link.download = `${document.number}-v${version.version}.${format}`;
-      window.document.body.appendChild(link);
-      link.click();
-      link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      downloadBlob(blob, `${document.number}-v${version.version}.${format}`);
     },
   });
   const me = useQuery({

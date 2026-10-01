@@ -1,8 +1,12 @@
+"""Coordinate validation, permissions and domain operations for activity categories and time
+entries.
+"""
+
 from datetime import date
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import func, select, true
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.errors import DomainError
@@ -12,6 +16,7 @@ from app.modules.studies.models import Study, StudyAssignment, StudyPriority
 from app.modules.studies.repository import StudyRepository
 from app.modules.studies.service import study_read
 from app.modules.time_tracking.models import ActivityCategory, TimeEntry
+from app.modules.time_tracking.repository import TimeRepository
 from app.modules.time_tracking.schemas import (
     DashboardStudy,
     TimeEntryPage,
@@ -194,24 +199,12 @@ class TimeTrackingService:
         section = self.section_scope()
         if start_date and end_date and start_date > end_date:
             raise DomainError(422, "Période inversée")
-        rows = self.session.execute(
-            select(TimeEntry.category_id, func.sum(TimeEntry.hours))
-            .where(TimeEntry.user_id == self.actor_id)
-            .where(
-                true()
-                if section is None
-                else (
-                    (TimeEntry.study_id.is_(None))
-                    | TimeEntry.study_id.in_(select(Study.id).where(Study.section_id == section))
-                )
-            )
-            .where(TimeEntry.entry_date >= start_date if start_date else true())
-            .where(TimeEntry.entry_date <= end_date if end_date else true())
-            .group_by(TimeEntry.category_id)
-        ).all()
+        rows = TimeRepository(self.session).summary_rows(
+            self.actor_id, section, start_date, end_date
+        )
         result: dict[str, Decimal] = {}
-        for category_id, hours in rows:
-            category = self.session.get(ActivityCategory, category_id) if category_id else None
-            label = category.label if category else "Études"
+        # Distinct category IDs can share a label; preserve the public aggregation by label.
+        for category_label, hours in rows:
+            label = category_label if category_label is not None else "Études"
             result[label] = result.get(label, Decimal("0")) + hours
         return result

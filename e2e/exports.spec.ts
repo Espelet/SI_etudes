@@ -5,7 +5,7 @@ test("le pilote central télécharge son export métier", async ({ page }) => {
   await page.getByRole("button", { name: "Se connecter", exact: true }).click();
   await page.getByLabel("Tester le profil").click();
   await page.getByRole("option", { name: /Pilote central/i }).click();
-  await page.getByRole("link", { name: "Pilotage", exact: true }).click();
+  await page.getByRole("link", { name: "Exports", exact: true }).click();
   const [download] = await Promise.all([
     page.waitForEvent("download"),
     page.getByRole("button", { name: "Exporter tout mon périmètre" }).click(),

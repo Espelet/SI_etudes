@@ -1,3 +1,4 @@
+/** Typed authentication context shared by route guards and API hooks. */
 import { createContext, useContext } from 'react';
 import type { User, UserManager } from 'oidc-client-ts';
 

@@ -1,3 +1,7 @@
+"""Typed request and response contracts for activity categories and time entries, including
+boundary validation.
+"""
+
 from datetime import date
 from decimal import Decimal
 from uuid import UUID

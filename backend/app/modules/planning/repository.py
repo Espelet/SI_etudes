@@ -1,3 +1,7 @@
+"""Database reads and persistence operations for capacity, workload and reporting, using the
+caller-owned session.
+"""
+
 from datetime import date
 from decimal import Decimal
 from uuid import UUID

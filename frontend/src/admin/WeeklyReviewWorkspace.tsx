@@ -1,3 +1,4 @@
+/** Review weekly RP time entries within the local reviewer’s authorized scope. */
 import { useState } from 'react';
 import {
   Alert,

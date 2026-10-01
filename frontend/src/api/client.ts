@@ -1,3 +1,4 @@
+/** HTTP response/error boundary for authenticated JSON and binary requests. */
 import { env } from '../config/env';
 
 export class ApiError extends Error {
@@ -14,13 +15,16 @@ async function fetchResponse(
   token?: string,
   init: RequestInit = {},
 ): Promise<Response> {
+  // Headers accepts records, tuples and Headers instances without dropping values.
+  // Explicit caller headers retain precedence over the JSON/auth defaults.
+  const headers = new Headers({
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+  });
+  new Headers(init.headers).forEach((value, name) => headers.set(name, value));
   const response = await fetch(`${env.apiBaseUrl}${path}`, {
     ...init,
-    headers: {
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(init.body ? { 'Content-Type': 'application/json' } : {}),
-      ...init.headers,
-    },
+    headers,
   });
   if (!response.ok) {
     const body: unknown = await response.json().catch(() => null);
