@@ -1,3 +1,7 @@
+"""HTTP routes for service availability; delegate processing to services and preserve response
+contracts.
+"""
+
 from typing import Annotated, cast
 
 from fastapi import APIRouter, Depends, Request, Response

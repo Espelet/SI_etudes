@@ -1,3 +1,4 @@
+/** Install the shared query client and visual theme around the application. */
 import { useState } from 'react';
 import type { PropsWithChildren } from 'react';
 import { CssBaseline, ThemeProvider } from '@mui/material';

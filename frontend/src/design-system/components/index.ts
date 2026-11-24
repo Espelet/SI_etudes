@@ -1,0 +1,20 @@
+/** Public exports of the shared DSFR component contracts. */
+export { Button } from './Button';
+export { Input, Select, Textarea } from './Field';
+export { Badge } from './Badge';
+export { Tag } from './Tag';
+export { Message } from './Message';
+export { Table } from './Table';
+export { Modal } from './Modal';
+export { Tabs } from './Tabs';
+export type { ButtonProps } from './Button';
+export type { InputProps, SelectProps, TextareaProps } from './Field';
+export type { BadgeProps } from './Badge';
+export type { TagProps } from './Tag';
+export type { MessageProps } from './Message';
+export type { TableProps } from './Table';
+export type { ModalProps } from './Modal';
+export type { TabsProps } from './Tabs';
+export { Checkbox, type CheckboxProps } from './Checkbox';
+export { Pagination, type PaginationProps } from './Pagination';
+export { DetailView, type DetailViewProps } from './DetailView';

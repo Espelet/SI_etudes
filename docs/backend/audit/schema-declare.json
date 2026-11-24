@@ -1,0 +1,4296 @@
+{
+  "evidence": "SQLAlchemy déclaré et sources Alembic ; pas une observation PostgreSQL",
+  "schema": "public par défaut ; aucun schéma métier séparé déclaré",
+  "tables": [
+    {
+      "schema": "public",
+      "name": "activity_categories",
+      "model": "ActivityCategory",
+      "columns": [
+        {
+          "name": "id",
+          "type": "CHAR(32)",
+          "nullable": false,
+          "primary_key": true,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "code",
+          "type": "VARCHAR(40)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "label",
+          "type": "VARCHAR(160)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "is_active",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "constraints": [
+        {
+          "kind": "unique",
+          "name": null,
+          "columns": [
+            "code"
+          ]
+        }
+      ],
+      "indexes": [],
+      "code_references": [
+        "app/db/models.py",
+        "app/modules/administration/repository.py",
+        "app/modules/exports/repository.py",
+        "app/modules/exports/service.py",
+        "app/modules/planning/review_repository.py",
+        "app/modules/time_tracking/models.py",
+        "app/modules/time_tracking/service.py"
+      ],
+      "runtime_usage": "non mesuré"
+    },
+    {
+      "schema": "public",
+      "name": "audit_logs",
+      "model": "AuditLog",
+      "columns": [
+        {
+          "name": "id",
+          "type": "CHAR(32)",
+          "nullable": false,
+          "primary_key": true,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "actor_id",
+          "type": "CHAR(32)",
+          "nullable": true,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "action",
+          "type": "VARCHAR(60)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "resource",
+          "type": "VARCHAR(60)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "resource_id",
+          "type": "CHAR(32)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "before",
+          "type": "JSONB",
+          "nullable": true,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "after",
+          "type": "JSONB",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": "clock_timestamp()",
+          "identity": false
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "constraints": [
+        {
+          "kind": "foreign_key",
+          "name": null,
+          "columns": [
+            "actor_id"
+          ],
+          "references": [
+            "users.id"
+          ],
+          "ondelete": null
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_audit_logs_created_at",
+          "columns": [
+            "created_at"
+          ],
+          "unique": false
+        },
+        {
+          "name": "ix_audit_logs_resource",
+          "columns": [
+            "resource"
+          ],
+          "unique": false
+        },
+        {
+          "name": "ix_audit_logs_resource_id",
+          "columns": [
+            "resource_id"
+          ],
+          "unique": false
+        }
+      ],
+      "code_references": [
+        "app/db/models.py",
+        "app/modules/administration/models.py",
+        "app/modules/administration/repository.py",
+        "app/modules/exports/service.py"
+      ],
+      "runtime_usage": "non mesuré"
+    },
+    {
+      "schema": "public",
+      "name": "capacities",
+      "model": "Capacity",
+      "columns": [
+        {
+          "name": "id",
+          "type": "CHAR(32)",
+          "nullable": false,
+          "primary_key": true,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "period_id",
+          "type": "CHAR(32)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "user_id",
+          "type": "CHAR(32)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "hours",
+          "type": "NUMERIC(10, 2)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "constraints": [
+        {
+          "kind": "unique",
+          "name": "capacity_period_user",
+          "columns": [
+            "period_id",
+            "user_id"
+          ]
+        },
+        {
+          "kind": "foreign_key",
+          "name": null,
+          "columns": [
+            "period_id"
+          ],
+          "references": [
+            "planning_periods.id"
+          ],
+          "ondelete": null
+        },
+        {
+          "kind": "foreign_key",
+          "name": null,
+          "columns": [
+            "user_id"
+          ],
+          "references": [
+            "users.id"
+          ],
+          "ondelete": null
+        },
+        {
+          "kind": "check",
+          "name": "capacity_hours",
+          "expression": "hours >= 0"
+        }
+      ],
+      "indexes": [],
+      "code_references": [
+        "app/db/models.py",
+        "app/modules/exports/repository.py",
+        "app/modules/exports/service.py",
+        "app/modules/planning/assignment.py",
+        "app/modules/planning/capacity_analysis.py",
+        "app/modules/planning/central.py",
+        "app/modules/planning/models.py",
+        "app/modules/planning/repository.py",
+        "app/modules/planning/router.py",
+        "app/modules/planning/schemas.py",
+        "app/modules/planning/service.py",
+        "app/modules/planning/site_assignment.py",
+        "app/modules/planning/workforce.py"
+      ],
+      "runtime_usage": "non mesuré"
+    },
+    {
+      "schema": "public",
+      "name": "document_decisions",
+      "model": "DocumentDecision",
+      "columns": [
+        {
+          "name": "step",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "id",
+          "type": "CHAR(32)",
+          "nullable": false,
+          "primary_key": true,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "version_id",
+          "type": "CHAR(32)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "actor_id",
+          "type": "CHAR(32)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "actor_name",
+          "type": "VARCHAR(160)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "action",
+          "type": "VARCHAR(30)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "previous_status",
+          "type": "VARCHAR(30)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "next_status",
+          "type": "VARCHAR(30)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "comment",
+          "type": "VARCHAR(1000)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": "now()",
+          "identity": false
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "constraints": [
+        {
+          "kind": "foreign_key",
+          "name": null,
+          "columns": [
+            "actor_id"
+          ],
+          "references": [
+            "users.id"
+          ],
+          "ondelete": null
+        },
+        {
+          "kind": "unique",
+          "name": "document_decision_step_unique",
+          "columns": [
+            "version_id",
+            "step"
+          ]
+        },
+        {
+          "kind": "foreign_key",
+          "name": null,
+          "columns": [
+            "version_id"
+          ],
+          "references": [
+            "document_versions.id"
+          ],
+          "ondelete": null
+        },
+        {
+          "kind": "check",
+          "name": "document_decision_step_positive",
+          "expression": "step > 0"
+        }
+      ],
+      "indexes": [],
+      "code_references": [
+        "app/db/models.py",
+        "app/modules/documents/models.py",
+        "app/modules/documents/repository.py",
+        "app/modules/documents/service.py",
+        "app/modules/exports/repository.py",
+        "app/modules/exports/service.py"
+      ],
+      "runtime_usage": "non mesuré"
+    },
+    {
+      "schema": "public",
+      "name": "document_numbers",
+      "model": "DocumentNumber",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": true,
+          "server_default": null,
+          "identity": true
+        },
+        {
+          "name": "released_at",
+          "type": "DATETIME",
+          "nullable": true,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "release_reason",
+          "type": "VARCHAR(1000)",
+          "nullable": true,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "reserved_by_id",
+          "type": "CHAR(32)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "reserved_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": "now()",
+          "identity": false
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "constraints": [
+        {
+          "kind": "foreign_key",
+          "name": null,
+          "columns": [
+            "reserved_by_id"
+          ],
+          "references": [
+            "users.id"
+          ],
+          "ondelete": null
+        }
+      ],
+      "indexes": [],
+      "code_references": [
+        "app/audit_schema.py",
+        "app/db/models.py",
+        "app/modules/documents/models.py",
+        "app/modules/documents/repository.py",
+        "app/modules/documents/service.py",
+        "app/modules/exports/repository.py",
+        "app/modules/exports/service.py"
+      ],
+      "runtime_usage": "non mesuré"
+    },
+    {
+      "schema": "public",
+      "name": "document_types",
+      "model": "DocumentType",
+      "columns": [
+        {
+          "name": "id",
+          "type": "CHAR(32)",
+          "nullable": false,
+          "primary_key": true,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "code",
+          "type": "VARCHAR(40)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "label",
+          "type": "VARCHAR(160)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "is_active",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "constraints": [
+        {
+          "kind": "unique",
+          "name": null,
+          "columns": [
+            "code"
+          ]
+        }
+      ],
+      "indexes": [],
+      "code_references": [
+        "app/db/models.py",
+        "app/modules/administration/repository.py",
+        "app/modules/documents/models.py",
+        "app/modules/documents/repository.py",
+        "app/modules/exports/repository.py"
+      ],
+      "runtime_usage": "non mesuré"
+    },
+    {
+      "schema": "public",
+      "name": "document_versions",
+      "model": "DocumentVersion",
+      "columns": [
+        {
+          "name": "id",
+          "type": "CHAR(32)",
+          "nullable": false,
+          "primary_key": true,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "document_id",
+          "type": "CHAR(32)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "version",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(30)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": "BROUILLON",
+          "identity": false
+        },
+        {
+          "name": "content",
+          "type": "JSONB",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": "{}",
+          "identity": false
+        },
+        {
+          "name": "study_snapshot",
+          "type": "JSONB",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": "{}",
+          "identity": false
+        },
+        {
+          "name": "title",
+          "type": "VARCHAR(240)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "description",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "change_reason",
+          "type": "VARCHAR(1000)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "created_by_id",
+          "type": "CHAR(32)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": "now()",
+          "identity": false
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "constraints": [
+        {
+          "kind": "foreign_key",
+          "name": null,
+          "columns": [
+            "created_by_id"
+          ],
+          "references": [
+            "users.id"
+          ],
+          "ondelete": null
+        },
+        {
+          "kind": "unique",
+          "name": "document_version_unique",
+          "columns": [
+            "document_id",
+            "version"
+          ]
+        },
+        {
+          "kind": "foreign_key",
+          "name": null,
+          "columns": [
+            "document_id"
+          ],
+          "references": [
+            "study_documents.id"
+          ],
+          "ondelete": null
+        },
+        {
+          "kind": "check",
+          "name": "document_status_valid",
+          "expression": "status IN ('BROUILLON','SOUMIS_VALIDATION','VALIDE','REFUSE','DIFFUSE')"
+        },
+        {
+          "kind": "check",
+          "name": "document_version_positive",
+          "expression": "version > 0"
+        }
+      ],
+      "indexes": [],
+      "code_references": [
+        "app/db/models.py",
+        "app/modules/documents/models.py",
+        "app/modules/documents/repository.py",
+        "app/modules/documents/service.py",
+        "app/modules/exports/repository.py",
+        "app/modules/exports/service.py"
+      ],
+      "runtime_usage": "non mesuré"
+    },
+    {
+      "schema": "public",
+      "name": "monthly_capacities",
+      "model": "MonthlyCapacity",
+      "columns": [
+        {
+          "name": "user_id",
+          "type": "CHAR(32)",
+          "nullable": false,
+          "primary_key": true,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "month",
+          "type": "DATE",
+          "nullable": false,
+          "primary_key": true,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "percentage",
+          "type": "NUMERIC(5, 2)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        }
+      ],
+      "primary_key": [
+        "user_id",
+        "month"
+      ],
+      "constraints": [
+        {
+          "kind": "foreign_key",
+          "name": null,
+          "columns": [
+            "user_id"
+          ],
+          "references": [
+            "users.id"
+          ],
+          "ondelete": null
+        },
+        {
+          "kind": "check",
+          "name": "capacity_month_start",
+          "expression": "EXTRACT(DAY FROM month) = 1"
+        },
+        {
+          "kind": "check",
+          "name": "monthly_percentage_bounds",
+          "expression": "percentage >= 0 AND percentage <= 100"
+        }
+      ],
+      "indexes": [],
+      "code_references": [
+        "app/db/models.py",
+        "app/modules/exports/repository.py",
+        "app/modules/exports/service.py",
+        "app/modules/planning/models.py",
+        "app/modules/planning/repository.py",
+        "app/modules/planning/workforce.py"
+      ],
+      "runtime_usage": "non mesuré"
+    },
+    {
+      "schema": "public",
+      "name": "permissions",
+      "model": "Permission",
+      "columns": [
+        {
+          "name": "code",
+          "type": "VARCHAR(60)",
+          "nullable": false,
+          "primary_key": true,
+          "server_default": null,
+          "identity": false
+        }
+      ],
+      "primary_key": [
+        "code"
+      ],
+      "constraints": [],
+      "indexes": [],
+      "code_references": [
+        "app/core/context.py",
+        "app/core/security.py",
+        "app/db/models.py",
+        "app/modules/administration/service.py",
+        "app/modules/documents/service.py",
+        "app/modules/exports/repository.py",
+        "app/modules/exports/service.py",
+        "app/modules/studies/service.py",
+        "app/modules/time_tracking/router.py",
+        "app/modules/time_tracking/service.py",
+        "app/modules/users/models.py",
+        "app/modules/users/repository.py",
+        "app/modules/users/schemas.py",
+        "app/modules/users/service.py"
+      ],
+      "runtime_usage": "non mesuré"
+    },
+    {
+      "schema": "public",
+      "name": "planning_periods",
+      "model": "PlanningPeriod",
+      "columns": [
+        {
+          "name": "id",
+          "type": "CHAR(32)",
+          "nullable": false,
+          "primary_key": true,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "label",
+          "type": "VARCHAR(160)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "start_date",
+          "type": "DATE",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "end_date",
+          "type": "DATE",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "constraints": [
+        {
+          "kind": "check",
+          "name": "planning_dates",
+          "expression": "end_date >= start_date"
+        }
+      ],
+      "indexes": [],
+      "code_references": [
+        "app/db/models.py",
+        "app/modules/exports/repository.py",
+        "app/modules/planning/models.py",
+        "app/modules/planning/repository.py",
+        "app/modules/planning/service.py"
+      ],
+      "runtime_usage": "non mesuré"
+    },
+    {
+      "schema": "public",
+      "name": "role_permissions",
+      "model": "RolePermission",
+      "columns": [
+        {
+          "name": "role_code",
+          "type": "VARCHAR(40)",
+          "nullable": false,
+          "primary_key": true,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "permission_code",
+          "type": "VARCHAR(60)",
+          "nullable": false,
+          "primary_key": true,
+          "server_default": null,
+          "identity": false
+        }
+      ],
+      "primary_key": [
+        "role_code",
+        "permission_code"
+      ],
+      "constraints": [
+        {
+          "kind": "foreign_key",
+          "name": null,
+          "columns": [
+            "permission_code"
+          ],
+          "references": [
+            "permissions.code"
+          ],
+          "ondelete": null
+        },
+        {
+          "kind": "foreign_key",
+          "name": null,
+          "columns": [
+            "role_code"
+          ],
+          "references": [
+            "roles.code"
+          ],
+          "ondelete": null
+        }
+      ],
+      "indexes": [],
+      "code_references": [
+        "app/db/models.py",
+        "app/modules/exports/repository.py",
+        "app/modules/users/models.py",
+        "app/modules/users/repository.py"
+      ],
+      "runtime_usage": "non mesuré"
+    },
+    {
+      "schema": "public",
+      "name": "roles",
+      "model": "Role",
+      "columns": [
+        {
+          "name": "code",
+          "type": "VARCHAR(40)",
+          "nullable": false,
+          "primary_key": true,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "label",
+          "type": "VARCHAR(100)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        }
+      ],
+      "primary_key": [
+        "code"
+      ],
+      "constraints": [],
+      "indexes": [],
+      "code_references": [
+        "app/audit_schema.py",
+        "app/core/context.py",
+        "app/core/security.py",
+        "app/db/models.py",
+        "app/modules/documents/service.py",
+        "app/modules/exports/repository.py",
+        "app/modules/exports/service.py",
+        "app/modules/planning/service.py",
+        "app/modules/planning/workforce.py",
+        "app/modules/users/models.py",
+        "app/modules/users/repository.py",
+        "app/modules/users/router.py",
+        "app/modules/users/schemas.py",
+        "app/modules/users/service.py"
+      ],
+      "runtime_usage": "non mesuré"
+    },
+    {
+      "schema": "public",
+      "name": "sections",
+      "model": "Section",
+      "columns": [
+        {
+          "name": "site_id",
+          "type": "CHAR(32)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "id",
+          "type": "CHAR(32)",
+          "nullable": false,
+          "primary_key": true,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "code",
+          "type": "VARCHAR(40)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "label",
+          "type": "VARCHAR(160)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "is_active",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "constraints": [
+        {
+          "kind": "unique",
+          "name": null,
+          "columns": [
+            "code"
+          ]
+        },
+        {
+          "kind": "foreign_key",
+          "name": null,
+          "columns": [
+            "site_id"
+          ],
+          "references": [
+            "sites.id"
+          ],
+          "ondelete": "RESTRICT"
+        }
+      ],
+      "indexes": [],
+      "code_references": [
+        "app/audit_schema.py",
+        "app/db/models.py",
+        "app/modules/administration/repository.py",
+        "app/modules/administration/router.py",
+        "app/modules/administration/service.py",
+        "app/modules/documents/rendering.py",
+        "app/modules/documents/service.py",
+        "app/modules/exports/repository.py",
+        "app/modules/exports/service.py",
+        "app/modules/planning/assignment.py",
+        "app/modules/planning/reporting.py",
+        "app/modules/planning/repository.py",
+        "app/modules/planning/service.py",
+        "app/modules/sites/models.py",
+        "app/modules/studies/models.py",
+        "app/modules/studies/options.py",
+        "app/modules/studies/service.py",
+        "app/modules/users/models.py",
+        "app/modules/users/service.py",
+        "app/seed_demo.py"
+      ],
+      "runtime_usage": "non mesuré"
+    },
+    {
+      "schema": "public",
+      "name": "sites",
+      "model": "Site",
+      "columns": [
+        {
+          "name": "id",
+          "type": "CHAR(32)",
+          "nullable": false,
+          "primary_key": true,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "code",
+          "type": "VARCHAR(40)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "label",
+          "type": "VARCHAR(160)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "is_active",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "constraints": [
+        {
+          "kind": "unique",
+          "name": null,
+          "columns": [
+            "code"
+          ]
+        }
+      ],
+      "indexes": [],
+      "code_references": [
+        "app/db/models.py",
+        "app/modules/administration/repository.py",
+        "app/modules/administration/router.py",
+        "app/modules/administration/service.py",
+        "app/modules/documents/models.py",
+        "app/modules/documents/rendering.py",
+        "app/modules/documents/service.py",
+        "app/modules/exports/repository.py",
+        "app/modules/exports/service.py",
+        "app/modules/planning/assignment.py",
+        "app/modules/planning/central.py",
+        "app/modules/planning/reporting.py",
+        "app/modules/planning/repository.py",
+        "app/modules/planning/router.py",
+        "app/modules/planning/service.py",
+        "app/modules/planning/site_assignment.py",
+        "app/modules/sites/models.py",
+        "app/modules/studies/models.py",
+        "app/modules/studies/options.py",
+        "app/modules/studies/service.py",
+        "app/modules/time_tracking/models.py",
+        "app/modules/users/models.py",
+        "app/modules/users/service.py",
+        "app/modules/vehicle_parks/models.py",
+        "app/seed_demo.py"
+      ],
+      "runtime_usage": "non mesuré"
+    },
+    {
+      "schema": "public",
+      "name": "skills",
+      "model": "Skill",
+      "columns": [
+        {
+          "name": "id",
+          "type": "CHAR(32)",
+          "nullable": false,
+          "primary_key": true,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "code",
+          "type": "VARCHAR(40)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "label",
+          "type": "VARCHAR(160)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "is_active",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "constraints": [
+        {
+          "kind": "unique",
+          "name": null,
+          "columns": [
+            "code"
+          ]
+        }
+      ],
+      "indexes": [],
+      "code_references": [
+        "app/audit_schema.py",
+        "app/db/models.py",
+        "app/modules/administration/repository.py",
+        "app/modules/administration/router.py",
+        "app/modules/exports/repository.py",
+        "app/modules/exports/service.py",
+        "app/modules/planning/assignment.py",
+        "app/modules/planning/central.py",
+        "app/modules/planning/repository.py",
+        "app/modules/planning/service.py",
+        "app/modules/planning/site_assignment.py",
+        "app/modules/planning/workforce.py",
+        "app/modules/studies/distribution.py",
+        "app/modules/studies/models.py",
+        "app/modules/studies/options.py",
+        "app/modules/studies/repository.py",
+        "app/modules/studies/schemas.py",
+        "app/modules/studies/service.py",
+        "app/modules/users/models.py",
+        "app/modules/users/repository.py",
+        "app/modules/users/schemas.py",
+        "app/modules/users/service.py"
+      ],
+      "runtime_usage": "non mesuré"
+    },
+    {
+      "schema": "public",
+      "name": "studies",
+      "model": "Study",
+      "columns": [
+        {
+          "name": "id",
+          "type": "CHAR(32)",
+          "nullable": false,
+          "primary_key": true,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "reference",
+          "type": "VARCHAR(60)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "title",
+          "type": "VARCHAR(240)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "description",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "vehicle_park_id",
+          "type": "CHAR(32)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "client",
+          "type": "VARCHAR(160)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "beneficiary",
+          "type": "VARCHAR(160)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "technical_contact",
+          "type": "VARCHAR(160)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "prescriber",
+          "type": "VARCHAR(160)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "nature",
+          "type": "VARCHAR(24)",
+          "nullable": true,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "is_rac",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "is_innovation",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "budget_code",
+          "type": "VARCHAR(80)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "priority_id",
+          "type": "CHAR(32)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "planned_hours",
+          "type": "NUMERIC(10, 2)",
+          "nullable": true,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "consumed_hours",
+          "type": "NUMERIC(10, 2)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "start_date",
+          "type": "DATE",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "requested_end_date",
+          "type": "DATE",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "planned_end_date",
+          "type": "DATE",
+          "nullable": true,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "status_id",
+          "type": "CHAR(32)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "site_id",
+          "type": "CHAR(32)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "section_id",
+          "type": "CHAR(32)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "created_by_id",
+          "type": "CHAR(32)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": "clock_timestamp()",
+          "identity": false
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": "clock_timestamp()",
+          "identity": false
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "constraints": [
+        {
+          "kind": "foreign_key",
+          "name": null,
+          "columns": [
+            "created_by_id"
+          ],
+          "references": [
+            "users.id"
+          ],
+          "ondelete": "RESTRICT"
+        },
+        {
+          "kind": "foreign_key",
+          "name": null,
+          "columns": [
+            "priority_id"
+          ],
+          "references": [
+            "study_priorities.id"
+          ],
+          "ondelete": "RESTRICT"
+        },
+        {
+          "kind": "unique",
+          "name": null,
+          "columns": [
+            "reference"
+          ]
+        },
+        {
+          "kind": "foreign_key",
+          "name": null,
+          "columns": [
+            "section_id"
+          ],
+          "references": [
+            "sections.id"
+          ],
+          "ondelete": "RESTRICT"
+        },
+        {
+          "kind": "foreign_key",
+          "name": null,
+          "columns": [
+            "site_id"
+          ],
+          "references": [
+            "sites.id"
+          ],
+          "ondelete": "RESTRICT"
+        },
+        {
+          "kind": "foreign_key",
+          "name": null,
+          "columns": [
+            "status_id"
+          ],
+          "references": [
+            "study_statuses.id"
+          ],
+          "ondelete": "RESTRICT"
+        },
+        {
+          "kind": "foreign_key",
+          "name": null,
+          "columns": [
+            "vehicle_park_id"
+          ],
+          "references": [
+            "vehicle_parks.id"
+          ],
+          "ondelete": "RESTRICT"
+        },
+        {
+          "kind": "check",
+          "name": "study_nature",
+          "expression": "studies.nature IN (__[POSTCOMPILE_param_1])"
+        }
+      ],
+      "indexes": [],
+      "code_references": [
+        "app/audit_schema.py",
+        "app/db/models.py",
+        "app/main.py",
+        "app/modules/administration/repository.py",
+        "app/modules/documents/models.py",
+        "app/modules/documents/repository.py",
+        "app/modules/documents/router.py",
+        "app/modules/documents/service.py",
+        "app/modules/exports/repository.py",
+        "app/modules/exports/router.py",
+        "app/modules/exports/service.py",
+        "app/modules/planning/assignment.py",
+        "app/modules/planning/capacity_analysis.py",
+        "app/modules/planning/central.py",
+        "app/modules/planning/reporting.py",
+        "app/modules/planning/repository.py",
+        "app/modules/planning/review_repository.py",
+        "app/modules/planning/router.py",
+        "app/modules/planning/schemas.py",
+        "app/modules/planning/service.py",
+        "app/modules/planning/site_assignment.py",
+        "app/modules/studies/distribution.py",
+        "app/modules/studies/models.py",
+        "app/modules/studies/nature.py",
+        "app/modules/studies/options.py",
+        "app/modules/studies/repository.py",
+        "app/modules/studies/router.py",
+        "app/modules/studies/schemas.py",
+        "app/modules/studies/service.py",
+        "app/modules/time_tracking/models.py",
+        "app/modules/time_tracking/router.py",
+        "app/modules/time_tracking/schemas.py",
+        "app/modules/time_tracking/service.py",
+        "app/seed_demo.py"
+      ],
+      "runtime_usage": "non mesuré"
+    },
+    {
+      "schema": "public",
+      "name": "study_assignments",
+      "model": "StudyAssignment",
+      "columns": [
+        {
+          "name": "id",
+          "type": "CHAR(32)",
+          "nullable": false,
+          "primary_key": true,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "study_id",
+          "type": "CHAR(32)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "responsible_id",
+          "type": "CHAR(32)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "assigned_by_id",
+          "type": "CHAR(32)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "assigned_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": "clock_timestamp()",
+          "identity": false
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "constraints": [
+        {
+          "kind": "foreign_key",
+          "name": null,
+          "columns": [
+            "assigned_by_id"
+          ],
+          "references": [
+            "users.id"
+          ],
+          "ondelete": "RESTRICT"
+        },
+        {
+          "kind": "foreign_key",
+          "name": null,
+          "columns": [
+            "responsible_id"
+          ],
+          "references": [
+            "users.id"
+          ],
+          "ondelete": "RESTRICT"
+        },
+        {
+          "kind": "foreign_key",
+          "name": null,
+          "columns": [
+            "study_id"
+          ],
+          "references": [
+            "studies.id"
+          ],
+          "ondelete": "CASCADE"
+        },
+        {
+          "kind": "unique",
+          "name": "uq_study_current_assignment",
+          "columns": [
+            "study_id"
+          ]
+        }
+      ],
+      "indexes": [],
+      "code_references": [
+        "app/db/models.py",
+        "app/modules/exports/repository.py",
+        "app/modules/exports/service.py",
+        "app/modules/planning/repository.py",
+        "app/modules/studies/models.py",
+        "app/modules/studies/repository.py",
+        "app/modules/time_tracking/service.py",
+        "app/seed_demo.py"
+      ],
+      "runtime_usage": "non mesuré"
+    },
+    {
+      "schema": "public",
+      "name": "study_documents",
+      "model": "StudyDocument",
+      "columns": [
+        {
+          "name": "id",
+          "type": "CHAR(32)",
+          "nullable": false,
+          "primary_key": true,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "study_id",
+          "type": "CHAR(32)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "type_id",
+          "type": "CHAR(32)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "number_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "constraints": [
+        {
+          "kind": "foreign_key",
+          "name": null,
+          "columns": [
+            "number_id"
+          ],
+          "references": [
+            "document_numbers.id"
+          ],
+          "ondelete": null
+        },
+        {
+          "kind": "unique",
+          "name": null,
+          "columns": [
+            "number_id"
+          ]
+        },
+        {
+          "kind": "foreign_key",
+          "name": null,
+          "columns": [
+            "study_id"
+          ],
+          "references": [
+            "studies.id"
+          ],
+          "ondelete": null
+        },
+        {
+          "kind": "foreign_key",
+          "name": null,
+          "columns": [
+            "type_id"
+          ],
+          "references": [
+            "document_types.id"
+          ],
+          "ondelete": null
+        }
+      ],
+      "indexes": [],
+      "code_references": [
+        "app/db/models.py",
+        "app/modules/administration/repository.py",
+        "app/modules/documents/models.py",
+        "app/modules/documents/repository.py",
+        "app/modules/documents/service.py",
+        "app/modules/exports/repository.py",
+        "app/modules/exports/service.py"
+      ],
+      "runtime_usage": "non mesuré"
+    },
+    {
+      "schema": "public",
+      "name": "study_priorities",
+      "model": "StudyPriority",
+      "columns": [
+        {
+          "name": "rank",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "id",
+          "type": "CHAR(32)",
+          "nullable": false,
+          "primary_key": true,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "code",
+          "type": "VARCHAR(40)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "label",
+          "type": "VARCHAR(160)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "is_active",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "constraints": [
+        {
+          "kind": "unique",
+          "name": null,
+          "columns": [
+            "code"
+          ]
+        }
+      ],
+      "indexes": [],
+      "code_references": [
+        "app/db/models.py",
+        "app/modules/exports/repository.py",
+        "app/modules/exports/service.py",
+        "app/modules/planning/assignment.py",
+        "app/modules/planning/repository.py",
+        "app/modules/studies/models.py",
+        "app/modules/studies/repository.py",
+        "app/modules/time_tracking/service.py",
+        "app/seed_demo.py"
+      ],
+      "runtime_usage": "non mesuré"
+    },
+    {
+      "schema": "public",
+      "name": "study_required_skills",
+      "model": "StudyRequiredSkill",
+      "columns": [
+        {
+          "name": "percentage",
+          "type": "NUMERIC(5, 2)",
+          "nullable": true,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "study_id",
+          "type": "CHAR(32)",
+          "nullable": false,
+          "primary_key": true,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "skill_id",
+          "type": "CHAR(32)",
+          "nullable": false,
+          "primary_key": true,
+          "server_default": null,
+          "identity": false
+        }
+      ],
+      "primary_key": [
+        "study_id",
+        "skill_id"
+      ],
+      "constraints": [
+        {
+          "kind": "foreign_key",
+          "name": null,
+          "columns": [
+            "skill_id"
+          ],
+          "references": [
+            "skills.id"
+          ],
+          "ondelete": "RESTRICT"
+        },
+        {
+          "kind": "foreign_key",
+          "name": null,
+          "columns": [
+            "study_id"
+          ],
+          "references": [
+            "studies.id"
+          ],
+          "ondelete": "CASCADE"
+        },
+        {
+          "kind": "check",
+          "name": "study_skill_percentage_bounds",
+          "expression": "percentage >= 0 AND percentage <= 100"
+        }
+      ],
+      "indexes": [],
+      "code_references": [
+        "app/db/models.py",
+        "app/modules/exports/repository.py",
+        "app/modules/exports/service.py",
+        "app/modules/studies/models.py",
+        "app/modules/studies/repository.py"
+      ],
+      "runtime_usage": "non mesuré"
+    },
+    {
+      "schema": "public",
+      "name": "study_statuses",
+      "model": "StudyStatus",
+      "columns": [
+        {
+          "name": "sort_order",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "id",
+          "type": "CHAR(32)",
+          "nullable": false,
+          "primary_key": true,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "code",
+          "type": "VARCHAR(40)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "label",
+          "type": "VARCHAR(160)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "is_active",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "constraints": [
+        {
+          "kind": "unique",
+          "name": null,
+          "columns": [
+            "code"
+          ]
+        }
+      ],
+      "indexes": [],
+      "code_references": [
+        "app/db/models.py",
+        "app/modules/exports/repository.py",
+        "app/modules/exports/service.py",
+        "app/modules/planning/repository.py",
+        "app/modules/studies/models.py",
+        "app/modules/studies/repository.py",
+        "app/modules/time_tracking/service.py",
+        "app/seed_demo.py"
+      ],
+      "runtime_usage": "non mesuré"
+    },
+    {
+      "schema": "public",
+      "name": "time_entries",
+      "model": "TimeEntry",
+      "columns": [
+        {
+          "name": "id",
+          "type": "CHAR(32)",
+          "nullable": false,
+          "primary_key": true,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "user_id",
+          "type": "CHAR(32)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "entry_date",
+          "type": "DATE",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "hours",
+          "type": "NUMERIC(8, 2)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "study_id",
+          "type": "CHAR(32)",
+          "nullable": true,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "category_id",
+          "type": "CHAR(32)",
+          "nullable": true,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": "now()",
+          "identity": false
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": "now()",
+          "identity": false
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "constraints": [
+        {
+          "kind": "foreign_key",
+          "name": null,
+          "columns": [
+            "category_id"
+          ],
+          "references": [
+            "activity_categories.id"
+          ],
+          "ondelete": "RESTRICT"
+        },
+        {
+          "kind": "foreign_key",
+          "name": null,
+          "columns": [
+            "study_id"
+          ],
+          "references": [
+            "studies.id"
+          ],
+          "ondelete": "RESTRICT"
+        },
+        {
+          "kind": "unique",
+          "name": null,
+          "columns": [
+            "user_id",
+            "entry_date",
+            "study_id",
+            "category_id"
+          ]
+        },
+        {
+          "kind": "foreign_key",
+          "name": null,
+          "columns": [
+            "user_id"
+          ],
+          "references": [
+            "users.id"
+          ],
+          "ondelete": "RESTRICT"
+        }
+      ],
+      "indexes": [],
+      "code_references": [
+        "app/audit_schema.py",
+        "app/db/models.py",
+        "app/modules/exports/repository.py",
+        "app/modules/exports/service.py",
+        "app/modules/planning/repository.py",
+        "app/modules/planning/review.py",
+        "app/modules/planning/review_repository.py",
+        "app/modules/time_tracking/models.py",
+        "app/modules/time_tracking/router.py",
+        "app/modules/time_tracking/schemas.py",
+        "app/modules/time_tracking/service.py",
+        "app/seed_demo.py"
+      ],
+      "runtime_usage": "non mesuré"
+    },
+    {
+      "schema": "public",
+      "name": "user_profiles",
+      "model": "UserProfile",
+      "columns": [
+        {
+          "name": "user_id",
+          "type": "CHAR(32)",
+          "nullable": false,
+          "primary_key": true,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "role_code",
+          "type": "VARCHAR(40)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "site_id",
+          "type": "CHAR(32)",
+          "nullable": true,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "section_id",
+          "type": "CHAR(32)",
+          "nullable": true,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "daily_hours",
+          "type": "NUMERIC(4, 2)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": "7.6",
+          "identity": false
+        }
+      ],
+      "primary_key": [
+        "user_id"
+      ],
+      "constraints": [
+        {
+          "kind": "foreign_key",
+          "name": null,
+          "columns": [
+            "role_code"
+          ],
+          "references": [
+            "roles.code"
+          ],
+          "ondelete": null
+        },
+        {
+          "kind": "foreign_key",
+          "name": null,
+          "columns": [
+            "section_id"
+          ],
+          "references": [
+            "sections.id"
+          ],
+          "ondelete": "RESTRICT"
+        },
+        {
+          "kind": "foreign_key",
+          "name": null,
+          "columns": [
+            "site_id"
+          ],
+          "references": [
+            "sites.id"
+          ],
+          "ondelete": "RESTRICT"
+        },
+        {
+          "kind": "foreign_key",
+          "name": null,
+          "columns": [
+            "user_id"
+          ],
+          "references": [
+            "users.id"
+          ],
+          "ondelete": null
+        },
+        {
+          "kind": "check",
+          "name": "daily_hours_bounds",
+          "expression": "daily_hours >= 0 AND daily_hours <= 24"
+        }
+      ],
+      "indexes": [],
+      "code_references": [
+        "app/db/models.py",
+        "app/modules/administration/repository.py",
+        "app/modules/exports/repository.py",
+        "app/modules/exports/service.py",
+        "app/modules/planning/repository.py",
+        "app/modules/studies/repository.py",
+        "app/modules/users/bootstrap.py",
+        "app/modules/users/models.py",
+        "app/modules/users/repository.py",
+        "app/modules/users/service.py",
+        "app/seed_demo.py"
+      ],
+      "runtime_usage": "non mesuré"
+    },
+    {
+      "schema": "public",
+      "name": "user_skills",
+      "model": "UserSkill",
+      "columns": [
+        {
+          "name": "user_id",
+          "type": "CHAR(32)",
+          "nullable": false,
+          "primary_key": true,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "skill_id",
+          "type": "CHAR(32)",
+          "nullable": false,
+          "primary_key": true,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "percentage",
+          "type": "NUMERIC(5, 2)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": "0",
+          "identity": false
+        }
+      ],
+      "primary_key": [
+        "user_id",
+        "skill_id"
+      ],
+      "constraints": [
+        {
+          "kind": "foreign_key",
+          "name": null,
+          "columns": [
+            "skill_id"
+          ],
+          "references": [
+            "skills.id"
+          ],
+          "ondelete": "RESTRICT"
+        },
+        {
+          "kind": "foreign_key",
+          "name": null,
+          "columns": [
+            "user_id"
+          ],
+          "references": [
+            "users.id"
+          ],
+          "ondelete": null
+        },
+        {
+          "kind": "check",
+          "name": "skill_percentage_bounds",
+          "expression": "percentage >= 0 AND percentage <= 100"
+        }
+      ],
+      "indexes": [],
+      "code_references": [
+        "app/audit_schema.py",
+        "app/db/models.py",
+        "app/modules/administration/repository.py",
+        "app/modules/exports/repository.py",
+        "app/modules/exports/service.py",
+        "app/modules/studies/repository.py",
+        "app/modules/studies/service.py",
+        "app/modules/users/models.py",
+        "app/modules/users/repository.py"
+      ],
+      "runtime_usage": "non mesuré"
+    },
+    {
+      "schema": "public",
+      "name": "users",
+      "model": "User",
+      "columns": [
+        {
+          "name": "id",
+          "type": "CHAR(32)",
+          "nullable": false,
+          "primary_key": true,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "issuer",
+          "type": "VARCHAR(500)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "subject",
+          "type": "VARCHAR(255)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "display_name",
+          "type": "VARCHAR(160)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "email",
+          "type": "VARCHAR(254)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "is_active",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": "now()",
+          "identity": false
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "constraints": [
+        {
+          "kind": "unique",
+          "name": "uq_user_identity",
+          "columns": [
+            "issuer",
+            "subject"
+          ]
+        }
+      ],
+      "indexes": [],
+      "code_references": [
+        "app/audit_schema.py",
+        "app/bootstrap_admin.py",
+        "app/core/context.py",
+        "app/core/security.py",
+        "app/db/models.py",
+        "app/main.py",
+        "app/modules/administration/models.py",
+        "app/modules/administration/repository.py",
+        "app/modules/administration/service.py",
+        "app/modules/documents/models.py",
+        "app/modules/documents/service.py",
+        "app/modules/exports/repository.py",
+        "app/modules/exports/service.py",
+        "app/modules/planning/assignment.py",
+        "app/modules/planning/models.py",
+        "app/modules/planning/repository.py",
+        "app/modules/planning/review.py",
+        "app/modules/planning/service.py",
+        "app/modules/planning/workforce.py",
+        "app/modules/studies/models.py",
+        "app/modules/studies/repository.py",
+        "app/modules/studies/service.py",
+        "app/modules/time_tracking/models.py",
+        "app/modules/time_tracking/service.py",
+        "app/modules/users/bootstrap.py",
+        "app/modules/users/models.py",
+        "app/modules/users/repository.py",
+        "app/modules/users/router.py",
+        "app/modules/users/schemas.py",
+        "app/modules/users/service.py",
+        "app/seed_demo.py"
+      ],
+      "runtime_usage": "non mesuré"
+    },
+    {
+      "schema": "public",
+      "name": "vehicle_parks",
+      "model": "VehiclePark",
+      "columns": [
+        {
+          "name": "priority",
+          "type": "VARCHAR(2)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "id",
+          "type": "CHAR(32)",
+          "nullable": false,
+          "primary_key": true,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "code",
+          "type": "VARCHAR(40)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "label",
+          "type": "VARCHAR(160)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "is_active",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "constraints": [
+        {
+          "kind": "unique",
+          "name": null,
+          "columns": [
+            "code"
+          ]
+        }
+      ],
+      "indexes": [],
+      "code_references": [
+        "app/db/models.py",
+        "app/modules/administration/repository.py",
+        "app/modules/administration/schemas.py",
+        "app/modules/exports/repository.py",
+        "app/modules/exports/service.py",
+        "app/modules/planning/assignment.py",
+        "app/modules/planning/repository.py",
+        "app/modules/studies/models.py",
+        "app/modules/time_tracking/service.py",
+        "app/modules/vehicle_parks/models.py",
+        "app/seed_demo.py"
+      ],
+      "runtime_usage": "non mesuré"
+    },
+    {
+      "schema": "public",
+      "name": "weekly_time_reviews",
+      "model": "WeeklyReview",
+      "columns": [
+        {
+          "name": "user_id",
+          "type": "CHAR(32)",
+          "nullable": false,
+          "primary_key": true,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "week",
+          "type": "DATE",
+          "nullable": false,
+          "primary_key": true,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "revision",
+          "type": "VARCHAR(64)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "reviewer_id",
+          "type": "CHAR(32)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "reviewed_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        },
+        {
+          "name": "comment",
+          "type": "VARCHAR(1000)",
+          "nullable": false,
+          "primary_key": false,
+          "server_default": null,
+          "identity": false
+        }
+      ],
+      "primary_key": [
+        "user_id",
+        "week"
+      ],
+      "constraints": [
+        {
+          "kind": "foreign_key",
+          "name": null,
+          "columns": [
+            "reviewer_id"
+          ],
+          "references": [
+            "users.id"
+          ],
+          "ondelete": null
+        },
+        {
+          "kind": "foreign_key",
+          "name": null,
+          "columns": [
+            "user_id"
+          ],
+          "references": [
+            "users.id"
+          ],
+          "ondelete": null
+        },
+        {
+          "kind": "check",
+          "name": "review_week_monday",
+          "expression": "EXTRACT(ISODOW FROM week) = 1"
+        }
+      ],
+      "indexes": [],
+      "code_references": [
+        "app/db/models.py",
+        "app/modules/exports/repository.py",
+        "app/modules/exports/service.py",
+        "app/modules/planning/models.py",
+        "app/modules/planning/review.py",
+        "app/modules/planning/review_repository.py"
+      ],
+      "runtime_usage": "non mesuré"
+    }
+  ],
+  "migration_history": [
+    {
+      "file": "alembic/versions/0001_initial_baseline.py",
+      "operations": []
+    },
+    {
+      "file": "alembic/versions/0002_users_rbac_references.py",
+      "operations": [
+        {
+          "direction": "upgrade",
+          "operation": "create_table",
+          "arguments": [
+            "permissions"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "create_table",
+          "arguments": [
+            "roles"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "create_table",
+          "arguments": [
+            "sites"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "create_table",
+          "arguments": [
+            "skills"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "create_table",
+          "arguments": [
+            "users"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "create_table",
+          "arguments": [
+            "vehicle_park_priorities"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "create_table",
+          "arguments": [
+            "audit_logs"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "create_index",
+          "arguments": [
+            "audit_logs"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "create_index",
+          "arguments": [
+            "audit_logs"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "create_index",
+          "arguments": [
+            "audit_logs"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "create_table",
+          "arguments": [
+            "bureaus"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "create_table",
+          "arguments": [
+            "role_permissions"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "create_table",
+          "arguments": [
+            "user_skills"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "create_table",
+          "arguments": [
+            "vehicle_parks"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "create_table",
+          "arguments": [
+            "sections"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "create_table",
+          "arguments": [
+            "user_profiles"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "bulk_insert",
+          "arguments": []
+        },
+        {
+          "direction": "upgrade",
+          "operation": "bulk_insert",
+          "arguments": []
+        },
+        {
+          "direction": "upgrade",
+          "operation": "bulk_insert",
+          "arguments": []
+        },
+        {
+          "direction": "upgrade",
+          "operation": "f",
+          "arguments": [
+            "ix_audit_logs_created_at"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "f",
+          "arguments": [
+            "ix_audit_logs_resource"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "f",
+          "arguments": [
+            "ix_audit_logs_resource_id"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "drop_table",
+          "arguments": [
+            "user_profiles"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "drop_table",
+          "arguments": [
+            "sections"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "drop_table",
+          "arguments": [
+            "vehicle_parks"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "drop_table",
+          "arguments": [
+            "user_skills"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "drop_table",
+          "arguments": [
+            "role_permissions"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "drop_table",
+          "arguments": [
+            "bureaus"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "drop_index",
+          "arguments": []
+        },
+        {
+          "direction": "downgrade",
+          "operation": "drop_index",
+          "arguments": []
+        },
+        {
+          "direction": "downgrade",
+          "operation": "drop_index",
+          "arguments": []
+        },
+        {
+          "direction": "downgrade",
+          "operation": "drop_table",
+          "arguments": [
+            "audit_logs"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "drop_table",
+          "arguments": [
+            "vehicle_park_priorities"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "drop_table",
+          "arguments": [
+            "users"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "drop_table",
+          "arguments": [
+            "skills"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "drop_table",
+          "arguments": [
+            "sites"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "drop_table",
+          "arguments": [
+            "roles"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "drop_table",
+          "arguments": [
+            "permissions"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "f",
+          "arguments": [
+            "ix_audit_logs_resource_id"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "f",
+          "arguments": [
+            "ix_audit_logs_resource"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "f",
+          "arguments": [
+            "ix_audit_logs_created_at"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "alembic/versions/0003_studies.py",
+      "operations": [
+        {
+          "direction": "upgrade",
+          "operation": "create_table",
+          "arguments": [
+            "study_priorities"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "create_table",
+          "arguments": [
+            "study_statuses"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "create_table",
+          "arguments": [
+            "studies"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "create_table",
+          "arguments": [
+            "study_assignments"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "create_table",
+          "arguments": [
+            "study_required_skills"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "bulk_insert",
+          "arguments": []
+        },
+        {
+          "direction": "upgrade",
+          "operation": "bulk_insert",
+          "arguments": []
+        },
+        {
+          "direction": "upgrade",
+          "operation": "bulk_insert",
+          "arguments": []
+        },
+        {
+          "direction": "upgrade",
+          "operation": "bulk_insert",
+          "arguments": []
+        },
+        {
+          "direction": "downgrade",
+          "operation": "drop_table",
+          "arguments": [
+            "study_required_skills"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "drop_table",
+          "arguments": [
+            "study_assignments"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "drop_table",
+          "arguments": [
+            "studies"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "drop_table",
+          "arguments": [
+            "study_statuses"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "drop_table",
+          "arguments": [
+            "study_priorities"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "execute",
+          "arguments": [
+            "DELETE FROM role_permissions WHERE permission_code IN ('studies.manage', 'studies.read.assigned')"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "execute",
+          "arguments": [
+            "DELETE FROM permissions WHERE code IN ('studies.manage', 'studies.read.assigned')"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "alembic/versions/0004_remove_bureaus.py",
+      "operations": [
+        {
+          "direction": "upgrade",
+          "operation": "add_column",
+          "arguments": [
+            "sections"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "execute",
+          "arguments": [
+            "UPDATE sections AS section SET site_id = bureau.site_id FROM bureaus AS bureau WHERE section.bureau_id = bureau.id"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "alter_column",
+          "arguments": [
+            "sections",
+            "site_id"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "create_foreign_key",
+          "arguments": [
+            "fk_sections_site",
+            "sections"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "drop_constraint",
+          "arguments": [
+            "sections_bureau_id_fkey",
+            "sections"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "drop_column",
+          "arguments": [
+            "sections",
+            "bureau_id"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "drop_constraint",
+          "arguments": [
+            "user_profiles_bureau_id_fkey",
+            "user_profiles"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "drop_column",
+          "arguments": [
+            "user_profiles",
+            "bureau_id"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "drop_table",
+          "arguments": [
+            "bureaus"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "create_table",
+          "arguments": [
+            "bureaus"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "execute",
+          "arguments": [
+            "INSERT INTO bureaus (id, code, label, is_active, site_id) SELECT id, 'B_' || id::text, label, is_active, id FROM sites"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "add_column",
+          "arguments": [
+            "sections"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "create_foreign_key",
+          "arguments": [
+            "sections_bureau_id_fkey",
+            "sections"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "execute",
+          "arguments": [
+            "UPDATE sections SET bureau_id = site_id"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "alter_column",
+          "arguments": [
+            "sections",
+            "bureau_id"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "drop_constraint",
+          "arguments": [
+            "fk_sections_site",
+            "sections"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "drop_column",
+          "arguments": [
+            "sections",
+            "site_id"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "add_column",
+          "arguments": [
+            "user_profiles"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "create_foreign_key",
+          "arguments": [
+            "user_profiles_bureau_id_fkey",
+            "user_profiles"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "execute",
+          "arguments": [
+            "UPDATE user_profiles SET bureau_id = site_id WHERE site_id IS NOT NULL"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "alembic/versions/0005_vehicle_park_priority_enum.py",
+      "operations": [
+        {
+          "direction": "upgrade",
+          "operation": "add_column",
+          "arguments": [
+            "vehicle_parks"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "execute",
+          "arguments": [
+            "UPDATE vehicle_parks AS park SET priority = CASE UPPER(reference.code) WHEN 'P0' THEN 'P0'::vehicle_park_priority WHEN 'P2' THEN 'P2'::vehicle_park_priority ELSE 'P1'::vehicle_park_priority END FROM vehicle_park_priorities AS reference WHERE park.priority_id = reference.id"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "alter_column",
+          "arguments": [
+            "vehicle_parks",
+            "priority"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "drop_constraint",
+          "arguments": [
+            "vehicle_parks_priority_id_fkey",
+            "vehicle_parks"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "drop_column",
+          "arguments": [
+            "vehicle_parks",
+            "priority_id"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "drop_table",
+          "arguments": [
+            "vehicle_park_priorities"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "get_bind",
+          "arguments": []
+        },
+        {
+          "direction": "downgrade",
+          "operation": "create_table",
+          "arguments": [
+            "vehicle_park_priorities"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "bulk_insert",
+          "arguments": []
+        },
+        {
+          "direction": "downgrade",
+          "operation": "add_column",
+          "arguments": [
+            "vehicle_parks"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "create_foreign_key",
+          "arguments": [
+            "vehicle_parks_priority_id_fkey",
+            "vehicle_parks"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "execute",
+          "arguments": [
+            "UPDATE vehicle_parks SET priority_id = CASE priority::text WHEN 'P0' THEN '00000000-0000-4000-8000-000000000030'::uuid WHEN 'P2' THEN '00000000-0000-4000-8000-000000000032'::uuid ELSE '00000000-0000-4000-8000-000000000031'::uuid END"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "alter_column",
+          "arguments": [
+            "vehicle_parks",
+            "priority_id"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "drop_column",
+          "arguments": [
+            "vehicle_parks",
+            "priority"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "get_bind",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "file": "alembic/versions/0006_time_tracking.py",
+      "operations": [
+        {
+          "direction": "upgrade",
+          "operation": "create_table",
+          "arguments": [
+            "activity_categories"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "create_table",
+          "arguments": [
+            "time_entries"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "bulk_insert",
+          "arguments": []
+        },
+        {
+          "direction": "upgrade",
+          "operation": "bulk_insert",
+          "arguments": []
+        },
+        {
+          "direction": "upgrade",
+          "operation": "bulk_insert",
+          "arguments": []
+        },
+        {
+          "direction": "downgrade",
+          "operation": "execute",
+          "arguments": [
+            "DELETE FROM role_permissions WHERE permission_code = 'time_entries.manage'"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "execute",
+          "arguments": [
+            "DELETE FROM permissions WHERE code = 'time_entries.manage'"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "drop_table",
+          "arguments": [
+            "time_entries"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "drop_table",
+          "arguments": [
+            "activity_categories"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "alembic/versions/0007_extend_vehicle_park_priorities.py",
+      "operations": [
+        {
+          "direction": "upgrade",
+          "operation": "execute",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "file": "alembic/versions/0008_planning.py",
+      "operations": [
+        {
+          "direction": "upgrade",
+          "operation": "execute",
+          "arguments": [
+            "INSERT INTO study_statuses (id, code, label, sort_order, is_active) VALUES ('00000000-0000-4000-8000-000000000023', 'BLOQUEE', 'Bloquée', 25, true)"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "create_table",
+          "arguments": [
+            "planning_periods"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "create_table",
+          "arguments": [
+            "capacities"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "execute",
+          "arguments": [
+            "INSERT INTO permissions (code) VALUES ('planning.manage')"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "execute",
+          "arguments": []
+        },
+        {
+          "direction": "downgrade",
+          "operation": "execute",
+          "arguments": [
+            "UPDATE studies SET status_id = '00000000-0000-4000-8000-000000000021' WHERE status_id = '00000000-0000-4000-8000-000000000023'"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "execute",
+          "arguments": [
+            "DELETE FROM study_statuses WHERE code = 'BLOQUEE'"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "execute",
+          "arguments": [
+            "DELETE FROM role_permissions WHERE permission_code = 'planning.manage'"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "execute",
+          "arguments": [
+            "DELETE FROM permissions WHERE code = 'planning.manage'"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "drop_table",
+          "arguments": [
+            "capacities"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "drop_table",
+          "arguments": [
+            "planning_periods"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "alembic/versions/0009_daily_capacity.py",
+      "operations": [
+        {
+          "direction": "upgrade",
+          "operation": "add_column",
+          "arguments": [
+            "user_profiles"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "create_check_constraint",
+          "arguments": [
+            "daily_hours_bounds",
+            "user_profiles"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "add_column",
+          "arguments": [
+            "user_skills"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "create_check_constraint",
+          "arguments": [
+            "skill_percentage_bounds",
+            "user_skills"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "create_table",
+          "arguments": [
+            "monthly_capacities"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "drop_table",
+          "arguments": [
+            "monthly_capacities"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "drop_constraint",
+          "arguments": [
+            "skill_percentage_bounds",
+            "user_skills"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "drop_column",
+          "arguments": [
+            "user_skills",
+            "percentage"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "drop_constraint",
+          "arguments": [
+            "daily_hours_bounds",
+            "user_profiles"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "drop_column",
+          "arguments": [
+            "user_profiles",
+            "daily_hours"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "alembic/versions/0010_local_roles.py",
+      "operations": [
+        {
+          "direction": "upgrade",
+          "operation": "execute",
+          "arguments": [
+            "\n        INSERT INTO audit_logs (id, actor_id, action, resource, resource_id, before, after)\n        SELECT gen_random_uuid(), NULL, 'role_merged', 'users', user_id,\n               jsonb_build_object('role_code', role_code),\n               jsonb_build_object('role_code', 'PILOTE_LOCAL', 'migration', '0010')\n        FROM user_profiles WHERE role_code IN ('CHEF_BE', 'CHEF_SECTION')\n    "
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "execute",
+          "arguments": [
+            "UPDATE user_profiles SET role_code = 'PILOTE_LOCAL' WHERE role_code IN ('CHEF_BE', 'CHEF_SECTION')"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "execute",
+          "arguments": [
+            "DELETE FROM role_permissions WHERE role_code IN ('CHEF_BE', 'CHEF_SECTION')"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "execute",
+          "arguments": [
+            "DELETE FROM roles WHERE code IN ('CHEF_BE', 'CHEF_SECTION')"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "execute",
+          "arguments": [
+            "INSERT INTO roles VALUES ('CHEF_BE', 'Chef de bureau d''études'), ('CHEF_SECTION', 'Chef de section')"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "execute",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "file": "alembic/versions/0011_weekly_time_reviews.py",
+      "operations": [
+        {
+          "direction": "upgrade",
+          "operation": "create_table",
+          "arguments": [
+            "weekly_time_reviews"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "drop_table",
+          "arguments": [
+            "weekly_time_reviews"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "alembic/versions/0012_section_manager.py",
+      "operations": [
+        {
+          "direction": "upgrade",
+          "operation": "execute",
+          "arguments": [
+            "INSERT INTO roles (code, label) VALUES ('CHEF_SECTION', 'Chef de section')"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "execute",
+          "arguments": [
+            "INSERT INTO role_permissions (role_code, permission_code) SELECT DISTINCT 'CHEF_SECTION', permission_code FROM role_permissions WHERE role_code IN ('PILOTE_LOCAL', 'RESPONSABLE_PROJET')"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "execute",
+          "arguments": [
+            "INSERT INTO audit_logs (id, actor_id, action, resource, resource_id, before, after) SELECT gen_random_uuid(), NULL, 'role_merged', 'users', user_id, jsonb_build_object('role_code', role_code), jsonb_build_object('role_code', 'PILOTE_LOCAL', 'migration', '0012-downgrade') FROM user_profiles WHERE role_code = 'CHEF_SECTION'"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "execute",
+          "arguments": [
+            "UPDATE user_profiles SET role_code = 'PILOTE_LOCAL' WHERE role_code = 'CHEF_SECTION'"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "execute",
+          "arguments": [
+            "DELETE FROM role_permissions WHERE role_code = 'CHEF_SECTION'"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "execute",
+          "arguments": [
+            "DELETE FROM roles WHERE code = 'CHEF_SECTION'"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "alembic/versions/0013_documents.py",
+      "operations": [
+        {
+          "direction": "upgrade",
+          "operation": "create_table",
+          "arguments": [
+            "document_types"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "create_table",
+          "arguments": [
+            "document_numbers"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "create_table",
+          "arguments": [
+            "study_documents"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "create_table",
+          "arguments": [
+            "document_versions"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "bulk_insert",
+          "arguments": []
+        },
+        {
+          "direction": "upgrade",
+          "operation": "execute",
+          "arguments": [
+            "INSERT INTO permissions VALUES ('documents.manage'), ('workforce.manage')"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "execute",
+          "arguments": [
+            "INSERT INTO role_permissions SELECT code, 'documents.manage' FROM roles WHERE code IN ('RESPONSABLE_PROJET','CHEF_SECTION','PILOTE_LOCAL','PILOTE_CENTRAL')"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "execute",
+          "arguments": [
+            "INSERT INTO role_permissions SELECT code, 'workforce.manage' FROM roles WHERE code IN ('PILOTE_LOCAL','PILOTE_CENTRAL')"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "execute",
+          "arguments": [
+            "DELETE FROM role_permissions WHERE permission_code IN ('documents.manage','workforce.manage')"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "execute",
+          "arguments": [
+            "DELETE FROM permissions WHERE code IN ('documents.manage','workforce.manage')"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "drop_table",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "file": "alembic/versions/0014_document_release.py",
+      "operations": [
+        {
+          "direction": "upgrade",
+          "operation": "add_column",
+          "arguments": [
+            "document_numbers"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "add_column",
+          "arguments": [
+            "document_numbers"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "execute",
+          "arguments": [
+            "INSERT INTO permissions VALUES ('documents.read')"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "execute",
+          "arguments": [
+            "DELETE FROM role_permissions WHERE permission_code='documents.manage' AND role_code IN ('PILOTE_LOCAL','PILOTE_CENTRAL')"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "execute",
+          "arguments": [
+            "INSERT INTO role_permissions SELECT code, 'documents.read' FROM roles WHERE code IN ('RESPONSABLE_PROJET','CHEF_SECTION','PILOTE_LOCAL')"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "execute",
+          "arguments": [
+            "DELETE FROM role_permissions WHERE permission_code='documents.read'"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "execute",
+          "arguments": [
+            "DELETE FROM permissions WHERE code='documents.read'"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "execute",
+          "arguments": [
+            "INSERT INTO role_permissions SELECT code, 'documents.manage' FROM roles WHERE code IN ('PILOTE_LOCAL','PILOTE_CENTRAL')"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "drop_column",
+          "arguments": [
+            "document_numbers",
+            "release_reason"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "drop_column",
+          "arguments": [
+            "document_numbers",
+            "released_at"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "alembic/versions/0015_document_workflow.py",
+      "operations": [
+        {
+          "direction": "upgrade",
+          "operation": "add_column",
+          "arguments": [
+            "document_versions"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "add_column",
+          "arguments": [
+            "document_versions"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "add_column",
+          "arguments": [
+            "document_versions"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "create_check_constraint",
+          "arguments": [
+            "document_status_valid",
+            "document_versions"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "create_table",
+          "arguments": [
+            "document_decisions"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "execute",
+          "arguments": [
+            "INSERT INTO permissions VALUES ('documents.validate')"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "execute",
+          "arguments": [
+            "INSERT INTO role_permissions SELECT code, 'documents.validate' FROM roles WHERE code IN ('CHEF_SECTION','PILOTE_LOCAL')"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "execute",
+          "arguments": [
+            "INSERT INTO document_types (id,code,label,is_active) VALUES ('807c1bfa-ae08-4c44-aa07-4169d57cc746','LISTE_OUTILLAGES','Liste d’outillages',true) ON CONFLICT (code) DO NOTHING"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "execute",
+          "arguments": [
+            "DELETE FROM role_permissions WHERE permission_code='documents.validate'"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "execute",
+          "arguments": [
+            "DELETE FROM permissions WHERE code='documents.validate'"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "drop_table",
+          "arguments": [
+            "document_decisions"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "drop_constraint",
+          "arguments": [
+            "document_status_valid",
+            "document_versions"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "drop_column",
+          "arguments": [
+            "document_versions"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "alembic/versions/0016_admin_central.py",
+      "operations": [
+        {
+          "direction": "upgrade",
+          "operation": "execute",
+          "arguments": [
+            "INSERT INTO roles (code,label) VALUES ('ADMIN','Administrateur')"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "execute",
+          "arguments": [
+            "INSERT INTO role_permissions SELECT 'ADMIN', permission_code FROM role_permissions WHERE role_code='PILOTE_CENTRAL'"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "execute",
+          "arguments": [
+            "INSERT INTO audit_logs (id,actor_id,action,resource,resource_id,before,after) SELECT gen_random_uuid(),NULL,'role_separated','users',user_id, jsonb_build_object('role_code','PILOTE_CENTRAL'), jsonb_build_object('role_code','ADMIN','migration','0016') FROM user_profiles WHERE role_code='PILOTE_CENTRAL'"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "execute",
+          "arguments": [
+            "UPDATE user_profiles SET role_code='ADMIN' WHERE role_code='PILOTE_CENTRAL'"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "execute",
+          "arguments": [
+            "DELETE FROM role_permissions WHERE role_code='PILOTE_CENTRAL' AND permission_code IN ('users.read','users.manage','references.manage','audit.read')"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "execute",
+          "arguments": [
+            "INSERT INTO permissions VALUES ('steering.central')"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "execute",
+          "arguments": [
+            "INSERT INTO role_permissions VALUES ('PILOTE_CENTRAL','steering.central'), ('ADMIN','steering.central')"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "execute",
+          "arguments": [
+            "INSERT INTO role_permissions SELECT 'PILOTE_CENTRAL',permission_code FROM role_permissions WHERE role_code='ADMIN' AND permission_code != 'steering.central' ON CONFLICT DO NOTHING"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "execute",
+          "arguments": [
+            "INSERT INTO audit_logs (id,actor_id,action,resource,resource_id,before,after) SELECT gen_random_uuid(),NULL,'role_merged','users',user_id, jsonb_build_object('role_code','ADMIN'), jsonb_build_object('role_code','PILOTE_CENTRAL','migration','0016-downgrade') FROM user_profiles WHERE role_code='ADMIN'"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "execute",
+          "arguments": [
+            "UPDATE user_profiles SET role_code='PILOTE_CENTRAL' WHERE role_code='ADMIN'"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "execute",
+          "arguments": [
+            "DELETE FROM role_permissions WHERE role_code='ADMIN' OR permission_code='steering.central'"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "execute",
+          "arguments": [
+            "DELETE FROM permissions WHERE code='steering.central'"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "execute",
+          "arguments": [
+            "DELETE FROM roles WHERE code='ADMIN'"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "alembic/versions/0017_local_planning_permissions.py",
+      "operations": [
+        {
+          "direction": "upgrade",
+          "operation": "execute",
+          "arguments": [
+            "DELETE FROM role_permissions WHERE role_code='PILOTE_CENTRAL' AND permission_code='workforce.manage'"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "execute",
+          "arguments": []
+        },
+        {
+          "direction": "upgrade",
+          "operation": "execute",
+          "arguments": []
+        },
+        {
+          "direction": "downgrade",
+          "operation": "execute",
+          "arguments": [
+            "INSERT INTO role_permissions VALUES ('PILOTE_CENTRAL','workforce.manage')"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "execute",
+          "arguments": []
+        },
+        {
+          "direction": "downgrade",
+          "operation": "execute",
+          "arguments": []
+        }
+      ]
+    },
+    {
+      "file": "alembic/versions/0018_central_scenarios.py",
+      "operations": [
+        {
+          "direction": "upgrade",
+          "operation": "create_table",
+          "arguments": [
+            "central_scenarios"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "execute",
+          "arguments": [
+            "INSERT INTO permissions VALUES ('simulation.central')"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "execute",
+          "arguments": [
+            "INSERT INTO role_permissions VALUES ('ADMIN','simulation.central'), ('PILOTE_CENTRAL','simulation.central')"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "execute",
+          "arguments": [
+            "DELETE FROM role_permissions WHERE permission_code='simulation.central'"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "execute",
+          "arguments": [
+            "DELETE FROM permissions WHERE code='simulation.central'"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "drop_table",
+          "arguments": [
+            "central_scenarios"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "alembic/versions/0019_study_nature.py",
+      "operations": [
+        {
+          "direction": "upgrade",
+          "operation": "add_column",
+          "arguments": [
+            "studies"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "create_check_constraint",
+          "arguments": [
+            "study_nature",
+            "studies"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "drop_constraint",
+          "arguments": [
+            "study_nature",
+            "studies"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "drop_column",
+          "arguments": [
+            "studies",
+            "nature"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "alembic/versions/0020_study_distribution.py",
+      "operations": [
+        {
+          "direction": "upgrade",
+          "operation": "add_column",
+          "arguments": [
+            "studies"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "execute",
+          "arguments": [
+            "INSERT INTO permissions VALUES ('studies.distribute')"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "execute",
+          "arguments": [
+            "INSERT INTO role_permissions VALUES ('ADMIN','studies.distribute'), ('PILOTE_LOCAL','studies.distribute'), ('CHEF_SECTION','studies.distribute')"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "execute",
+          "arguments": [
+            "DELETE FROM role_permissions WHERE permission_code='studies.distribute'"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "execute",
+          "arguments": [
+            "DELETE FROM permissions WHERE code='studies.distribute'"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "drop_column",
+          "arguments": [
+            "studies",
+            "skill_distribution"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "alembic/versions/0021_site_simulation.py",
+      "operations": [
+        {
+          "direction": "upgrade",
+          "operation": "drop_table",
+          "arguments": [
+            "central_scenarios"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "execute",
+          "arguments": [
+            "DELETE FROM role_permissions WHERE permission_code='simulation.central'"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "execute",
+          "arguments": [
+            "DELETE FROM permissions WHERE code='simulation.central'"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "create_table",
+          "arguments": [
+            "central_scenarios"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "execute",
+          "arguments": [
+            "INSERT INTO permissions VALUES ('simulation.central')"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "execute",
+          "arguments": [
+            "INSERT INTO role_permissions VALUES ('ADMIN','simulation.central'), ('PILOTE_CENTRAL','simulation.central')"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "alembic/versions/0022_exports.py",
+      "operations": [
+        {
+          "direction": "upgrade",
+          "operation": "execute",
+          "arguments": [
+            "INSERT INTO permissions VALUES ('exports.read')"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "execute",
+          "arguments": [
+            "INSERT INTO role_permissions VALUES ('ADMIN', 'exports.read'), ('PILOTE_LOCAL', 'exports.read'), ('PILOTE_CENTRAL', 'exports.read')"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "execute",
+          "arguments": [
+            "DELETE FROM role_permissions WHERE permission_code='exports.read'"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "execute",
+          "arguments": [
+            "DELETE FROM permissions WHERE code='exports.read'"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "alembic/versions/0023_normalize_study_skills.py",
+      "operations": [
+        {
+          "direction": "upgrade",
+          "operation": "execute",
+          "arguments": [
+            "DO $$ BEGIN\n      IF EXISTS (\n        SELECT 1 FROM studies s WHERE jsonb_array_length(s.skill_distribution) > 0 AND (\n          jsonb_array_length(s.skill_distribution) <> 2 OR\n          (SELECT count(DISTINCT x->>'skill_id')\n           FROM jsonb_array_elements(s.skill_distribution) x) <> 2 OR\n          (SELECT sum((x->>'percentage')::numeric)\n           FROM jsonb_array_elements(s.skill_distribution) x) IS DISTINCT FROM 100 OR\n          EXISTS (SELECT 1 FROM jsonb_array_elements(s.skill_distribution) x\n                  WHERE NOT (x ? 'skill_id' AND x ? 'percentage') OR\n                    x->>'percentage' IS NULL OR x->>'skill_id' IS NULL OR\n                    (x->>'percentage')::numeric <> round((x->>'percentage')::numeric, 2) OR\n                    (x->>'percentage')::numeric NOT BETWEEN 0 AND 100 OR\n                    NOT EXISTS (SELECT 1 FROM study_required_skills r\n                      WHERE r.study_id=s.id AND r.skill_id=(x->>'skill_id')::uuid)) OR\n          (SELECT count(*) FROM study_required_skills r WHERE r.study_id=s.id) <> 2\n        )\n      ) THEN RAISE EXCEPTION 'Ventilations incohérentes : corriger avant migration 0023'; END IF;\n    END $$"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "add_column",
+          "arguments": [
+            "study_required_skills"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "create_check_constraint",
+          "arguments": [
+            "study_skill_percentage_bounds",
+            "study_required_skills"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "execute",
+          "arguments": [
+            "UPDATE study_required_skills r SET percentage=(x->>'percentage')::numeric\n      FROM studies s CROSS JOIN LATERAL jsonb_array_elements(s.skill_distribution) x\n      WHERE r.study_id=s.id AND r.skill_id=(x->>'skill_id')::uuid"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "drop_column",
+          "arguments": [
+            "studies",
+            "skill_distribution"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "execute",
+          "arguments": [
+            "CREATE FUNCTION check_study_distribution() RETURNS trigger LANGUAGE plpgsql AS $$\n    DECLARE sid uuid; n integer; valued integer; total numeric;\n    BEGIN\n      FOR sid IN SELECT DISTINCT unnest(ARRAY[\n        CASE WHEN TG_OP <> 'INSERT' THEN OLD.study_id END,\n        CASE WHEN TG_OP <> 'DELETE' THEN NEW.study_id END]) LOOP\n        SELECT count(*), count(percentage), sum(percentage) INTO n, valued, total\n          FROM study_required_skills WHERE study_id=sid;\n        IF valued > 0 AND (n <> 2 OR valued <> 2 OR total <> 100) THEN\n          RAISE EXCEPTION 'La ventilation exige deux spécialités et 100 pour cent';\n        END IF;\n      END LOOP;\n      RETURN NULL;\n    END $$"
+          ]
+        },
+        {
+          "direction": "upgrade",
+          "operation": "execute",
+          "arguments": [
+            "CREATE CONSTRAINT TRIGGER study_distribution_complete\n      AFTER INSERT OR UPDATE OR DELETE ON study_required_skills\n      DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION check_study_distribution()"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "execute",
+          "arguments": [
+            "DROP TRIGGER study_distribution_complete ON study_required_skills"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "execute",
+          "arguments": [
+            "DROP FUNCTION check_study_distribution()"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "add_column",
+          "arguments": [
+            "studies"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "execute",
+          "arguments": [
+            "UPDATE studies s SET skill_distribution = q.shares FROM (\n      SELECT study_id, jsonb_agg(jsonb_build_object('skill_id', skill_id::text,\n        'percentage', percentage::text) ORDER BY skill_id) AS shares\n      FROM study_required_skills WHERE percentage IS NOT NULL GROUP BY study_id\n    ) q WHERE q.study_id=s.id"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "drop_constraint",
+          "arguments": [
+            "study_skill_percentage_bounds",
+            "study_required_skills"
+          ]
+        },
+        {
+          "direction": "downgrade",
+          "operation": "drop_column",
+          "arguments": [
+            "study_required_skills",
+            "percentage"
+          ]
+        }
+      ]
+    }
+  ],
+  "sql_only_objects": [
+    {
+      "name": "check_study_distribution",
+      "kind": "function",
+      "migration": "0023"
+    },
+    {
+      "name": "study_distribution_complete",
+      "kind": "constraint trigger",
+      "migration": "0023"
+    },
+    {
+      "name": "document_numbers_id_seq",
+      "kind": "identity sequence (nom à vérifier en base)",
+      "migration": "0013"
+    }
+  ],
+  "views_materialized_views_partitions": "aucun objet de ce type déclaré dans les migrations examinées"
+}

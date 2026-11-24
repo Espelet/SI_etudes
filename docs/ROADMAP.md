@@ -1,14 +1,31 @@
-# ROADMAP – SI ÉTUDES SMITer
+# ROADMAP – SI ÉTUDES
+
+## Correction 0027 — propositions et validations d’étude
+
+Le cycle RP → chef de section → pilote local, les indices de replanification,
+les blocages proposés par le RP et le transfert central avec reprise du circuit
+remplacent les transitions immédiates décrites historiquement ci-dessous.
+Voir [ADR 0007](adr/0007-study-review-workflow.md) pour les règles et la recette.
+
+
+Cycle de vie unifié : Ouvert, À planifier, En cours, À replanifier, Bloquée avec
+motif local, Terminée par décision locale. Reprise des études planifiées comme
+validées ; migration 0026 et règles : [ADR 0006](adr/0006-study-lifecycle.md).
+
+Correction du parcours de création : référence mensuelle automatique, besoin créé
+par le central au niveau site, affectation locale puis estimation et fin planifiée
+par le RP affecté. Formulaire réorganisé et actions dédiées dans les fiches.
+Migration 0025 et recette : [ADR 0005](adr/0005-study-intake.md).
 
 ## 1. Objet du document
 
-Cette roadmap organise le développement incrémental du **SI Études du SMITer**, plateforme web destinée à remplacer progressivement les fonctions actuellement assurées par la base Access, à compléter ou remplacer le périmètre SMITer de GAEL, et à fournir un outil de pilotage métier adapté à la maîtrise d’œuvre.
+Cette roadmap organise le développement incrémental du **SI Études**, plateforme web destinée à remplacer progressivement les fonctions actuellement assurées par la base Access, à compléter ou remplacer le périmètre de gestion des études de GAEL, et à fournir un outil de pilotage métier adapté à la maîtrise d’œuvre.
 
 Le développement est organisé par **batches fonctionnels successifs**. Chaque batch constitue un périmètre fermé, devant être développé, testé et validé avant d’engager le suivant.
 
 Le principe directeur est le suivant :
 
-> **Le responsable de projet produit la donnée ; le niveau local pilote la production ; le niveau central pilote le processus et administre fonctionnellement l’outil.**
+> **Le Client exprime le besoin ; le responsable de projet produit la donnée opérationnelle ; le niveau local pilote la production ; le niveau central pilote le processus ; ADMIN administre l’outil.**
 
 Une donnée ne doit être saisie qu’une seule fois. Les niveaux supérieurs exploitent et agrègent les données déjà produites au niveau opérationnel.
 
@@ -69,12 +86,13 @@ Profils fonctionnels minimum :
 
 - `RESPONSABLE_PROJET` ;
 - `OPERATEUR_ATELIER` ;
-- `CHEF_SECTION` ;
-- `CHEF_BE` ;
+- `CHEF_SECTION` (RP et pilotage limité à sa section) ;
 - `PILOTE_LOCAL` ;
-- `PILOTE_CENTRAL`.
+- `PILOTE_CENTRAL` ;
+- `ADMIN` (administration distincte du pilotage central) ;
+- `CLIENT` (batch 12).
 
-Le `PILOTE_CENTRAL` agit également comme **administrateur fonctionnel du SI Études**.
+Le rôle Client est limité à son organisme, sans héritage des permissions de pilote.
 
 ## 2.5. Documents
 
@@ -127,6 +145,12 @@ Les règles suivantes s’appliquent à tous les batches.
 - ne pas effectuer de refactoring massif hors périmètre ;
 - ne pas introduire de nouvelle dépendance sans justification ;
 - ne pas créer d’architecture microservices.
+
+Pour les évolutions d'interface, documenter le besoin, le parcours, les
+wireframes, les règles de composants, la maquette, la recette et le lien vers
+l'implémentation selon la [méthode frontend](front/METHODE.md). Le
+[dossier pilote central](front/pilote-central/README.md) est la première base
+reconstituée à partir du POC ; sa validation métier reste à conduire.
 
 ## 3.2. Données
 
@@ -208,8 +232,10 @@ Cursor ne doit pas commencer à coder avant d’avoir présenté ce plan.
 | **09** | Pilotage central | Vision consolidée multi-sites |
 | **10** | Simulation / aide à la décision centrale | Arbitrage capacitaire et priorisation |
 | **11** | Export CSV complet | Réversibilité et maîtrise des données |
-| **12** | Intégrations externes | Connexion à l’écosystème SI |
-| **13** | Durcissement et recette | Préparation au déploiement et à l’homologation |
+| **12** | Profil Client | Dépôt d’études et suivi externe du portefeuille de son organisme |
+| **13** | Super Client | Vision externe transversale des études actives |
+| **14** | Intégrations externes | Connexion à l’écosystème SI |
+| **15** | Durcissement et recette | Préparation au déploiement et à l’homologation |
 
 ---
 
@@ -306,7 +332,6 @@ Mettre en place le socle d’administration fonctionnelle du SI.
 - UserProfile ;
 - Skill ;
 - VehiclePark ;
-- VehicleParkPriority ;
 - AuditLog.
 
 ## Fonctions
@@ -325,8 +350,7 @@ Le pilote central doit pouvoir :
 
 ## Règles métier
 
-- les niveaux de priorité des parcs sont paramétrables ;
-- aucune priorité de parc ne doit être codée en dur ;
+- les niveaux de priorité des parcs sont définis par une énumération Python versionnée ;
 - toute modification de profil ou de priorité de parc est historisée ;
 - les permissions sont centralisées.
 
@@ -379,8 +403,7 @@ Permettre la création, la consultation, la modification et l’affectation des 
 - bénéficiaire ;
 - correspondant technique ;
 - prescripteur ;
-- RAC oui/non ;
-- innovation oui/non ;
+- nature de l’étude (classement unique, obligatoire à la création) ;
 - imputation budgétaire ;
 - priorité P0/P1/P2 ;
 - Heures planifiées ;
@@ -509,6 +532,14 @@ Batch 02.
 
 # 9. BATCH 04 – Pilotage local et plan de charges
 
+Évolution : les pilotes locaux et centraux disposent de « Créer une étude ».
+Le formulaire couvre tous les champs du modèle d’étude : référence, intitulé,
+description, client, bénéficiaire, contact technique, prescripteur, budget, parc,
+priorité d’étude, compétences, charge estimée, dates de début/souhaitée/planifiée,
+statut, site, section, responsable et nature de l’étude. La priorité du parc reste
+une donnée du référentiel, affichée sans double saisie. Les champs calculés
+(consommé et reste) proviennent des pointages. Le pilote local crée dans son site.
+
 ## Branche
 
 ```bash
@@ -519,8 +550,23 @@ git checkout -b feat/04-local-planning
 
 Donner aux chefs de section, chefs de BE et pilotes locaux les moyens de piloter la charge et la capacité.
 
+## Contrôle hebdomadaire des pointages
+
+Le pilote local contrôle chaque semaine les pointages des responsables de projet
+rattachés à son site, sur la semaine précédente (lundi au dimanche). L’écran
+présente le détail des études et activités hors étude, les totaux par jour et
+par semaine, ainsi que les états À contrôler / Contrôlée / À recontrôler.
+La confirmation est explicite, historisée et réservée aux semaines terminées.
+Une correction du RP invalide le contrôle précédent sans bloquer le pointage.
+Le pilote central dispose du même contrôle sur tous les sites.
+
+Les filtres du pilotage et du plan de charges présentent uniquement le site,
+les sections et les RP du périmètre autorisé. Les autres paramètres et les tris
+restent disponibles ; un identifiant hors périmètre est refusé côté serveur.
+
 ## Modèles principaux
 
+- WeeklyReview ;
 - Capacity ;
 - PlanningPeriod.
 
@@ -529,9 +575,10 @@ Donner aux chefs de section, chefs de BE et pilotes locaux les moyens de piloter
 Visualiser la charge :
 
 - par responsable de projet ;
+- par sites ;
 - par période ;
 - par spécialité ;
-- par parc ;
+- par parc de véhicules ;
 - par priorité ;
 - par type d’étude.
 
@@ -574,6 +621,13 @@ Batch 03.
 
 # 10. BATCH 05 – Aide à l’affectation
 
+Évolution : l’assistant part de paramètres saisis, sans étude préexistante.
+La priorité du parc est préremplie et peut être modifiée pour la simulation
+uniquement. Le site définit le périmètre et la date de début complète les sept
+paramètres ci-dessous. La simulation ne persiste rien. Choisir un candidat
+préremplit le formulaire de création du batch 04 ; la création et l’affectation
+sont confirmées seulement après complément et validation des informations.
+
 ## Branche
 
 ```bash
@@ -599,7 +653,6 @@ Pour l’étude :
 Pour le responsable de projet :
 
 - compétences ;
-- expérience ou spécialisation sur le parc ;
 - charge actuelle ;
 - charge future ;
 - disponibilité.
@@ -649,7 +702,7 @@ Mettre en place la gestion structurée des documents d’étude.
 
 ## Fonctions
 
-Réserver un identifiant documentaire unique pour :
+Réserver un identifiant documentaire unique pour chaque :
 
 - plans de définition ;
 - gammes opératoires ;
@@ -660,7 +713,8 @@ Réserver un identifiant documentaire unique pour :
 
 ## Règles métier
 
-- identifiant unique ;
+- identifiant unique par site (SIREN) ;
+- identifiant de la forme SIREN + xxxx + xx (année) ;
 - rattachement à une étude ;
 - rattachement à un type ;
 - rattachement à une version ;
@@ -681,6 +735,10 @@ Batch 02.
 
 # 12. BATCH 07 – Génération et validation documentaire
 
+Implémentation : voir [BATCH_07.md](BATCH_07.md). Migration 0015, exports PDF/DOCX,
+contenu technique versionné et validation chef de section puis pilote local.
+Recette PostgreSQL et E2E à exécuter dans Docker avant clôture du batch.
+
 ## Branche
 
 ```bash
@@ -689,7 +747,7 @@ git checkout -b feat/07-document-generation-workflow
 
 ## Objectif
 
-Générer automatiquement les documents normalisés à partir des données structurées et mettre en place le circuit de validation.
+Générer automatiquement les documents normalisés à partir des données structurées et mettre en place le circuit de validation. Un dossier "template" avec le format de chaque document sera créé.
 
 ## Documents concernés
 
@@ -720,7 +778,7 @@ SOUMIS_VALIDATION
 
 - responsable de projet ;
 - chef de section ;
-- chef de BE ;
+- pilote local ;
 - autre valideur défini par le processus.
 
 ## Traçabilité
@@ -736,9 +794,8 @@ Conserver :
 
 ## Critères de sortie
 
-- génération d’un DOCX depuis les données ;
-- production éventuelle d’un PDF ;
-- soumission à validation ;
+- génération d’un PDF depuis les données ;
+- soumission à validation  : d'abord chef de section, puis pilote local ;
 - validation ou refus ;
 - historisation de la décision.
 
@@ -749,6 +806,8 @@ Batch 06.
 ---
 
 # 13. BATCH 08 – Dossier numérique atelier
+
+**Sauté sur demande utilisateur : non implémenté.**
 
 ## Branche
 
@@ -832,6 +891,9 @@ Batch 07.
 
 # 14. BATCH 09 – Pilotage central
 
+Implémentation et séparation ADMIN/PILOTE_CENTRAL : voir [BATCH_09.md](BATCH_09.md).
+Migration 0016 ; recette PostgreSQL/E2E encore à exécuter.
+
 ## Branche
 
 ```bash
@@ -899,56 +961,26 @@ Batch 04.
 
 ---
 
-# 15. BATCH 10 – Simulation et aide à la décision centrale
+# 15. BATCH 10 – Simulation consultative par site
 
-## Branche
+Périmètre corrigé par décision utilisateur : suppression des scénarios centraux
+persistés et de leur application. Simulation d’un besoin saisi par le pilote central
+pour comparer les capacités des sites par spécialité. Aucune création, affectation,
+application ou action de transfert depuis ce parcours.
 
-```bash
-git checkout -b feat/10-central-simulation
-```
-
-## Objectif
-
-Permettre au pilote central de tester des scénarios sans modifier immédiatement le plan réel.
-
-## Simulations possibles
-
-- ajout de nouvelles études ;
-- modification de priorité ;
-- modification de capacité ;
-- changement de délai ;
-- redistribution entre sites ;
-- changement de priorité d’un parc.
-
-## Critères pris en compte
-
-```text
-priorité étude
-× priorité parc
-× charge disponible
-× compétences nécessaires
-× échéance client
-```
-
-## Principe métier
-
-Une simulation reste séparée du plan réel jusqu’à validation explicite.
-
-## Critères de sortie
-
-- création d’un scénario ;
-- calcul de l’impact ;
-- affichage des surcharges et capacités ;
-- comparaison avant/après ;
-- absence de modification du plan réel sans validation.
-
-## Dépendance
-
-Batch 09.
+Plan de charges : dépassements mensuels par site et spécialité,
+avec références des études contributrices pour préparer les discussions de transfert.
+Les natures et ventilations d’études des migrations 0019/0020 sont conservées.
+Migration 0021 : retrait de la table de scénarios et de simulation.central.
+Détail et recette : [BATCH_10.md](BATCH_10.md).
 
 ---
 
 # 16. BATCH 11 – Export CSV complet
+
+Implémentation des deux objectifs : [BATCH_11.md](BATCH_11.md), exports et
+[audit de rationalisation](backend/audit/RATIONALISATION.md). Migrations 0022/0023.
+Recette PostgreSQL/E2E et collecte réelle du catalogue à confirmer.
 
 ## Branche
 
@@ -959,6 +991,71 @@ git checkout -b feat/11-csv-export
 ## Objectif
 
 Garantir la maîtrise, la portabilité et la réversibilité des données.
+
+## Objectif secondaire
+
+Rationnaliser et regrouper autant que faire se peut les BDD produites lors de la construction du SI.
+Objectifs
+
+L’audit doit permettre de :
+
+reconstituer l’évolution du modèle de données batch par batch ;
+établir l’inventaire exhaustif des objets existants ;
+repérer les objets redondants, obsolètes, inutilisés ou contradictoires ;
+identifier les tables ou colonnes représentant un même concept métier sous des noms différents ;
+repérer les structures identiques dupliquées dans plusieurs schémas ou bases ;
+détecter les différences injustifiées de types, formats, unités, granularités ou règles de gestion ;
+vérifier les clés primaires, clés étrangères, contraintes d’unicité et règles d’intégrité ;
+repérer les relations implicites qui devraient être matérialisées ;
+identifier les données de référence dupliquées ou non maîtrisées ;
+détecter les dépendances circulaires, couplages excessifs et frontières de domaines incohérentes ;
+évaluer la normalisation et signaler les dénormalisations non justifiées ;
+analyser la cohérence des conventions de nommage ;
+vérifier l’utilisation des schémas PostgreSQL ;
+examiner les index, vues, vues matérialisées, séquences, partitions, fonctions, procédures et triggers ;
+détecter les index redondants, absents ou probablement inutiles ;
+repérer les types PostgreSQL mal adaptés ou incohérents ;
+examiner les colonnes techniques et les mécanismes d’audit ;
+identifier les risques de sécurité, notamment sur les données personnelles et sensibles ;
+proposer une architecture cible rationalisée ;
+construire une trajectoire de migration progressive, réversible et compatible avec la continuité du SI.
+Principes d’analyse
+
+Pour chaque objet, vérifie notamment :
+
+sa finalité métier ;
+son batch d’origine et les modifications ultérieures ;
+son propriétaire fonctionnel et technique, lorsqu’ils sont connus ;
+ses producteurs et consommateurs ;
+son niveau d’utilisation réel ou supposé ;
+les données qu’il contient ;
+ses dépendances entrantes et sortantes ;
+sa conformité aux conventions retenues ;
+son maintien, sa fusion, son déplacement, son renommage, sa dépréciation ou sa suppression éventuelle.
+
+Ne recommande pas une fusion uniquement parce que deux tables ou colonnes portent des noms similaires. Vérifie d’abord :
+
+la définition métier ;
+la granularité ;
+la temporalité ;
+la source de vérité ;
+le cycle de vie ;
+les règles de mise à jour ;
+les consommateurs ;
+l’historisation ;
+les contraintes réglementaires.
+
+Distingue les duplications injustifiées des duplications intentionnelles, par exemple :
+
+historique ;
+cache ;
+staging ;
+reporting ;
+snapshot ;
+journalisation ;
+réplication ;
+séparation réglementaire ;
+optimisation de performance.
 
 ## Pilote local
 
@@ -972,15 +1069,9 @@ Peut exporter l’ensemble des données du SI Études.
 
 A minima :
 
-- `studies.csv` ;
-- `users.csv` ;
-- `vehicle_parks.csv` ;
-- `time_entries.csv` ;
-- `assignments.csv` ;
-- `capacities.csv` ;
-- `documents.csv` ;
-- `operations.csv` ;
-- `operation_controls.csv`.
+- `etudes.csv` ; les études récapituleront l'ensemble des informations à propos des études en un seul fichier (du responsable de projet, aux heures pointées dessus, aux spécialités associées à l'étude ; tout); la clef primaire sera le numéro d'étude.
+- `utilisateurs.csv` ; cette table récapitulera toutes les informations à propos d'un user rentré : son site d'affectation, sa section, son profil, ses spécialités.
+- `pointage.csv` ;
 
 Possibilité de produire une archive :
 
@@ -1009,12 +1100,77 @@ Batch 09.
 
 ---
 
-# 17. BATCH 12 – Intégrations externes
+# 17. BATCH 12 – Profil Client et portefeuille organisme
+
+**Statut : implémenté, recette et limites consignées dans la fiche de batch.** Périmètre détaillé : [BATCH_12.md](BATCH_12.md).
+Source métier : [CDCF Client](CDCF_PROFILS/07_CLIENT_CIBLE.md).
 
 ## Branche
 
 ```bash
-git checkout -b feat/12-integrations
+git checkout -b feat/12-client-portal
+```
+
+## Objectif
+
+Permettre au Client de créer une étude puis de suivre toutes les demandes de son
+organisme, avec un suivi externe limité au statut, à l’échéance communiquée et
+aux commentaires explicitement destinés au Client.
+
+## Périmètre
+
+- Rôle CLIENT distinct, organismes et rattachements administrés, droits backend.
+- Dépôt adapté au Client : référence automatique, étude Ouvert, sans droits de
+  planification, d’affectation ni de validation interne.
+- Portefeuille organisme et fiche externe, filtres/tris sur les données autorisées.
+- Validation centrale puis circuit RP → chef de section → pilote local conservés.
+- Publication contrôlée des échéances/commentaires ; aucune exposition automatique
+  des historiques, charges, pointages ou documents internes.
+- Reprise contrôlée des liens organisme/étude, audit et recette interorganismes.
+
+## Décisions appliquées
+
+Dépôt sans site avec choix du parc ; orientation et qualification centrales, puis
+validation d’entrée. L’échéance proposée par le RP est communiquée automatiquement
+après validation chef de section puis pilote local. Le commentaire Client facultatif
+suit ce circuit, distinct des commentaires internes. Voir [ADR 0008](adr/0008-client-portal.md).
+Refus/retrait, compléments et livraison documentaire restent hors lot.
+
+## Critères de sortie
+
+- Deux membres d’un organisme voient son portefeuille ; un autre organisme n’y accède pas.
+- Dépôt → Ouvert → validation centrale → planification validée → suivi externe vérifiés.
+- Accès direct, filtres, compteurs et réponses API ne divulguent aucune donnée interdite.
+- Transfert de site et clôture conservent le périmètre Client ; révocation effective des accès.
+- Migrations, tests backend/frontend, typage, lint et E2E utiles validés.
+
+## Dépendances et exclusions
+
+Socles 01/02, cycle d’étude actuel (ADR 0005 à 0007), interfaces de pilotage 04/09
+et compatibilité avec les exports du batch 11. Pas de dépendance à l’atelier 08.
+Documents Client, export Client, notifications, pièces jointes, brouillons,
+réception contractuelle et messagerie restent hors périmètre ferme sans arbitrage.
+
+---
+
+# 18. BATCH 13 – Super Client
+
+**Périmètre validé : SC-01 à SC-08.** Voir [BATCH_13.md](BATCH_13.md).
+
+Vision externe en lecture seule des études non terminées de tous les organismes
+actifs : portefeuille, synthèse cliquable, échéancier mensuel, alertes, fiche,
+filtres/tris, export CSV externe et revue imprimable. ADMIN attribue le rôle ;
+aucun dépôt, droit de pilote ou accès aux données internes.
+Dépendance : batch 12.
+
+---
+
+# 19. BATCH 14 – Intégrations externes
+
+## Branche
+
+```bash
+git checkout -b feat/14-integrations
 ```
 
 ## Objectif
@@ -1058,12 +1214,12 @@ Batches métier stabilisés.
 
 ---
 
-# 18. BATCH 13 – Durcissement, recette et préparation au déploiement
+# 20. BATCH 15 – Durcissement, recette et préparation au déploiement
 
 ## Branche
 
 ```bash
-git checkout -b feat/13-hardening
+git checkout -b feat/15-hardening
 ```
 
 ## Objectif
@@ -1092,8 +1248,12 @@ Préparer le SI à la recette, à l’homologation, au déploiement et à la mai
 
 ## Parcours E2E de référence
 
+Inclure le parcours Client du [batch 12](BATCH_12.md), notamment l’isolation
+entre organismes et la publication contrôlée. Le parcours atelier ci-dessous
+est conditionné à la réalisation du batch 08 ; ne pas le déclarer recetté sinon.
+
 ```text
-Pilote central
+Administrateur
   -> crée un utilisateur
   -> lui attribue un profil
 
@@ -1139,9 +1299,15 @@ Tous les batches précédents.
 
 ---
 
-# 19. Ordre recommandé de réalisation
+# 21. Ordre recommandé de réalisation
 
-L’ordre recommandé est :
+Le batch 12 Client est ajouté le 25 septembre 2026, avant les intégrations et le
+durcissement. Le Super Client est ajouté en batch 13, autorisé ; intégrations
+et durcissement deviennent les batches 14 et 15. Les batches 00 à 11 conservent leur
+numérotation. Le batch 08 reste reporté par décision utilisateur ; son lancement
+exige une demande distincte et ne conditionne pas le batch Client.
+
+L’ordre nominal est présenté ci-dessous (08 demeure reporté) :
 
 ```text
 00
@@ -1168,9 +1334,13 @@ L’ordre recommandé est :
 ↓
 11
 ↓
-12
+12 (Client)
 ↓
-13
+13 (Super Client)
+↓
+14 (Intégrations)
+↓
+15 (Durcissement)
 ```
 
 Certaines branches peuvent être engagées en parallèle après stabilisation de leurs dépendances :
@@ -1188,14 +1358,14 @@ L’intégration externe doit rester tardive :
 ```text
 métier stabilisé
       ↓
-     12
+     14
       ↓
-     13
+     15
 ```
 
 ---
 
-# 20. Jalons fonctionnels majeurs
+# 22. Jalons fonctionnels majeurs
 
 ## Jalon A – Socle technique opérationnel
 
@@ -1279,12 +1449,23 @@ Résultat :
 - simulation ;
 - export complet des données.
 
-## Jalon F – Intégration et préparation au déploiement
+## Jalon F – Ouverture au Client
+
+Batch : 12.
+
+Résultat : dépôt d’une étude, portefeuille de l’organisme et suivi externe
+cloisonné ; validation centrale et circuit de production conservés.
+
+## Jalon G – Super Client
+
+Batch : 13. Suivi externe transversal des besoins et engagements.
+
+## Jalon H – Intégration et préparation au déploiement
 
 Batches :
 
-- 12 ;
-- 13.
+- 14 ;
+- 15.
 
 Résultat :
 
@@ -1297,7 +1478,7 @@ Résultat :
 
 ---
 
-# 21. Prompt standard à utiliser au début de chaque batch
+# 23. Prompt standard à utiliser au début de chaque batch
 
 ```text
 Tu vas travailler exclusivement sur le BATCH XX.
@@ -1402,3 +1583,129 @@ Le développement doit conserver en permanence les principes suivants :
 > **Les tests définissent ce qui doit continuer à fonctionner.**
 
 Ce cadre doit permettre d’utiliser Cursor comme accélérateur de développement tout en conservant la maîtrise de l’architecture, du métier, de la sécurité et de la maintenabilité du SI.
+
+## Correction : chef de section à double fonction (0012)
+
+`CHEF_SECTION` est rétabli avec l’union des permissions RP et pilote local.
+Il travaille sur ses études affectées et pointe ses heures dans « Mes études
+et pointages ». Il pilote les études, l’équipe, les capacités et les contrôles
+hebdomadaires de sa section uniquement. Il peut être choisi comme responsable
+et figure dans les calculs de charge et de disponibilité.
+
+Le site et la section sont obligatoires et cohérents. Les options de filtres,
+les listes d’études, la création, les simulations, les capacités et les contrôles
+vérifient le périmètre côté serveur. Un identifiant d’une autre section, même du
+même site, ne permet pas de consulter ou modifier ses informations. Les parcs
+et compétences restent des référentiels transverses nécessaires à l’activité.
+
+La migration 0012 recrée le rôle ; elle ne réattribue pas automatiquement les
+comptes auparavant fusionnés. L’admin choisit explicitement Chef de section et
+son rattachement dans Utilisateurs. Chef de BE reste supprimé. En test de rôle,
+l’admin utilise la section de démonstration sans modifier ses caractéristiques.
+
+## Correction — Sauvegarde des brouillons
+
+Le dernier brouillon peut être enregistré sans changer son indice via
+PUT `/documents/{id}/versions/{version_id}/draft`. Le contenu incomplet est accepté
+en brouillon ; les opérations et contrôles doivent être complétés pour soumettre.
+Chaque sauvegarde est historisée avec les valeurs avant/après. Une empreinte
+obligatoire protège sauvegarde et soumission contre les modifications concurrentes.
+Après soumission, le contenu reste figé. Une nouvelle version explicite reprend
+le titre et la description de la création ; les motifs sont générés côté serveur.
+Aucune migration nécessaire : les données existantes sont conservées.
+
+## Correction du périmètre pilote central (0017)
+
+PILOTE_CENTRAL n’accède plus au contrôle hebdomadaire, à Équipe et capacités,
+ni à l’aide à l’affectation locale. Les liens et accès directs sont bloqués.
+`time_reviews.manage` et `assignments.manage` sont réservées à ADMIN, PILOTE_LOCAL
+et CHEF_SECTION ; `workforce.manage` est retirée du PILOTE_CENTRAL. Les indicateurs
+capacitaires et le plan de charges centraux restent accessibles, ainsi que la
+création des études. L’aide centrale du batch 10 n’est pas implémentée.
+
+Complément batch 10 : plan central croisé par site/spécialité, site/parc et site/nature ;
+diagnostic des tensions locales distinguant charge non ventilée et surcharge.
+Six natures métier, migration 0019 et classement historisé des études.
+Les propositions de ventilation, matrice mensuelle et redistribution guidée sont
+consignées dans BATCH_10.md et restent à choisir avant implémentation.
+
+Ventilation batch 10 réalisée (0020) : deux spécialités distinctes par étude, pourcentages
+sommant exactement à 100 %, modifiables par le chef de section et le pilote local sur
+leur périmètre (ADMIN pour tests). Les charges ventilées utilisent le reste à charge
+courant dans les plans et simulations consultatives. Les études historiques restent à qualifier.
+Les propositions de matrice mensuelle et redistribution guidée restent en attente.
+
+La description du batch 10 ci-dessus remplace les mentions historiques de scénarios
+appliqués au réel et les propositions de redistribution guidée : aucun outil de
+transfert n’est prévu dans le périmètre actuel.
+
+### Ajustement frontend validé — Responsable de projet
+
+Trois vues Mon pointage / Mes études / Mon activité ; grille hebdomadaire lundi–vendredi
+avec totaux, sauvegarde atomique et état du contrôle, portefeuille compact et historique
+mensuel. Aucun nouveau batch ni changement de permission. Détails et recette :
+[FRONT_RESPONSABLE_PROJET.md](front/FRONT_RESPONSABLE_PROJET.md).
+
+
+## Correction transversale — nature et menus des portefeuilles
+
+La nature de l’étude est obligatoire dès sa création, y compris par le Client.
+Les anciens booléens RAC/Innovation sont retirés du SI courant (migration 0029),
+sans retirer les natures RAC et Innovation/MCO-T ou Innovation/Hors MCO-T.
+Cette correction remplace les mentions historiques de ces deux cases à cocher.
+
+Un clic sur l’en-tête ouvre un menu commun de filtre et de tri ; les tris restent
+cumulables. Ordre interne : Statut, Étude, Parc, Nature, Priorité, Échéance, Charge,
+Site, Spécialités. Le Client conserve seulement ses colonnes externes autorisées.
+Les commandes du plan n’affichent plus deux libellés, et la liste d’études d’une
+cellule de la carte de chaleur réutilise le tableau commun.
+Voir [FRONT_FILTRES.md](front/FRONT_FILTRES.md).
+
+
+## Batch 13 — périmètre validé
+
+Les huit propositions SC-01 à SC-08 sont retenues ; lecture seule des études
+externes actives de tous les organismes actifs, sans données internes. Voir
+[BATCH_13.md](BATCH_13.md) pour les fonctions, permissions, fixtures et recette.
+
+## Correction transversale — présentation DSFR
+
+Intégration demandée après le batch 13 : ressources officielles locales 1.15.3,
+en-tête et pied de page communs, navigation responsive, thème métier partagé
+pour tous les profils et impression des revues harmonisée. Les fonctionnalités
+et habilitations des batches restent inchangées. Ce travail n’ouvre pas de nouveau
+batch métier. Voir [DESIGN_SYSTEM.md](front/DESIGN_SYSTEM.md) pour la recette et les limites.
+
+### Audit DSFR — correction n°1 : contrats communs
+
+Socle typé de champs, boutons, badges/tags, messages, tableaux, modales et onglets ;
+adoption dans les composants partagés existants, avec tests des interactions et
+de non-régression. Voir [DSFR_COMPOSANTS.md](front/DSFR_COMPOSANTS.md) et le
+[suivi de l’audit](front/AUDIT_DSFR.md). Les autres corrections
+DSFR et les prochains batches métier restent distincts et ne sont pas lancés.
+
+### Maintenance frontend — correction DSFR n°2
+
+Correction des légendes des tableaux, des associations onglets/panneaux et des
+annonces des filtres ; cases à cocher d’administration et couleur CSS capacitaire.
+Aucune règle métier ni migration de base modifiée. Recette et limites dans
+[AUDIT_DSFR](front/AUDIT_DSFR.md) et [DSFR_COMPOSANTS](front/DSFR_COMPOSANTS.md).
+
+### Maintenance frontend — correction DSFR n°3
+
+Navigation ADMIN/locale regroupée sous huit entrées principales maximum,
+pagination numérotée partagée et remplacement du faux indicateur d’étapes par
+l’explication du cycle métier. Voir [AUDIT_DSFR](front/AUDIT_DSFR.md) et les
+[contrats de composants](front/DSFR_COMPOSANTS.md). Aucun batch métier ajouté.
+
+### Maintenance frontend — correction DSFR n°4
+
+Fiches, détails de simulation et revue transformés en vues de contenu avec retour,
+conservation de l’état et parcours de focus partagé. Historiques et impacts complexes
+visibles sans accordéon ; impression de revue préservée. Voir [AUDIT_DSFR](front/AUDIT_DSFR.md).
+
+### Maintenance frontend — correction DSFR n°5
+
+Palettes graphiques DSFR partagées, contrastes mesurés, états de carte explicites,
+figures sourcées et tableaux alternatifs pour histogramme et trajectoires. Fonctionnement
+hors ligne conservé ; aucun calcul métier modifié. Voir [AUDIT_DSFR](front/AUDIT_DSFR.md).

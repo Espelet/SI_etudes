@@ -1,3 +1,4 @@
+/** Shared strict TypeScript/React lint rules for application and test sources. */
 import js from '@eslint/js';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';

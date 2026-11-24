@@ -1,9 +1,10 @@
+/** Show the unknown-route state and a route back to the service. */
 import { Container, Link, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
 
 export function NotFoundPage() {
   return (
-    <Container component="main" sx={{ py: 8 }}>
+    <Container sx={{ py: 8 }}>
       <Typography variant="h4" component="h1">
         Page introuvable
       </Typography>

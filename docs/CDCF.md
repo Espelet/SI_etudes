@@ -1,10 +1,12 @@
 # CAHIER DES CHARGES FONCTIONNEL
 
+> Correction utilisateur : Chef de section est un profil combinant RP et pilotage de sa seule section. Chef de bureau d’études reste fusionné dans Pilote local.
+
 ## SI ÉTUDES – Fonctions par profil utilisateur
 
 ## 1. Principe général
 
-Le SI Études a vocation à constituer l’outil unique de production, de suivi et de pilotage du processus études du SMITer.
+Le SI Études a vocation à constituer l’outil unique de production, de suivi et de pilotage du processus études.
 
 Sa construction repose sur une logique incrémentale par profil utilisateur. La donnée métier est produite et mise à jour au niveau du responsable de projet, au plus près de la réalisation de l’étude. Elle est ensuite consolidée automatiquement afin d’alimenter les fonctions de pilotage du chef de section, du chef de bureau d’études, du pilote local puis du pilote central.
 
@@ -112,8 +114,7 @@ Cette fiche comprend notamment :
 * responsable de projet ;
 * site / bureau d’études ;
 * spécialité(s) requise(s) ;
-* caractère RAC : oui / non ;
-* caractère innovation : oui / non ;
+* nature de l’étude (classement métier unique, obligatoire à la création) ;
 * imputation budgétaire ;
 * niveau de priorité ;
 * charge initialement estimée ;
@@ -287,7 +288,7 @@ Ils doivent notamment pouvoir définir :
 * les délais demandés ;
 * les spécialités nécessaires ;
 * la charge prévisionnelle ;
-* le caractère RAC ou innovation ;
+* la nature de l’étude ;
 * les données budgétaires associées.
 
 ---
@@ -415,7 +416,7 @@ Le SI doit permettre :
 
 # 5. Profil « Pilote central du processus Études »
 
-Le pilote central doit disposer d’une vision consolidée de l’ensemble du processus études du SMITer.
+Le pilote central doit disposer d’une vision consolidée de l’ensemble du processus études.
 
 Il agit également en tant qu’**administrateur fonctionnel du SI Études**. À ce titre, il assure la gestion des utilisateurs, l’attribution des profils et le contrôle des droits fonctionnels associés à chaque profil.
 
@@ -423,7 +424,7 @@ Il agit également en tant qu’**administrateur fonctionnel du SI Études**. À
 
 ### PC-01 – Portefeuille central
 
-Le SI doit permettre de visualiser en temps réel l’ensemble du portefeuille d’études des différents sites du SMITer.
+Le SI doit permettre de visualiser en temps réel l’ensemble du portefeuille d’études des différents sites.
 
 Le pilote central doit notamment pouvoir filtrer et analyser les études selon :
 
@@ -436,8 +437,7 @@ Le pilote central doit notamment pouvoir filtrer et analyser les études selon :
 * le bénéficiaire ;
 * le niveau de priorité ;
 * le statut ;
-* le caractère RAC ;
-* le caractère innovation ;
+* la nature de l’étude ;
 * la période.
 
 Le parc constitue un axe majeur du pilotage central.
@@ -451,7 +451,7 @@ Le pilote central doit pouvoir :
 
 ---
 
-## 5.2. Plan de charges SMITer
+## 5.2. Plan de charges consolidé
 
 ### PC-02 – Planification capacitaire
 
@@ -478,22 +478,14 @@ Il doit permettre d’identifier :
 
 ## 5.3. Aide à la décision centrale
 
-### PC-03 – Simulation et priorisation
+### PC-03 – Simulation consultative d’accueil par site
 
-Le pilote central doit disposer d’outils lui permettant de simuler l’impact :
-
-* de l’ajout d’une étude ;
-* d’une modification de priorité ;
-* d’une modification de capacité ;
-* d’un changement de délai ;
-* d’une redistribution d’études entre sites ;
-* d’une modification du niveau de priorité d’un parc.
-
-Le SI doit permettre d’objectiver les décisions de priorisation et d’allocation des ressources.
-
-La priorisation doit notamment permettre de croiser :
-
-**priorité de l’étude × priorité du parc × charge disponible × compétences nécessaires × échéance client.**
+Correction utilisateur : le pilote central simule un besoin d’étude à partir de ses
+paramètres (parc, priorités, charge, dates et ventilation par spécialité), sans étude
+préalablement créée. L’outil compare l’impact sur les plans de charges des sites.
+Les simulations ne sont ni enregistrées ni appliquées ; aucune action de transfert
+n’est implémentée. Les dépassements par site/spécialité/mois du plan de charges servent
+à préparer les discussions entre sites, avec les références des études contributrices.
 
 ---
 
@@ -534,14 +526,14 @@ Ces indicateurs doivent être produits à partir des données opérationnelles d
 
 ### PC-05 – Relation client-fournisseur
 
-Le SI doit permettre d’objectiver et de tracer le dialogue entre le SMITer et la SIMMT.
+Le SI doit permettre d’objectiver et de tracer le dialogue entre les services chargés des études et la SIMMT.
 
 Il doit notamment permettre de partager ou restituer :
 
 * les expressions de besoin ;
 * les priorités ;
 * le parc concerné ;
-* la capacité du SMITer à prendre en compte une étude ;
+* la capacité des services chargés des études à prendre en compte une étude ;
 * le site susceptible de la réaliser ;
 * la date prévisionnelle de réalisation ;
 * son état d’avancement ;
@@ -553,7 +545,7 @@ Il doit notamment permettre de partager ou restituer :
 
 ### PC-06 – Export CSV de l’ensemble des données du SI Études
 
-Le pilote central doit pouvoir **extraire l’ensemble des données du SI Études au format CSV**, sur l’ensemble des sites et du portefeuille d’études du SMITer.
+Le pilote central doit pouvoir **extraire l’ensemble des données du SI Études au format CSV**, sur l’ensemble des sites et du portefeuille d’études.
 
 L’export doit notamment couvrir :
 
@@ -678,7 +670,7 @@ L’export doit porter sur les données sources et ne pas être limité aux seul
 
 Cette fonction doit contribuer à garantir :
 
-* la maîtrise de la donnée par le SMITer ;
+* la maîtrise de la donnée par les services chargés des études ;
 * la possibilité de réaliser des analyses complémentaires hors du SI ;
 * la réversibilité et la portabilité des données ;
 * l’absence de dépendance à un outil propriétaire pour l’accès aux données métier.
@@ -694,7 +686,7 @@ Afin de maîtriser le périmètre fonctionnel et de disposer rapidement d’un p
 | **V1 – Socle opérationnel**           | Gestion des utilisateurs et des profils, attribution des droits par le pilote central, administration des référentiels et priorités des parcs, gestion des études, pointage des heures, portefeuille individuel, parc concerné, suivi charge consommée / reste à charge | Mettre en place le socle d’administration et la donnée opérationnelle dans le SI                                                                     |
 | **V2 – Production métier et atelier** | Fiche étude enrichie, numérotation documentaire, génération documentaire, circuits de validation, onglet atelier, consultation de la gamme opératoire et saisie des contrôles                                                                                           | Remplacer les fonctions métier actuellement assurées par Access et rendre le dossier de réparation et de contrôle directement exploitable en atelier |
 | **V3 – Pilotage local**               | Plan de charges, indicateurs locaux, gestion capacitaire, aide à l’affectation, pilotage par parc, export CSV du périmètre local                                                                                                                                        | Donner aux chefs de section et BE les moyens de piloter leur production et d’exploiter librement leurs données                                       |
-| **V4 – Pilotage central**             | Consolidation multi-sites, MACAP, simulations, priorisation par étude et par parc, indicateurs P1, export CSV de l’ensemble des données                                                                                                                                 | Donner à l’EM SMITer une vision consolidée, une capacité d’aide à la décision et la maîtrise complète des données                                    |
+| **V4 – Pilotage central**             | Consolidation multi-sites, MACAP, simulations, priorisation par étude et par parc, indicateurs P1, export CSV de l’ensemble des données                                                                                                                                 | Donner au pilotage central une vision consolidée, une capacité d’aide à la décision et la maîtrise complète des données                                    |
 | **V5 – Intégration SI**               | Interfaces PMI, échanges SIMMT, QlikSense et autres SI nécessaires                                                                                                                                                                                                      | Supprimer les doubles saisies et intégrer le SI Études dans l’écosystème MCO-T                                                                       |
 
 ---
@@ -706,3 +698,39 @@ Afin de maîtriser le périmètre fonctionnel et de disposer rapidement d’un p
 Chaque incrément doit produire une donnée directement réutilisable par l’incrément suivant, sans ressaisie ni consolidation manuelle.
 
 Le **parc concerné** constitue une dimension transverse du SI et participe directement à la priorisation et à l’allocation des ressources.
+
+## Correction utilisateur — séparation administrative
+
+ADMIN est distinct de PILOTE_CENTRAL. L’administration des comptes, référentiels,
+audit et tests de profils appartient à ADMIN. PILOTE_CENTRAL conserve le pilotage
+métier multisites. Cette correction remplace les mentions historiques fusionnant
+les deux fonctions. Le batch 08 est sauté ; le batch 09 est engagé directement.
+
+## Extension cible — profil Client (batch 12, non implémenté)
+
+Décision de planification du 25 septembre 2026 : introduire le Client dans un batch
+dédié, décrit dans [BATCH_12.md](BATCH_12.md), avant les intégrations externes.
+Le [CDCF Client](CDCF_PROFILS/07_CLIENT_CIBLE.md) détaille exigences et arbitrages.
+
+Le Client peut créer une étude et suivre **toutes les demandes de son organisme**.
+Le dépôt crée une étude Ouvert, avec référence automatique ; le pilote central
+conserve la validation d’entrée, puis le circuit interne de planification s’applique.
+L’accès externe expose le besoin et son suivi : statut, échéance communiquée et
+commentaires explicitement destinés au Client. Il exclut charges, pointages,
+capacités, affectations détaillées, historiques internes et documents non publiés.
+
+Le rôle ne confère aucun droit de pilote. L’appartenance à un organisme est
+administrée ; le champ descriptif client ne constitue jamais une habilitation.
+Le transfert de site ne change pas l’organisme propriétaire du portefeuille.
+Routage, champs de dépôt, publication et cas d’instruction restent à arbitrer
+avant les développements correspondants. Les options de la fiche Client ne sont
+pas automatiquement incluses par cette inscription à la roadmap.
+
+## Batch 12 — implémentation 0028
+
+Le profil Client est implémenté. Les paragraphes de cible ci-dessus sont
+précisés par l’[ADR 0008](adr/0008-client-portal.md) et la [fiche batch 12](BATCH_12.md).
+Dépôt sans site avec parc ; orientation centrale ; échéance et commentaire externe
+du RP publiés uniquement après validation finale locale. Organismes et rattachements
+sont administrés par ADMIN. Le choix du site et de la nature est confirmé avec la validation centrale depuis la fiche du portefeuille.
+Le [batch 13 Super Client](BATCH_13.md) ouvre le suivi externe transversal en lecture seule, sur les études non terminées des organismes actifs. Les huit fonctions ont été validées : portefeuille, synthèse, échéancier, alertes, fiche, filtres/tris, CSV externe et revue imprimable.

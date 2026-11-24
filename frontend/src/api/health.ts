@@ -1,3 +1,4 @@
+/** Read and validate service availability with cancellation support. */
 import { env } from '../config/env';
 
 export async function getHealth(
